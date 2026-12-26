@@ -1,6 +1,7 @@
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { getTaskTrackedMinutes } from './domain/task'
 import type { Task } from './domain/task'
 import type { WorkspaceState } from './domain/workspace'
 import { TaskRelationshipEditor } from './TaskRelationshipEditing'
@@ -54,10 +55,14 @@ export function TaskDetailPanel({
 }: TaskDetailPanelProps) {
   const project = activeProjects.find(item => item.id === task.projectId)
   const list = lists.find(item => item.id === task.listId)
+  const tracked = Number(getTaskTrackedMinutes(task).toFixed(1))
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    headingRef.current?.focus()
+    const heading = headingRef.current
+    const panel = heading?.closest('aside')
+    if (panel) {panel.scrollTop = 0}
+    heading?.focus()
   }, [task.id])
 
   return (
@@ -67,14 +72,14 @@ export function TaskDetailPanel({
       <div className="task-detail-heading">
         <div>
           {project && <p className="detail-path">{[project.name, list?.name ?? 'Tasks'].join(' / ')}</p>}
-          <h2 tabIndex={-1} ref={headingRef}>Task details: {task.title}</h2>
+          <h2 tabIndex={-1} ref={headingRef} aria-label={`Task details: ${task.title}`}>
+            {textEditing.canRename ? 'Task details' : task.title}
+          </h2>
         </div>
         <button type="button" onClick={onClose} aria-label="Close task details"><WorkspaceIcon name="close" /></button>
       </div>
-      {children}
       <TaskTextEditor task={task} editing={textEditing} />
-
-
+      {children}
       <TaskCustomFieldEditor task={task} fields={customFields} editing={customFieldEditing} />
       {people.length > 0 &&
       onChangeTaskAssignee ? (
@@ -121,76 +126,92 @@ export function TaskDetailPanel({
           ))}
         </fieldset>
       ) : null}
-
-
       <TaskChecklistEditor task={task} editing={taskChecklistEditing} />
-
-
       <SubtaskCreator task={task} editing={subtaskEditing} />
-      <TaskRelationshipEditor task={task} editing={relationshipEditing} />
-      <section className="time-tools">
-        <h3>Time tracking</h3>
-        <TaskTimeEditor task={task} editing={taskTimeEditing} />
+      <div key={`tools-${task.id}`} className="task-tools">
+        {relationshipEditing.canCreate && (
+          <details>
+            <summary><WorkspaceIcon name="links" />Relationships <small>{relationshipEditing.relationshipsFor(task.id).length}</small></summary>
+            <TaskRelationshipEditor task={task} editing={relationshipEditing} />
+          </details>
+        )}
+        {(taskTimeEditing.canTrack || taskTimeEditing.canEstimate) && (
+          <details>
+            <summary><WorkspaceIcon name="history" />Time tracking
+              <small>{task.timerStartedAt ? 'Running' : `${tracked} min`}</small>
+            </summary>
+            <div className="time-tools">
+              <TaskTimeEditor task={task} editing={taskTimeEditing} />
+            </div>
+          </details>
+        )}
+        {onAddTaskAttachment && onDeleteTaskAttachment && (
+          <details>
+            <summary><WorkspaceIcon name="clip" />Attachments <small>{task.attachments?.length ?? 0}</small></summary>
+            <div className="file-tools">
+              <TaskAttachments task={task} onAddTaskAttachment={onAddTaskAttachment} onDeleteTaskAttachment={onDeleteTaskAttachment} reportError={reportError} />
+            </div>
+          </details>
+        )}
+        {(onChangeTaskRecurrence || onChangeTaskList || onChangeTaskProject) && (
+          <details>
+            <summary><WorkspaceIcon name="folder" />Location and recurrence</summary>
+            <div className="placement-tools">
+              <TaskRecurrenceEditor task={task} onChangeTaskRecurrence={onChangeTaskRecurrence} reportError={reportError} />
+              {onChangeTaskList ? (
+                <>
+                  <label htmlFor={`task-list-${task.id}`}>
+                    List <span className="sr">for {task.title}</span>
+                  </label>
+                  <select
+                    id={`task-list-${task.id}`}
+                    value={task.listId ?? ''}
+                    onChange={(event) =>
+                      onChangeTaskList(
+                        task.id,
+                        event.target.value || null,
+                      )
+                    }
+                  >
+                    <option value="">No list</option>
+                    {lists.map((list) => (
+                      <option key={list.id} value={list.id}>
+                        {list.name}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              ) : null}
 
-      </section>
-      <section className="file-tools">
-        <TaskAttachments task={task} onAddTaskAttachment={onAddTaskAttachment} onDeleteTaskAttachment={onDeleteTaskAttachment} reportError={reportError} />
-
-      </section>
-      <div className="placement-tools">
-      <TaskRecurrenceEditor task={task} onChangeTaskRecurrence={onChangeTaskRecurrence} reportError={reportError} />
-
-      {onChangeTaskList ? (
-        <>
-          <label htmlFor={`task-list-${task.id}`}>
-            List <span className="sr">for {task.title}</span>
-          </label>
-          <select
-            id={`task-list-${task.id}`}
-            value={task.listId ?? ''}
-            onChange={(event) =>
-              onChangeTaskList(
-                task.id,
-                event.target.value || null,
-              )
-            }
-          >
-            <option value="">No list</option>
-            {lists.map((list) => (
-              <option key={list.id} value={list.id}>
-                {list.name}
-              </option>
-            ))}
-          </select>
-        </>
-      ) : null}
-
-      {onChangeTaskProject ? (
-        <>
-          <label htmlFor={`task-project-${task.id}`}>
-            Project <span className="sr">for {task.title}</span>
-          </label>
-          <select
-            id={`task-project-${task.id}`}
-            value={task.projectId}
-            onChange={(event) =>
-              onChangeTaskProject(
-                task.id,
-                event.target.value,
-              )
-            }
-          >
-            {activeProjects.map((candidateProject) => (
-              <option
-                key={candidateProject.id}
-                value={candidateProject.id}
-              >
-                {candidateProject.name}
-              </option>
-            ))}
-          </select>
-        </>
-      ) : null}
+              {onChangeTaskProject ? (
+                <>
+                  <label htmlFor={`task-project-${task.id}`}>
+                    Project <span className="sr">for {task.title}</span>
+                  </label>
+                  <select
+                    id={`task-project-${task.id}`}
+                    value={task.projectId}
+                    onChange={(event) =>
+                      onChangeTaskProject(
+                        task.id,
+                        event.target.value,
+                      )
+                    }
+                  >
+                    {activeProjects.map((candidateProject) => (
+                      <option
+                        key={candidateProject.id}
+                        value={candidateProject.id}
+                      >
+                        {candidateProject.name}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              ) : null}
+            </div>
+          </details>
+        )}
       </div>
     </aside>
   )

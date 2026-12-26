@@ -57,13 +57,19 @@ export function TaskTextEditor({ task, editing }: { task: Task; editing: TextEdi
   return (
     <>
       {editing.canRename ? (
-        <form className="text-property" onSubmit={event => {event.preventDefault(); editing.save(task, 'title')}}>
-          <label htmlFor={`task-edit-${task.id}`}>Title</label>
-          <input
+        <form className="text-property task-title-edit" onSubmit={event => {event.preventDefault(); editing.save(task, 'title')}}>
+          <label className="sr" htmlFor={`task-edit-${task.id}`}>Title</label>
+          <textarea rows={1}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+                editing.save(task, 'title')
+              }
+            }}
             aria-label={`Title for ${task.title}`}
             id={`task-edit-${task.id}`}
             value={editing.value(task, 'title')}
-            onChange={event => editing.change(task.id, 'title', event.target.value)}
+            onChange={event => editing.change(task.id, 'title', event.target.value.replaceAll(/[\r\n]+/g, ' '))}
           />
           {editing.value(task, 'title') !== (task.title ?? '') && (
             <button type="button" className="discard-text" aria-label={`Discard title changes for ${task.title}`}

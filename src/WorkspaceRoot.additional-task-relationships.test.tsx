@@ -14,7 +14,7 @@ function change(label: string, value: string) {
 }
 
 function click(name: string) {
-  fireEvent.click(screen.getByText(name, { selector: 'button' }))
+  fireEvent.click(screen.getByRole('button', { name }))
 }
 
 it('creates, summarizes, retries, deletes and reloads all relationship types', () => {

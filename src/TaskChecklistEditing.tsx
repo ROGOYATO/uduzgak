@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from './WorkspaceIcon'
 import { useState } from 'react'
 import type { Task } from './domain/task'
 import type { ChecklistItem } from './domain/checklist'
@@ -71,14 +72,15 @@ export function TaskChecklistEditor({ task, editing }: { task: Task; editing: Ed
   const completed = checklist.filter(item => item.completed).length
 
   return (
-    <section>
+    <section className="task-checklist">
       <h3>Checklist <span className="sr">for {task.title}</span></h3>
-      <span aria-label={`Checklist progress for ${task.title}`}>{completed}/{checklist.length}{' '}checklist items complete</span>
-      <form onSubmit={event => {event.preventDefault(); editing.add(task.id)}}>
-        <label htmlFor={`checklist-new-${task.id}`}>Checklist item <span className="sr">for {task.title}</span></label>
+      <span className="check-count" aria-label={`Checklist progress for ${task.title}`}>{completed}/{checklist.length}{' '}checklist items complete</span>
+      {checklist.length > 0 && <progress aria-label="Checklist completion" value={completed} max={checklist.length} />}
+      <form className="quick-entry" onSubmit={event => {event.preventDefault(); editing.add(task.id)}}>
+        <label className="sr" htmlFor={`checklist-new-${task.id}`}>Checklist item <span className="sr">for {task.title}</span></label>
         <input placeholder="Add an item" id={`checklist-new-${task.id}`} value={editing.newText(task.id)}
           onChange={event => editing.changeNew(task.id, event.target.value)} />
-        <button type="submit">Add checklist item <span className="sr">to {task.title}</span></button>
+        <button type="submit" aria-label={`Add checklist item to ${task.title}`}><WorkspaceIcon name="plus" />Add</button>
       </form>
       {checklist.length === 0 ? <p>No checklist items.</p> : (
         <ul>
@@ -103,11 +105,11 @@ export function TaskChecklistEditor({ task, editing }: { task: Task; editing: Ed
                   <label className="sr" htmlFor={`checklist-edit-${task.id}-${item.id}`}>Checklist text for {item.text} in {task.title}</label>
                   <input id={`checklist-edit-${task.id}-${item.id}`} value={editing.itemText(task.id, item)}
                     onChange={event => editing.changeItem(task.id, item.id, event.target.value)} />
-                  <button type="submit" aria-label={`Save checklist item ${item.text}`}> Save</button>
+                  <button type="submit" aria-label={`Save checklist item ${item.text}`} title="Save"><WorkspaceIcon name="check" /></button>
                 </form>
               ) : null}
               {editing.canDelete ? (
-                <button type="button" onClick={() => editing.remove(task.id, item.id)} aria-label={`Delete checklist item ${item.text} from ${task.title}`}> Delete</button>
+                <button type="button" onClick={() => editing.remove(task.id, item.id)} aria-label={`Delete checklist item ${item.text} from ${task.title}`} title="Delete"><WorkspaceIcon name="trash" /></button>
               ) : null}
             </li>
           ))}

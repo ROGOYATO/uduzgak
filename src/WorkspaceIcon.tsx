@@ -1,4 +1,6 @@
 const paths = {
+  links: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
+  clip: 'M20 12l-8 8a6 6 0 0 1-8-8L14 2a4 4 0 0 1 6 6L10 18a2 2 0 0 1-3-3l9-9',
   copy: 'M9 9h12v12H9zM5 15H3V3h12v2',
   archive: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4',
   trash: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',

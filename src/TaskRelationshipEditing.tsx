@@ -93,7 +93,7 @@ export function TaskRelationshipEditor({ task, editing }: { task: Task; editing:
   const additionalCounts = summary.duplicates || summary.duplicatedBy || summary.references || summary.referencedBy
   return (
     <section>
-      <h3>Relationships <span className="sr">for {task.title}</span></h3>
+      <h3 className="sr">Relationships <span className="sr">for {task.title}</span></h3>
       <span aria-label={`Relationship summary for ${task.title}`}>
         {`Blocks ${summary.blocks}; Blocked by ${summary.blockedBy}; Related ${summary.related}${
           additionalCounts ? `; Duplicates ${summary.duplicates}; Duplicated by ${summary.duplicatedBy}; References ${summary.references}; Referenced by ${summary.referencedBy}` : ''
@@ -122,7 +122,7 @@ export function TaskRelationshipEditor({ task, editing }: { task: Task; editing:
             <li key={relationship.id}>
               <span>{editing.label(relationship, task.id)}</span>
               {editing.canDelete && relationship.sourceTaskId === task.id ? (
-                <button type="button" onClick={() => editing.remove(relationship.id)}>Delete relationship {relationship.id}</button>
+                <button type="button" onClick={() => editing.remove(relationship.id)} aria-label={`Delete relationship ${relationship.id}`}>Remove</button>
               ) : null}
             </li>
           ))}

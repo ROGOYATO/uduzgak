@@ -57,7 +57,7 @@ describe('BrowserApp Task attachment metadata', () => {
     }
     const first = render(<BrowserApp storage={storage} runtime={runtime} />)
     openTaskDetails('Attachment task')
-    expect(screen.getByText('Attachment task')).toBeTruthy()
+    expect(screen.getByText('Attachment task', { selector: 'button' })).toBeTruthy()
 
     const input = screen.getByLabelText<HTMLInputElement>(
       'Add attachment for Attachment task',
