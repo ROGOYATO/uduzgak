@@ -144,6 +144,8 @@ it('saves a description with Ctrl+Enter and discards a later draft', () => {
 it('renames from a board context menu and dismisses the row menu outside', () => {
   const { store } = fixture()
   click('Task actions for Review')
+  fireEvent.scroll(document)
+  expect(screen.getByRole('group', { name: 'Actions for Review' })).toBeTruthy()
   fireEvent.pointerDown(document.body)
   expect(screen.queryByRole('group', { name: 'Actions for Review' })).toBeNull()
   click('Board')

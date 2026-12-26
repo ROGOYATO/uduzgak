@@ -53,17 +53,23 @@ export function TaskActionDisclosure({
     box.style.top = Math.max(8, Math.min(anchor.y, window.innerHeight - height - 8)) + 'px'
     if (!anchor.alignEnd) {box.querySelector('button')?.focus({ preventScroll: true })}
 
+    // A queued scroll event can arrive after the browser reveals the trigger.
+    const initial = trigger.current?.getBoundingClientRect()
+    function onScroll() {
+      const current = trigger.current?.getBoundingClientRect()
+      if (current?.top !== initial?.top || current?.left !== initial?.left) {setAnchor(null)}
+    }
     function dismiss(event: Event) {
       if (container && !event.composedPath().includes(container)) {setAnchor(null)}
     }
     document.addEventListener('pointerdown', dismiss, true)
     document.addEventListener('focusin', dismiss)
-    document.addEventListener('scroll', dismiss, true)
+    document.addEventListener('scroll', onScroll, true)
     window.addEventListener('resize', dismiss)
     return () => {
       document.removeEventListener('pointerdown', dismiss, true)
       document.removeEventListener('focusin', dismiss)
-      document.removeEventListener('scroll', dismiss, true)
+      document.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', dismiss)
     }
   }, [anchor])
