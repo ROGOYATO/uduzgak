@@ -61,7 +61,7 @@ describe('BrowserApp Task time estimates', () => {
     }
     const first = render(<BrowserApp storage={storage} runtime={runtime} />)
     openTaskDetails('Estimated task')
-    expect(screen.getByText('Estimated task')).toBeTruthy()
+    expect(screen.getByText('Estimated task', { selector: 'button' })).toBeTruthy()
 
     const input = screen.getByLabelText<HTMLInputElement>(
       'Time estimate (minutes) for Estimated task',
@@ -113,7 +113,7 @@ describe('BrowserApp Task time estimates', () => {
       />,
     )
     openTaskDetails('Recurring estimate')
-    expect(screen.getByText('Recurring estimate')).toBeTruthy()
+    expect(screen.getByText('Recurring estimate', { selector: 'button' })).toBeTruthy()
 
     await user.selectOptions(
       screen.getByLabelText('Status for Recurring estimate'),
@@ -143,7 +143,7 @@ describe('BrowserApp Task time estimates', () => {
       />,
     )
     openTaskDetails('Estimated task')
-    expect(screen.getByText('Estimated task')).toBeTruthy()
+    expect(screen.getByText('Estimated task', { selector: 'button' })).toBeTruthy()
 
     const input = screen.getByLabelText<HTMLInputElement>(
       'Time estimate (minutes) for Estimated task',

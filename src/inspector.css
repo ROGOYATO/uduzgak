@@ -1,0 +1,65 @@
+.task-detail-panel .task-title-edit { margin-top: 14px }
+.task-detail-panel .task-title-edit textarea {
+  field-sizing: content;
+  resize: vertical;
+  min-height: 2.2em;
+  max-height: 7em;
+  width: 100%;
+  padding: 5px;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -.025em;
+  grid-row: 1;
+}
+.task-detail-panel .task-title-edit textarea:not(:hover,:focus) { border-color: transparent; background: transparent }
+.task-detail-panel .task-title-edit :is(button[type=submit],.discard-text) { grid-row: 2 }
+.task-detail-panel .task-title-edit .discard-text { grid-column: 2 }
+.task-detail-panel .text-property label { font-weight: 600; color: var(--ink) }
+.task-detail-panel .quick-entry { grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 6px }
+.task-checklist h3 { display: inline-block; margin-right: 8px }
+.task-checklist progress { height: 6px; margin: 2px 0 10px; accent-color: var(--accent) }
+.task-checklist .check-row form button[type=submit] { padding: 4px }
+.check-row > button:last-child:hover { color: #d84158 }
+.task-tools { margin-top: 18px }
+.task-detail-panel .task-tools details { padding: 0 }
+.task-tools summary {
+  display: flex; align-items: center; gap: 9px; padding: 13px 3px;
+  color: var(--ink); font-weight: 600; list-style: none;
+}
+.task-tools summary::-webkit-details-marker, .list-rename summary::-webkit-details-marker { display: none }
+.task-tools summary svg { color: var(--muted) }
+.task-tools summary small { margin-left: auto; font-weight: 500; font-size: 12px; padding: 2px 7px; background: var(--paper); border-radius: 6px }
+.task-tools summary::after { content: ''; width: 6px; height: 6px; margin: 0 5px 3px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) }
+.task-tools summary:not(:has(small))::after { margin-left: auto }
+.task-tools details[open] summary::after { transform: rotate(225deg); margin-bottom: -3px }
+.task-tools details > :last-child { padding: 6px 2px 18px; border: none; color: var(--muted); font-size: 12px }
+.task-tools .time-tools li { display: flex; justify-content: space-between; align-items: center; margin-block: 6px }
+.project-management[open] { border: 1px solid var(--line); container-type: inline-size }
+.project-management > summary { margin-bottom: 10px }
+.project-options, .hierarchy-order, .project-lists li, .hierarchy-order .relative-reorder-destinations > div {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+}
+.project-options { margin: 12px 0 18px }
+.project-options label { order: -2 }
+.project-options select { order: -1; margin-right: auto }
+.project-lists li > span { flex: 1 1 110px }
+.project-lists li:has(.list-rename[open]) .list-rename { flex-basis: 100%; order: 3 }
+.project-management .list-rename summary { display: inline-flex; padding: 6px; list-style: none; color: var(--muted) }
+.list-rename[open] summary::after { content: 'Cancel'; margin-left: 6px }
+.hierarchy-order button { padding: 5px 8px; font-size: 12px }
+.hierarchy-order .relative-reorder:has([aria-expanded=true]) { order: 2; flex-basis: 100% }
+.hierarchy-order .relative-reorder-destinations > div { padding: 8px 0; border-bottom: 1px solid var(--line) }
+.hierarchy-order .relative-reorder-destinations span { flex: 1; font-size: 13px }
+.project-actions button:last-child { margin-left: auto }
+@container (max-width: 540px) {
+  .project-management .project-lists li > span { flex-basis: 70px; margin-right: 0 }
+  .project-lists .hierarchy-order { order: 1; flex-basis: 100% }
+  .project-options .hierarchy-order { flex-basis: 100% }
+  .project-options select { max-width: calc(100% - 46px) }
+  .project-actions button { width: 100% }
+}
+@media (pointer: coarse) {
+  .hierarchy-order .workspace-native-drag { display: none }
+  .hierarchy-order button, .project-lists li > button, .project-management .list-rename summary { min-width: 36px; min-height: 36px }
+}

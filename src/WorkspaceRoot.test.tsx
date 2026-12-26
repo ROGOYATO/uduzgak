@@ -114,7 +114,7 @@ describe('WorkspaceRoot task rename', () => {
     )
 
     expect(store.getState().tasks[0]?.title).toBe('Review experiment plan')
-    expect(screen.getByText('Review experiment plan')).toBeTruthy()
+    expect(screen.getByText('Review experiment plan', { selector: 'button' })).toBeTruthy()
   })
 })
 
@@ -1223,7 +1223,7 @@ describe('WorkspaceRoot checklist progress', () => {
     render(<WorkspaceRoot store={store} commands={commands} />)
     openTaskDetails('Draft experiment plan')
 
-    expect(screen.getByText('Draft experiment plan')).toBeTruthy()
+    expect(screen.getByText('Draft experiment plan', { selector: 'button' })).toBeTruthy()
     expect(
       screen.getByLabelText('Checklist progress for Draft experiment plan')
         .textContent,
@@ -1363,7 +1363,7 @@ describe('WorkspaceRoot manual ordering', () => {
       }),
     )
 
-    expect(screen.getByText('Draft experiment plan')).toBeTruthy()
+    expect(screen.getByText('Draft experiment plan', { selector: 'button' })).toBeTruthy()
     expect(
       store.getState().tasks[0]?.checklist?.map((item) => item.id),
     ).toEqual([second.id, first.id])
@@ -1428,7 +1428,7 @@ describe('WorkspaceRoot tags', () => {
     await user.click(checkbox)
 
     expect(store.getState().tasks[0]?.tagIds).toEqual([tag.id])
-    expect(screen.getByText('Draft experiment plan')).toBeTruthy()
+    expect(screen.getByText('Draft experiment plan', { selector: 'button' })).toBeTruthy()
 
     await user.click(checkbox)
 
@@ -1498,7 +1498,7 @@ describe('WorkspaceRoot people and assignees', () => {
     await user.click(checkbox)
 
     expect(store.getState().tasks[0]?.assigneeIds).toEqual([person.id])
-    expect(screen.getByText('Draft experiment plan')).toBeTruthy()
+    expect(screen.getByText('Draft experiment plan', { selector: 'button' })).toBeTruthy()
 
     await user.click(checkbox)
 
@@ -1602,7 +1602,7 @@ describe('WorkspaceRoot custom fields', () => {
       [estimate.id]: 3.5,
       [reviewed.id]: true,
     })
-    expect(screen.getByText('Draft experiment plan')).toBeTruthy()
+    expect(screen.getByText('Draft experiment plan', { selector: 'button' })).toBeTruthy()
   })
 
   it('clears text and number custom field values from the task', async () => {

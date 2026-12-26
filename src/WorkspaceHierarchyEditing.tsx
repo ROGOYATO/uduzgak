@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { WorkspaceIcon } from './WorkspaceIcon'
 import type { Project } from './domain/project'
 import type { TaskList } from './domain/task-list'
 import type { Task } from './domain/task'
@@ -146,13 +147,23 @@ export function ListCreator({ project, editing }: { project: Project; editing: E
 }
 
 export function ListEditor({ list, editing }: { list: TaskList; editing: Editing['list'] }) {
+  const editor = useRef<HTMLDetailsElement>(null)
   if (!editing.canRename) {return null}
   return (
-    <form onSubmit={event => {event.preventDefault(); editing.rename(list)}}>
-      <label htmlFor={`list-edit-${list.id}`}>Name<span className="sr"> for list {list.name}</span></label>
-      <input id={`list-edit-${list.id}`} value={editing.name(list)} onChange={event => editing.changeName(list.id, event.target.value)} />
-      <button type="submit" aria-label={`Save list name for ${list.name}`}> Save name</button>
-    </form>
+    <details className="list-rename" ref={editor}>
+      <summary aria-label={`Rename list ${list.name}`} title="Rename list"><WorkspaceIcon name="pencil" /></summary>
+      <form onSubmit={event => {
+        event.preventDefault()
+        if (editing.rename(list) && editor.current) {
+          editor.current.open = false
+          editor.current.querySelector('summary')?.focus()
+        }
+      }}>
+        <label htmlFor={`list-edit-${list.id}`}>Name<span className="sr"> for list {list.name}</span></label>
+        <input id={`list-edit-${list.id}`} value={editing.name(list)} onChange={event => editing.changeName(list.id, event.target.value)} />
+        <button type="submit" aria-label={`Save list name for ${list.name}`}>Save name</button>
+      </form>
+    </details>
   )
 }
 
@@ -184,9 +195,9 @@ export function TaskCreator({ project, lists, editing, focusedList }: { focusedL
 export function SubtaskCreator({ task, editing }: { task: Task; editing: Editing['task'] }) {
   if (!editing.canCreateSubtask) {return null}
   return (
-    <form onSubmit={event => {event.preventDefault(); editing.createSubtask(task.id)}}>
-      <label htmlFor={`subtask-title-${task.id}`}>Subtask title <span className="sr">for {task.title}</span></label>
-      <input id={`subtask-title-${task.id}`} value={editing.subtaskTitle(task.id)} onChange={event => editing.changeSubtaskTitle(task.id, event.target.value)} />
+    <form className="quick-entry" onSubmit={event => {event.preventDefault(); editing.createSubtask(task.id)}}>
+      <label className="sr" htmlFor={`subtask-title-${task.id}`}>Subtask title <span className="sr">for {task.title}</span></label>
+      <input placeholder="Subtask title" id={`subtask-title-${task.id}`} value={editing.subtaskTitle(task.id)} onChange={event => editing.changeSubtaskTitle(task.id, event.target.value)} />
       <button type="submit">Add subtask <span className="sr">to {task.title}</span></button>
     </form>
   )

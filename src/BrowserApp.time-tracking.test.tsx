@@ -56,7 +56,7 @@ describe('BrowserApp Task time tracking', () => {
     }
     const first = render(<BrowserApp storage={storage} runtime={runtime} />)
     openTaskDetails('Manual tracking')
-    expect(screen.getByText('Manual tracking')).toBeTruthy()
+    expect(screen.getByText('Manual tracking', { selector: 'button' })).toBeTruthy()
 
     const input = screen.getByLabelText<HTMLInputElement>(
       'Add tracked minutes for Manual tracking',
@@ -102,7 +102,7 @@ describe('BrowserApp Task time tracking', () => {
       />,
     )
     openTaskDetails('Timer tracking')
-    expect(screen.getByText('Timer tracking')).toBeTruthy()
+    expect(screen.getByText('Timer tracking', { selector: 'button' })).toBeTruthy()
 
     await user.click(
       screen.getByRole('button', { name: 'Start timer for Timer tracking' }),
@@ -153,7 +153,7 @@ describe('BrowserApp Task time tracking', () => {
       />,
     )
     openTaskDetails('Invalid tracking')
-    expect(screen.getByText('Invalid tracking')).toBeTruthy()
+    expect(screen.getByText('Invalid tracking', { selector: 'button' })).toBeTruthy()
 
     const input = screen.getByLabelText<HTMLInputElement>(
       'Add tracked minutes for Invalid tracking',
