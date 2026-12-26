@@ -29,6 +29,8 @@ export type TaskViewFilterSortByView = Partial<
 
 export interface ViewPreferences {
   projectView: string
+  listView?: string
+  boardFieldId?: string
   query: string
   status: TaskStatus | 'all'
   priority: TaskPriority | 'all'
@@ -346,6 +348,7 @@ export function applyTaskView(
   return updateTaskViewFilterSort(
     updateViewPreferences(current, {
       projectView: savedView.projectView,
+      listView: undefined,
       group: savedView.group,
     }),
     {

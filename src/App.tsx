@@ -1,3 +1,4 @@
+import { WorkflowBoard, WorkflowControls } from './WorkflowBoard'
 import { FirstStep } from './FirstStep'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { TaskCalendarView } from './TaskCalendarView'
@@ -48,6 +49,7 @@ import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
 export interface AppProps extends TaskWorkItemCommands, ProjectManagementCommands, TaskDetailCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
+  onUndoOrder?: () => boolean
   state?: WorkspaceState
   onRestoreProject?: (projectId: string) => void | boolean
   onRestoreTask?: (taskId: string) => void | boolean
@@ -64,6 +66,7 @@ export interface AppProps extends TaskWorkItemCommands, ProjectManagementCommand
 
 export function App({
   state = emptyWorkspace,
+  onUndoOrder,
   onCreateTaskRelationship,
   onDeleteTaskRelationship,
   onCreateCustomField,
@@ -160,10 +163,12 @@ export function App({
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null)
   const [activityHistoryOpen, setActivityHistoryOpen] = useState(false)
   const [showTaskFilters, setShowTaskFilters] = useState(false)
+  const [showProjects, setShowProjects] = useState(true)
+  const help = useRef<HTMLDialogElement>(null)
   const settings = useRef<HTMLDialogElement>(null)
   const taskSearchRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
-    function handleTaskSearchShortcut(event: KeyboardEvent) {
+    function handleWorkspaceShortcut(event: KeyboardEvent) {
       const target = event.target
       const appMain = document.getElementById('workspace-content')
       const appHeader = document.querySelector('.workspace-app-header')
@@ -176,16 +181,38 @@ export function App({
       // oxlint-disable-next-line @nkzw/no-instanceof -- Same-document event target must be a DOM element.
       const editable = target instanceof HTMLElement &&
         (target.matches('input, textarea, select') || target.isContentEditable)
-      if (event.defaultPrevented || event.repeat || event.isComposing || (!slash && !controlSearch) || event.altKey || (slash && editable)) {return}
+      if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || (editable && !controlSearch) || document.querySelector('dialog[open]')) {return}
       if (appMain && getComputedStyle(appMain).display === 'none') {return}
+      if (!event.ctrlKey && !event.metaKey) {
+        if (event.key === '?') {
+          event.preventDefault()
+          help.current?.showModal()
+          return
+        }
+        if (event.shiftKey && event.key.toLowerCase() === 'f') {
+          event.preventDefault()
+          setShowTaskFilters(current => !current)
+          return
+        }
+        if (event.shiftKey && event.key.toLowerCase() === 'n') {
+          const input = document.activeElement?.closest('.workspace-project')?.querySelector<HTMLInputElement>('.task-composer input')
+            ?? appMain?.querySelector<HTMLInputElement>('.task-composer input')
+            ?? appMain?.querySelector<HTMLInputElement>('#project-name')
+          if (!input) {return}
+          event.preventDefault()
+          setShowProjects(true)
+          requestAnimationFrame(() => input.focus())
+          return
+        }
+      }
+      if (!slash && !controlSearch) {return}
       event.preventDefault()
       taskSearchRef.current?.focus()
       taskSearchRef.current?.select()
     }
-    document.addEventListener('keydown', handleTaskSearchShortcut)
-    return () => document.removeEventListener('keydown', handleTaskSearchShortcut)
+    document.addEventListener('keydown', handleWorkspaceShortcut)
+    return () => document.removeEventListener('keydown', handleWorkspaceShortcut)
   }, [])
-  const [showProjects, setShowProjects] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const customFields = state.customFields ?? []
   const view = useTaskViewPreferences(initialViewPreferences, customFields, onViewPreferencesChange, setError)
@@ -196,6 +223,7 @@ export function App({
   const taskTimeEditing = useTaskTimeEditing({ onChangeTaskTimeEstimate, onAddTaskTrackedMinutes, onStartTaskTimer, onStopTaskTimer, onDeleteTaskTimeEntry }, setError)
   const customFieldEditing = useTaskCustomFieldEditing({ onChangeTaskCustomFieldValue })
   const taskChecklistEditing = useTaskChecklistEditing({ onAddChecklistItem, onRenameChecklistItem, onChangeChecklistItemCompleted, onDeleteChecklistItem, onMoveChecklistItem }, setError)
+  const [draggedRow, setDraggedRow] = useState<Task | null>(null)
   const [taskReorderResult, setTaskReorderResult] = useState('')
 
   const hierarchy = useWorkspaceHierarchyEditing({
@@ -208,6 +236,13 @@ export function App({
   const tags = state.tags ?? []
   const areas = state.areas ?? []
   const lists = state.lists ?? []
+  const directory = {
+    tags: new Map(tags.map(tag => [tag.id, tag.name])),
+    people: new Map(people.map(person => [person.id, person.name])),
+  }
+  const boardField = taskViewMode === 'board'
+    ? customFields.find(field => field.type === 'select' && field.id === viewPreferences.boardFieldId)
+    : undefined
   const index = deriveWorkspaceTaskIndex(state)
   const { activeProjects, archivedProjects, activeTasks, archivedTaskRoots } = index
   const relationshipEditing = useTaskRelationshipEditing(state.tasks, activeTasks, relationships, { onCreateTaskRelationship, onDeleteTaskRelationship }, setError)
@@ -222,13 +257,14 @@ export function App({
     index.activeProjectIds.has(projectView)
       ? projectView
       : 'all'
+  const focusedList = index.listsByProject.get(effectiveProjectView)?.find(list => list.id === viewPreferences.listView)
   const visibleProjects = activeProjects.filter(
     (project) =>
       effectiveProjectView === 'all' || project.id === effectiveProjectView,
   )
   const visibleProjectIds = new Set(visibleProjects.map((project) => project.id))
   const matches = selectVisibleTasks(
-    activeTasks.filter(task => visibleProjectIds.has(task.projectId)),
+    activeTasks.filter(task => visibleProjectIds.has(task.projectId) && (!focusedList || task.listId === focusedList.id)),
     {
       query: searchQuery,
       status: statusFilter,
@@ -295,12 +331,14 @@ export function App({
   }
   function taskWorkItemProps(task: Task) {
     return {
+      directory, textEditing, boardField, onChangeTaskCustomFieldValue,
       task, parentTask: task.parentTaskId === undefined ? undefined : index.tasksById.get(task.parentTaskId),
       immediateSubtaskCount: index.subtaskCounts.get(task.id) ?? 0,
-      viewMode: taskViewMode, manualSort: taskSort === 'manual',
+      viewMode: taskViewMode, manualSort: taskSort === 'manual' && !effectiveCustomFieldSort,
+      draggedRow, setDraggedRow,
       canChangeStatus: !!onChangeTaskStatus,
       projectTasks: index.tasksByProject.get(task.projectId) ?? [],
-      activeTasksById: index.activeTasksById, board,
+      board,
       onReordered: setTaskReorderResult, onTaskRemoved: handleTaskRemoved, reportError: setError,
       onMoveTask, onMoveTaskBefore, onMoveTaskAfter, onChangeTaskPriority, onChangeTaskStartDate,
       onChangeTaskDueDate, onDuplicateTask, onSaveTaskTemplate, onArchiveTask, onDeleteTask,
@@ -331,7 +369,7 @@ export function App({
     previousProjects.current = index.activeProjectIds
     document.getElementById('new-project')?.removeAttribute('open')
     setShowProjects(true)
-    if (effectiveProjectView !== 'all') {updatePreferences({ projectView: 'all' })}
+    if (effectiveProjectView !== 'all') {updatePreferences({ projectView: 'all', listView: undefined })}
   }} /> : null
   const firstProject = activeProjects.length === 0
   const noTasks = activeTasks.length === 0
@@ -346,11 +384,12 @@ export function App({
         data-empty={firstProject ? 'workspace' : noTasks ? 'tasks' : undefined}
         className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
       <WorkspaceProjectNavigation onSettings={() => settings.current?.showModal()} creator={creator} areas={areas} projects={activeProjects} selected={effectiveProjectView}
+        listsByProject={index.listsByProject} counts={index.listCounts} listId={focusedList?.id}
         countTasks={projectId => index.tasksByProject.get(projectId)?.length ?? 0}
-        onSelect={projectId => {setShowProjects(true); setDetailTaskId(null); updatePreferences({ projectView: projectId })}} />
+        onSelect={(projectId, listView) => {setShowProjects(true); setDetailTaskId(null); updatePreferences({ projectView: projectId, listView })}} />
       <div className="workspace-main-content">
       <div className="workspace-overview">
-        <div className="view-heading"><WorkspaceIcon name="folder" />{currentProject?.name ?? 'All projects'}</div>
+        <div className="view-heading"><WorkspaceIcon name="folder" />{currentProject?.name ?? 'All projects'}{focusedList ? <><WorkspaceIcon name="chevron" />{focusedList.name}</> : null}</div>
         <nav aria-label="Workspace navigation" className="workspace-navigation">
           <a href="#workspace-filters" onClick={() => setShowTaskFilters(true)}>Task filters</a>
           <a href="#workspace-projects" onClick={() => setShowProjects(true)}>Projects</a>
@@ -389,11 +428,19 @@ export function App({
         </section>
       ) : null}
 
-      <TaskViewToolbar view={view} taskSearchRef={taskSearchRef} showTaskFilters={showTaskFilters}
+      <TaskViewToolbar resultCount={matches.length} onHelp={() => help.current?.showModal()} view={view} taskSearchRef={taskSearchRef} showTaskFilters={showTaskFilters}
         onToggleFilters={() => setShowTaskFilters(!showTaskFilters)} />
-      <div className="workspace-feedback">
+      {taskViewMode === 'board' && activeProjects.length ? (
+        <WorkflowControls fields={customFields} field={boardField} select={boardFieldId => updatePreferences({ boardFieldId })}
+          onCreateCustomField={onCreateCustomField} onAddCustomFieldOption={onAddCustomFieldOption} />
+      ) : null}
+      <div className="workspace-feedback" aria-label="Task updates" role="group">
         {error ? <p role="alert">{error}</p> : null}
         <p role="status" aria-label="Task reorder result" aria-live="polite">{taskReorderResult}</p>
+        {taskReorderResult && <button type="button" aria-label="Dismiss reorder message" onClick={() => setTaskReorderResult('')}>×</button>}
+        {onUndoOrder && taskReorderResult && <button type="button" aria-label="Undo task reorder" onClick={() => {
+          if (onUndoOrder()) {setTaskReorderResult('Task order restored')}
+        }}>Undo reorder</button>}
         <BoardStatusFeedback interaction={board} showUndo={taskViewMode === 'board'} />
       </div>
       {pageCount > 1 ? (
@@ -418,6 +465,9 @@ export function App({
             type="checkbox"
             id="select-visible-tasks"
             aria-label="Select all visible tasks"
+            ref={input => {
+              if (input) {input.indeterminate = selectedVisibleTaskIds.length > 0 && !allVisibleTasksSelected}
+            }}
             checked={allVisibleTasksSelected}
             onChange={(event) =>
               changeAllVisibleTaskSelection(event.target.checked)
@@ -495,15 +545,17 @@ export function App({
         <p className="no-projects">No projects yet.</p>
       ) : (
         sections.map(({ project, projectLists, tasks, onOtherPage, projection }) => {
-          const projectTasks = index.tasksByProject.get(project.id) ?? []
+          const allTasks = index.tasksByProject.get(project.id) ?? []
+          const projectTasks = focusedList ? allTasks.filter(task => task.listId === focusedList.id) : allTasks
           const projectSummary = summarizeTasks(projectTasks)
           const renderTask = (task: Task) => {
             if (bulkSelectionMode && taskViewMode === 'list') {
               return (
-                <li key={`task:${task.id}`}>
+                <li className="bulk-row" key={`task:${task.id}`}>
                   <label>
                     <input
                       type="checkbox"
+                      id={`bulk-row-${task.id}`}
                       aria-label={`Select task ${task.title}`}
                       checked={selectedVisibleTaskIdSet.has(task.id)}
                       onChange={(event) =>
@@ -513,9 +565,9 @@ export function App({
                         )
                       }
                     />
-                    Select task {task.title}
+                    <span>{task.title}</span>
                   </label>
-                  <span>{task.title}</span>
+                  <span className="task-tag" data-status={task.status}>{task.status === 'todo' ? 'To do' : task.status}</span>
                 </li>
               )
             }
@@ -524,7 +576,12 @@ export function App({
               detailsOpen={selectedTaskId === task.id}
               selected={selectedVisibleTaskIdSet.has(task.id)}
               onOpenDetails={() => setDetailTaskId(task.id)}
-              onSelect={selected => changeVisibleTaskSelection(task.id, selected)} />
+              onSelect={selected => {
+                changeVisibleTaskSelection(task.id, selected)
+                if (selected && taskViewMode === 'list') {
+                  requestAnimationFrame(() => document.getElementById(`bulk-row-${task.id}`)?.focus({ preventScroll: true }))
+                }
+              }} />
           }
 
           return (
@@ -546,8 +603,8 @@ export function App({
                 </a>
               </div>
               {noTasks && visibleProjects.length === 1 && taskViewMode !== 'board' ? (
-                <FirstStep><TaskCreator project={project} lists={projectLists} editing={hierarchy.task} /></FirstStep>
-              ) : <TaskCreator project={project} lists={projectLists} editing={hierarchy.task} />}
+                <FirstStep><TaskCreator focusedList={focusedList} project={project} lists={projectLists} editing={hierarchy.task} /></FirstStep>
+              ) : <TaskCreator focusedList={focusedList} project={project} lists={projectLists} editing={hierarchy.task} />}
 
               {tasks.length === 0 && taskViewMode !== 'board' ? (
                 <p className="project-empty">{onOtherPage ? 'Matching tasks are on another page.' :
@@ -575,10 +632,13 @@ export function App({
                   ) : projection.mode === 'timeline' ? (
                     <TaskTimelineView projectName={project.name} items={projection.items} interaction={compactInteraction} />
                   ) : projection.mode === 'calendar' ? (
-                    <TaskCalendarView sections={projection.sections} interaction={compactInteraction} />
+                    <TaskCalendarView onDueDate={onChangeTaskDueDate} sections={projection.sections} interaction={compactInteraction} />
                   ) : projection.mode === 'gantt' ? (
                     <GanttProjectOverview projectName={project.name} tasks={tasks} relationships={relationships}
                       gantt={gantt} interaction={compactInteraction} />
+                  ) : projection.mode === 'board' && boardField ? (
+                    <WorkflowBoard field={boardField} tasks={tasks} projectName={project.name} renderTask={renderTask}
+                      onChangeTaskCustomFieldValue={onChangeTaskCustomFieldValue} endDrag={board.endDrag} announce={board.setMessage} />
                   ) : projection.mode === 'board' ? (
                     <ul className="task-board" aria-label={`Board for ${project.name}`}>
                       {projection.columns.map(column => (
@@ -615,7 +675,7 @@ export function App({
                 onArchiveProject={onArchiveProject} onDeleteProject={onDeleteProject}
                 onSaveProjectTemplate={onSaveProjectTemplate} reportError={setError}
                 onProjectRemoved={projectId => {
-                  if (effectiveProjectView === projectId) {updatePreferences({ projectView: 'all' })}
+                  if (effectiveProjectView === projectId) {updatePreferences({ projectView: 'all', listView: undefined })}
                 }} />
             </section>
           )
@@ -716,6 +776,20 @@ export function App({
       ) : null}
       </div>
       </div>
+      <dialog ref={help} className="workspace-setup shortcut-guide" aria-label="Keyboard shortcuts">
+        <div className="settings-heading">
+          <h2>Keyboard shortcuts</h2>
+          <button type="button" aria-label="Close shortcuts" onClick={() => help.current?.close()}><WorkspaceIcon name="close" /></button>
+        </div>
+        <dl>
+          <dt>Search tasks</dt><dd><kbd>/</kbd> or <kbd>Ctrl / ⌘ K</kbd></dd>
+          <dt>New task</dt><dd><kbd>Shift N</kbd></dd>
+          <dt>Toggle filters</dt><dd><kbd>Shift F</kbd></dd>
+          <dt>Save description</dt><dd><kbd>Ctrl / ⌘ Enter</kbd></dd>
+          <dt>Clear search or cancel rename</dt><dd><kbd>Esc</kbd></dd>
+          <dt>Show shortcuts</dt><dd><kbd>?</kbd></dd>
+        </dl>
+      </dialog>
       <dialog ref={settings} id="workspace-setup" className="workspace-setup" aria-label="Workspace settings">
         <div className="settings-heading">
           <h2>Workspace settings</h2>

@@ -1,3 +1,4 @@
+import { ScheduleScale, useScheduleRange, scheduleGrid, dayDate, dayNumber } from './ScheduleScale'
 import { TaskRowHeading } from './TaskCompactViews'
 import type { RowInteraction } from './TaskCompactViews'
 import { GanttResourceSummary } from './GanttResourceSummary'
@@ -14,10 +15,6 @@ import {
 } from './domain/task-gantt'
 import { createTaskGanttResourceOverview } from './domain/task-gantt-resource-overview'
 import { createTaskGanttOverviewSelection } from './domain/task-gantt-overview-selection'
-
-const DAY_MS = 86_400_000
-const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS
-const dayDate = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10)
 
 export function GanttProjectOverview({ projectName, tasks, relationships, gantt, interaction }: {
   projectName: string
@@ -79,14 +76,16 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
   const ganttTaskNames = new Map(tasks.map((task) => [task.id, task.title] as const))
   const scheduled = ganttItems.flatMap(item => item.startDate && item.dueDate
     ? [{ start: dayNumber(item.startDate), end: dayNumber(item.dueDate) }] : [])
-  const first = scheduled.reduce((minimum, range) => Math.min(minimum, range.start), Infinity)
-  const last = scheduled.reduce((maximum, range) => Math.max(maximum, range.end), -Infinity)
-  const span = last - first + 1
+  const earliest = scheduled.reduce((minimum, range) => Math.min(minimum, range.start), Infinity)
+  const latest = scheduled.reduce((maximum, range) => Math.max(maximum, range.end), -Infinity)
+  const { first, last, span, controls, fit } = useScheduleRange(earliest, latest, 'Gantt')
   const overviewIds = new Set(ganttOverviewItems.map(item => item.task.id))
   const hiddenItems = ganttItems.filter(item => !overviewIds.has(item.task.id))
 
   return (
     <>
+      <details className="analysis-panel" open={ganttShowLogicalOffsets || ganttShowWorkingDays}>
+        <summary>Schedule analysis</summary>
       {ganttCriticalPath ? (
         <GanttCriticalSummary
           projectName={projectName}
@@ -110,18 +109,27 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
           excludedDateCount={ganttNonWorkingDates.length}
         />
       ) : null}
-      {scheduled.length > 0 ? (
+      </details>
+      {controls}
+      {fit && scheduled.length > 0 ? (
         <div className="gantt-axis" aria-label="Gantt date range">
           <time dateTime={dayDate(first)}>{dayDate(first)}</time>
           <span>{span} {span === 1 ? 'day' : 'days'}</span>
           <time dateTime={dayDate(last)}>{dayDate(last)}</time>
         </div>
       ) : null}
+      <ScheduleScale first={first} span={span} />
       <ol
         className="task-gantt-summary"
         aria-label={`Task Gantt for ${projectName}`}
       >
         {ganttOverviewItems.map((item) => {
+          const startDay = item.startDate ? dayNumber(item.startDate) : Infinity
+          const endDay = item.dueDate ? dayNumber(item.dueDate) : -Infinity
+          const visibleStart = Math.max(startDay, first)
+          const visibleEnd = Math.min(endDay, last)
+          const visibleDays = visibleEnd - visibleStart + 1
+          const duration = endDay - startDay + 1
           const criticalRow = ganttCriticalRows.get(item.task.id)
           const resourceRow = ganttResourceRows.get(item.task.id)
           const workingRow = ganttWorkingRows.get(item.task.id)
@@ -139,8 +147,8 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
               }
             >
               <TaskRowHeading taskId={item.task.id} title={item.task.title} interaction={interaction} />
-              {item.startDate && item.dueDate ? (
-                <div className="gantt-track" aria-label={`Move schedule for ${item.task.title}`}
+              {visibleDays > 0 ? (
+                <div className="gantt-track" style={scheduleGrid(span)} aria-label={`Move schedule for ${item.task.title}`}
                   onDragOver={event => {
                     if (gantt.canSchedule && event.dataTransfer.types.includes('application/x-uduzgak-gantt-task')) {
                       event.preventDefault()
@@ -152,32 +160,36 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
                       || !item.startDate || !item.dueDate) {return}
                     const rect = event.currentTarget.getBoundingClientRect()
                     if (rect.width <= 0) {return}
-                    const duration = dayNumber(item.dueDate) - dayNumber(item.startDate)
                     const grabOffset = Number(event.dataTransfer.getData('application/x-uduzgak-gantt-offset'))
                     if (!Number.isFinite(grabOffset)) {return}
                     const offset = Math.floor((event.clientX - rect.left) / rect.width * span) - grabOffset
-                    const start = first + Math.max(0, Math.min(span - duration - 1, offset))
-                    gantt.applySchedule(item.task.id, dayDate(start), dayDate(start + duration))
+                    const start = fit ? first + Math.max(0, Math.min(span - duration, offset)) : first + offset
+                    if (start < dayNumber('0001-01-01') || start + duration - 1 > dayNumber('9999-12-31')) {return}
+                    gantt.applySchedule(item.task.id, dayDate(start), dayDate(start + duration - 1))
                   }}>
                   <span className="gantt-bar" draggable={gantt.canSchedule}
                     aria-label={`Schedule bar for ${item.task.title}`}
-                    title={gantt.canSchedule ? 'Drag to move within the displayed range, or open task details to edit dates' : undefined}
+                    data-short={visibleDays / span < 0.15}
+                    data-end={visibleStart - first > span / 2}
+                    title={gantt.canSchedule ? 'Drag to move, or open task details to edit dates' : undefined}
                     onDragStart={event => {
                       const rect = event.currentTarget.getBoundingClientRect()
                       if (!item.startDate || !item.dueDate) {return}
-                      const duration = dayNumber(item.dueDate) - dayNumber(item.startDate) + 1
-                      const offset = rect.width > 0 ? Math.min(duration - 1, Math.max(0,
-                        Math.floor((event.clientX - rect.left) / rect.width * duration))) : 0
+                      const offset = rect.width > 0 ? Math.min(visibleDays - 1, Math.max(0,
+                        Math.floor((event.clientX - rect.left) / rect.width * visibleDays))) : 0
                       event.dataTransfer.setData('application/x-uduzgak-gantt-task', item.task.id)
-                      event.dataTransfer.setData('application/x-uduzgak-gantt-offset', String(offset))
+                      event.dataTransfer.setData('application/x-uduzgak-gantt-offset', String(offset + visibleStart - startDay))
                       event.dataTransfer.effectAllowed = 'move'
                     }}
                     style={{
-                      insetInlineStart: `${(dayNumber(item.startDate) - first) / span * 100}%`,
-                      width: `${(dayNumber(item.dueDate) - dayNumber(item.startDate) + 1) / span * 100}%`,
-                    }} />
+                      insetInlineStart: `${(visibleStart - first) / span * 100}%`,
+                      width: `${visibleDays / span * 100}%`,
+                    }}>
+                    <span aria-hidden="true">{duration}d</span>
+                  </span>
                 </div>
               ) : null}
+              {visibleDays <= 0 && <small className="no-schedule">{item.isScheduled ? `${item.startDate} to ${item.dueDate}` : 'No dates'}</small>}
               <div className="gantt-row-metadata">
                 <GanttResourceDates taskTitle={item.task.title} dates={ganttResourceDatesByTask.get(item.task.id)} />
                 {resourceRow && resourceRow.resourceWaitDays > 0 ? (

@@ -45,7 +45,7 @@ type reduceTaskLifecycleAction = Extract<
   }
 >
 
-function sameScope(candidate: Task, target: Task) {
+export function sameScope(candidate: Task, target: Task) {
   return candidate.projectId === target.projectId &&
     candidate.listId === target.listId &&
     candidate.parentTaskId === target.parentTaskId

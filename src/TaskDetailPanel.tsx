@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from './WorkspaceIcon'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { Task } from './domain/task'
@@ -58,14 +59,16 @@ export function TaskDetailPanel({
   }, [task.id])
 
   return (
-    <aside id="task-detail-panel" className="task-detail-panel" aria-label="Task details">
+    <aside id="task-detail-panel" className="task-detail-panel" onKeyDown={event => {
+      if (event.key === "Escape" && !event.defaultPrevented && !document.activeElement?.matches("input,select,textarea")) {onClose()}
+    }} aria-label="Task details">
       <div className="task-detail-heading">
         <h2 tabIndex={-1} ref={headingRef}>Task details: {task.title}</h2>
-        <button type="button" onClick={onClose} aria-label="Close task details">Close</button>
+        <button type="button" onClick={onClose} aria-label="Close task details"><WorkspaceIcon name="close" /></button>
       </div>
       {children}
       <TaskTextEditor task={task} editing={textEditing} />
-      <TaskRelationshipEditor task={task} editing={relationshipEditing} />
+
 
       <TaskCustomFieldEditor task={task} fields={customFields} editing={customFieldEditing} />
       {people.length > 0 &&
@@ -87,7 +90,7 @@ export function TaskDetailPanel({
                   )
                 }
               />
-              Assignee {person.name} for {task.title}
+              <span className="sr">Assignee </span>{person.name} <span className="sr">for {task.title}</span>
             </label>
           ))}
         </fieldset>
@@ -108,20 +111,28 @@ export function TaskDetailPanel({
                   )
                 }
               />
-              Tag {tag.name} for {task.title}
+              <span className="sr">Tag </span>{tag.name} <span className="sr">for {task.title}</span>
             </label>
           ))}
         </fieldset>
       ) : null}
-      <SubtaskCreator task={task} editing={subtaskEditing} />
+
 
       <TaskChecklistEditor task={task} editing={taskChecklistEditing} />
 
 
-      <TaskTimeEditor task={task} editing={taskTimeEditing} />
+      <SubtaskCreator task={task} editing={subtaskEditing} />
+      <TaskRelationshipEditor task={task} editing={relationshipEditing} />
+      <section className="time-tools">
+        <h3>Time tracking</h3>
+        <TaskTimeEditor task={task} editing={taskTimeEditing} />
 
-      <TaskAttachments task={task} onAddTaskAttachment={onAddTaskAttachment} onDeleteTaskAttachment={onDeleteTaskAttachment} reportError={reportError} />
+      </section>
+      <section className="file-tools">
+        <TaskAttachments task={task} onAddTaskAttachment={onAddTaskAttachment} onDeleteTaskAttachment={onDeleteTaskAttachment} reportError={reportError} />
 
+      </section>
+      <div className="placement-tools">
       <TaskRecurrenceEditor task={task} onChangeTaskRecurrence={onChangeTaskRecurrence} reportError={reportError} />
 
       {onChangeTaskList ? (
@@ -175,6 +186,7 @@ export function TaskDetailPanel({
           </select>
         </>
       ) : null}
+      </div>
     </aside>
   )
 }

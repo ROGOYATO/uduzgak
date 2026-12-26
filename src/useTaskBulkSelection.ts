@@ -52,14 +52,25 @@ export function useTaskBulkSelection(
   const active = useSelection(visibleIds, reportError)
   const archived = useSelection(archivedIds, reportError)
   const [enabled, setEnabled] = useState(false)
-  const [deletePending, setDeletePending] = useState(false)
+  const [pendingIds, setPendingIds] = useState<Array<string>>([])
+  const [notice, setNotice] = useState('')
+  const deletePending = pendingIds.length > 0 && pendingIds.length === active.selected.length &&
+    pendingIds.every(id => active.selectedSet.has(id))
+
+  function setDeletePending(pending: boolean) {
+    setPendingIds(pending ? active.selected : [])
+  }
 
   function change(id: string, checked: boolean) {
+    setNotice('')
+    setDeletePending(false)
     if (checked) {setEnabled(true)}
     active.change(id, checked)
   }
 
   function changeAll(checked: boolean) {
+    setNotice('')
+    setDeletePending(false)
     if (checked) {setEnabled(true)}
     active.changeAll(checked)
   }
@@ -67,18 +78,24 @@ export function useTaskBulkSelection(
   function select(ids: Array<string>) {
     if (ids.length === 0) {return}
     setEnabled(true)
+    setNotice('')
     active.replace(ids)
     setDeletePending(false)
   }
 
   function exit() {
+    setNotice('')
     active.replace([])
     setDeletePending(false)
     setEnabled(false)
   }
 
-  function run(action: () => void | boolean) {
-    if (active.run(action)) {setDeletePending(false)}
+  function run(action: () => void | boolean, verb = 'Updated') {
+    const count = active.selected.length
+    if (count && active.run(action)) {
+      setDeletePending(false)
+      setNotice(`${verb} ${count} ${count === 1 ? 'task' : 'tasks'}`)
+    }
   }
 
   return {
@@ -87,6 +104,6 @@ export function useTaskBulkSelection(
       ...archived,
       changeAll: (checked: boolean) => archived.replace(checked ? archivedIds : []),
     },
-    enabled, deletePending, setDeletePending, select, exit,
+    enabled, notice, deletePending, setDeletePending, select, exit,
   }
 }

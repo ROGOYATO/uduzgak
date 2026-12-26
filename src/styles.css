@@ -1,4 +1,5 @@
 :root {
+  --surface: white;
   --rail: 76px;
   --tree: 220px;
   --ink: #262633;
@@ -24,7 +25,7 @@ a { color: var(--accent); text-decoration: none }
 button, input, select, textarea {
   max-width: 100%;
   color: inherit;
-  background: white;
+  background: var(--surface);
   border: 1px solid #dcdce6;
   border-radius: 7px;
   font: inherit;
@@ -60,7 +61,7 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .task-work-item .task-quick-fields > div > label, [aria-label="Board visible summary"] {
   position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
-.skip-link:focus { position: fixed; z-index: 20; background: white; padding: 12px }
+.skip-link:focus { position: fixed; z-index: 20; background: var(--surface); padding: 12px }
 .workspace-section-nav:is([data-section="workspace-content"], [data-section="workspace-data-sync"]) ~ .workspace-secondary:not(#workspace-data-sync),
 .workspace-section-nav:not([data-section="workspace-content"]) ~ #workspace-content,
 .workspace-section-nav:not([data-section="workspace-data-sync"]) ~ #workspace-data-sync,
@@ -94,10 +95,10 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
   font-weight: 550;
 }
 .workspace-section-nav a svg { width: 21px; height: 21px }
-.workspace-section-nav a:last-child { margin-top: auto }
+.workspace-section-nav a:last-of-type { margin-top: auto }
 .workspace-section-nav a:hover { background: #e9e6f4 }
 .workspace-section-nav a[aria-current] { color: #5a32d4; background: #e2dbff }
-.workspace-app-header { position: fixed; top: 0; left: var(--rail); padding: 15px 20px; z-index: 3; width: calc(var(--tree) - 1px); background: var(--paper) }
+.workspace-app-header { position: fixed; top: 0; left: var(--rail); padding: 15px 20px; z-index: 3; width: calc(var(--tree) - 48px); background: var(--paper) }
 .workspace-section-nav:not([data-section=workspace-content]) ~ .workspace-app-header { display: none }
 .workspace-shell, .workspace-secondary { margin-left: var(--rail) }
 .workspace-shell { display: grid; grid-template-columns: var(--tree) minmax(0,1fr); align-items: start }
@@ -152,4 +153,47 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
   .setup-trigger span, #new-project:not([open]) summary { font-size: 0; gap: 0 }
   #new-project[open] { order: 2; width: 100% }
   .workspace-main-content { padding-inline: 12px }
+}
+
+/* Keep the section rail available when the project tree is tucked away. */
+.collapse-tree { display: none }
+@media (min-width: 861px) {
+  .collapse-tree {
+    display: flex; position: absolute; top: 16px; right: 10px; z-index: 4;
+    border: 0; background: transparent; padding: 7px; color: var(--muted);
+  }
+  .workspace-app-header { pointer-events: none }
+  .workspace-shell:has([data-collapsed=true]) { --tree: 50px }
+  .workspace-app-header:has(+ .workspace-shell [data-collapsed=true]),
+  .workspace-project-sidebar[data-collapsed=true] > :not(.collapse-tree,.setup-trigger),
+  [data-collapsed=true] .setup-trigger span { display: none }
+  [data-collapsed=true] .setup-trigger { padding-inline: 6px }
+}
+.workspace-project-group summary { padding: 6px 10px }
+.workspace-project-group summary h3 { display: inline; margin: 0 4px }
+.tree-node { position: relative }
+.tree-node > button { padding-left: 24px }
+.tree-node details summary {
+  display: grid; place-items: center; padding: 4px; position: absolute; left: 1px; top: 8px; color: var(--muted);
+}
+.tree-node summary svg { width: 14px; height: 14px }
+.tree-node details[open] summary svg { transform: rotate(90deg) }
+.tree-list { margin-left: 32px; width: calc(100% - 32px); padding: 7px 9px; color: var(--muted) }
+.tree-list svg { width: 14px }
+.tree-node:nth-of-type(3n+2) .project-dot { background: #13ac95 }
+.tree-node:nth-of-type(3n+3) .project-dot { background: #ed8955 }
+.workspace-project-picker select + select { margin-top: 4px }
+.workspace-project-choice small { font-variant-numeric: tabular-nums }
+.workspace-project-sidebar { scrollbar-width: thin }
+input[type=checkbox] { border-radius: 4px; accent-color: var(--accent) }
+@supports (appearance: none) {
+  @media (forced-colors: none) {
+    input[type=checkbox] { appearance: none; background: var(--surface); border: 1.5px solid #b8bac8; padding: 0; flex: none }
+    input[type=checkbox]:hover { border-color: var(--accent) }
+    input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent) }
+    input[type=checkbox]:checked::before {
+      display: block; content: ""; width: 4px; height: 8px; margin: 0 auto;
+      border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg);
+    }
+  }
 }

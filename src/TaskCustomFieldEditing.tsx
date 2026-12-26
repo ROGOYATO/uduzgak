@@ -63,13 +63,13 @@ export function TaskCustomFieldEditor({ task, fields, editing }: {
   if (!fields.length || (!editing.canEdit && !fields.some(field => field.type === 'formula'))) {return null}
   return (
     <fieldset>
-      <legend>Custom fields for {task.title}</legend>
+      <legend>Custom fields<span className="sr"> for {task.title}</span></legend>
       {fields.map(field => {
-        const label = `Custom field ${field.name} for ${task.title}`
+        const label = <><span className="sr">Custom field </span>{field.name}<span className="sr"> for {task.title}</span></>
         const current = task.customFieldValues?.[field.id]
         if (field.type === 'formula') {
           const result = evaluateCustomFieldFormula(field.id, task, fields)
-          return <label key={field.id}>{label}<output aria-label={label}>{result === null ? 'Unavailable' : String(result)}</output></label>
+          return <label key={field.id}>{label}<output aria-label={`Custom field ${field.name} for ${task.title}`}>{result === null ? 'Unavailable' : String(result)}</output></label>
         }
         if (!editing.canEdit) {return null}
         if (field.type === 'select') {

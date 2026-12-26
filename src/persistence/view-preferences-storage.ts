@@ -274,6 +274,8 @@ function isValidPreferences(value: unknown): value is ViewPreferences {
       value.sort === 'manual') &&
     isValidOptionalCustomFieldFilter(value.customFieldFilter) &&
     isValidOptionalCustomFieldSortFieldId(value.customFieldSortFieldId) &&
+    (value.listView === undefined || typeof value.listView === 'string') &&
+    (value.boardFieldId === undefined || typeof value.boardFieldId === 'string') &&
     (value.ganttWorkingWeek === undefined || value.ganttWorkingWeek === 'mon-fri' || value.ganttWorkingWeek === 'sun-thu') &&
     isValidGanttExcludedDates(value.ganttNonWorkingDates) &&
     (value.viewMode === undefined || isTaskViewMode(value.viewMode)) &&

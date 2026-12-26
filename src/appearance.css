@@ -1,0 +1,39 @@
+.theme-switch { background: transparent; border: 0; padding: 10px 0; color: var(--muted) }
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --surface: #20212c;
+  --ink: #eeedf7;
+  --muted: #b4b5ca;
+  --line: #3a3c4c;
+  --accent: #b39bff;
+  --tint: #39305c;
+  --paper: #181923;
+  background: var(--surface);
+}
+[data-theme=dark] :is(button,input,textarea,select,dialog) { border-color: var(--line); color: var(--ink) }
+[data-theme=dark] :is(button,summary):hover:not(:disabled) { background: #37374b; color: var(--ink) }
+[data-theme=dark] button[type=submit] { background: #6841df; color: white }
+[data-theme=dark] .workspace-section-nav { background: #14141e; border-color: var(--line) }
+[data-theme=dark] .workspace-section-nav a { color: var(--muted) }
+[data-theme=dark] :is(.workspace-section-nav a:hover,.workspace-section-nav a[aria-current],button[aria-pressed=true],.task-detail-panel fieldset label:has(:checked)) {
+  color: #d7caff; background: var(--tint); border-color: transparent;
+}
+[data-theme=dark] :is(.task-work-item:has(.task-selection input:checked),.task-work-item:has(.task-detail-trigger[aria-expanded=true]),.task-table tr:hover,.task-timeline li:hover,.task-gantt-summary li:hover,.calendar-day[aria-current=date]) { background: var(--tint) }
+[data-theme=dark] .task-board-column:nth-child(n) { background: var(--paper) }
+[data-theme=dark] :is(.task-board-heading span,dialog,select option) { background: var(--surface); color: var(--ink) }
+[data-theme=dark] .task-board-card { border-color: var(--line) }
+[data-theme=dark] .task-work-item [id^=task-status-] { background: #37394c; color: #dbdcef }
+[data-theme=dark] [data-status=doing] [id^=task-status-] { background: #203d61; color: #99d2ff }
+[data-theme=dark] [data-status=done] [id^=task-status-] { background: #173e37; color: #89efd0 }
+[data-theme=dark] :is([data-priority=high] [id^=task-priority-],.rule-editor > button:last-child) { color: #ff90a4 }
+[data-theme=dark] .calendar-tasks li { background: #373153; color: #d4c7ff }
+[data-theme=dark] .calendar-tasks [data-status=doing] { background: #203d61; color: #99d2ff }
+[data-theme=dark] .calendar-tasks [data-status=done] { background: #173e37; color: #89efd0 }
+[data-theme=dark] #workspace-dashboard article:nth-child(2) p { color: #89efd0 }
+[data-theme=dark] #workspace-dashboard article:nth-child(3) p { color: #99d2ff }
+[data-theme=dark] #workspace-dashboard article:nth-child(5) p { color: #ff90a4 }
+[data-theme=dark] :is(.workspace-secondary form,.task-detail-panel form) button[type=submit] { background: var(--tint); color: #e0d6ff }
+[data-theme=dark] :is(.task-tag[data-status=todo],.timeline-block) { background: #393553; color: #d7caff }
+[data-theme=dark] :is(.task-tag[data-status=doing],[data-status=doing] .timeline-block) { background: #203d61; color: #99d2ff }
+[data-theme=dark] :is(.task-tag[data-status=done],[data-status=done] .timeline-block) { background: #173e37; color: #89efd0 }
+[data-theme=dark] .task-table .task-tag[data-priority=high] { color: #ff90a4 }

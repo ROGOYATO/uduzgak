@@ -9,13 +9,15 @@ import { WorkspaceIcon } from './WorkspaceIcon'
 const views = ['list', 'board', 'calendar', 'table', 'timeline', 'gantt'] as const
 
 interface TaskViewToolbarProps {
+  resultCount: number
+  onHelp: () => void
   view: ReturnType<typeof useTaskViewPreferences>
   taskSearchRef: RefObject<HTMLInputElement | null>
   showTaskFilters: boolean
   onToggleFilters: () => void
 }
 
-export function TaskViewToolbar({ view, taskSearchRef, showTaskFilters, onToggleFilters }: TaskViewToolbarProps) {
+export function TaskViewToolbar({ resultCount, onHelp, view, taskSearchRef, showTaskFilters, onToggleFilters }: TaskViewToolbarProps) {
   const [filterSetName, setFilterSetName] = useState('')
   const [savedViewName, setSavedViewName] = useState('')
   const { preferences, update: updatePreferences, updateFilters: updateFilterSortPreferences,
@@ -23,9 +25,19 @@ export function TaskViewToolbar({ view, taskSearchRef, showTaskFilters, onToggle
   const { query: searchQuery, status: statusFilter, priority: priorityFilter, dueDate: dueDateFilter, sort: taskSort } = preferences
   const { fields: filterableCustomFields, effectiveFilter: effectiveCustomFieldFilter, controlField: customFieldFilterControlField,
     controlValue: customFieldFilterControlValue, sortField: activeCustomFieldSortField } = view.custom
-  const activeFilterCount = [statusFilter !== 'all', priorityFilter !== 'all', dueDateFilter !== 'all',
-    effectiveCustomFieldFilter !== undefined].filter(Boolean).length
+  function saveFilters() {
+    if (view.saveFilterSet(filterSetName)) {setFilterSetName('')}
+  }
+  function saveView() {
+    if (view.saveView(savedViewName)) {setSavedViewName('')}
+  }
 
+  const chips = [
+    ...(statusFilter === 'all' ? [] : [{ name: 'Status', label: { todo: 'To do', doing: 'Doing', done: 'Done' }[statusFilter], clear: () => updateFilterSortPreferences({ status: 'all' }) }]),
+    ...(priorityFilter === 'all' ? [] : [{ name: 'Priority', label: priorityFilter, clear: () => updateFilterSortPreferences({ priority: 'all' }) }]),
+    ...(dueDateFilter === 'all' ? [] : [{ name: 'Dates', label: dueDateFilter === 'withDueDate' ? 'With due date' : 'Without due date', clear: () => updateFilterSortPreferences({ dueDate: 'all' }) }]),
+    ...(effectiveCustomFieldFilter ? [{ name: 'Field', label: customFieldFilterControlField?.name ?? 'Custom field', clear: () => view.custom.selectField('') }] : []),
+  ]
   return (
     <>
       <div role="group" aria-label="Task views" className="view-switcher">
@@ -65,7 +77,8 @@ export function TaskViewToolbar({ view, taskSearchRef, showTaskFilters, onToggle
               }
             />
 
-            <button type="button" aria-label="Clear task search" disabled={searchQuery === ''} onClick={() => {
+            {!searchQuery && <kbd aria-hidden="true">/</kbd>}
+            <button type="button" aria-label="Clear task search"  disabled={searchQuery === ''} onClick={() => {
               updateFilterSortPreferences({ query: '' })
               taskSearchRef.current?.focus()
             }}>
@@ -85,19 +98,40 @@ export function TaskViewToolbar({ view, taskSearchRef, showTaskFilters, onToggle
             {views.map(mode => <option key={mode} value={mode}>{mode[0]?.toUpperCase()}{mode.slice(1)}</option>)}
           </select>
         </div>
+        {(savedViews.length > 0 || savedFilterSets.length > 0) && (
+          <select aria-label="Quick access to saved views and filters" className="saved-picker" value="" onChange={event => {
+            const key = event.target.value
+            if (key.startsWith('view:')) {view.applyView(key.slice(5))}
+            if (key.startsWith('set:')) {view.applyFilterSet(key.slice(4))}
+          }}>
+            <option value="" disabled>Saved</option>
+            {savedViews.length > 0 && <optgroup label="Views">{savedViews.map(item =>
+              <option key={item.name} value={`view:${item.name}`}>{item.name}</option>)}</optgroup>}
+            {savedFilterSets.length > 0 && <optgroup label="Filters">{savedFilterSets.map(item =>
+              <option key={item.name} value={`set:${item.name}`}>{item.name}</option>)}</optgroup>}
+          </select>
+        )}
         <div className="workspace-filter-field">
-          <button type="button" className="workspace-disclosure-button" aria-controls="workspace-filters"
+          <button type="button" aria-keyshortcuts="Shift+F" className="workspace-disclosure-button" aria-controls="workspace-filters"
             aria-label={showTaskFilters ? 'Hide task filters' : 'Show task filters'}
             aria-expanded={showTaskFilters} onClick={onToggleFilters}>
             <WorkspaceIcon name="filters" />
             Filter
           </button>
-          {activeFilterCount > 0 ? (
-            <small>{activeFilterCount} active {activeFilterCount === 1 ? 'filter' : 'filters'}</small>
+          {chips.length > 0 ? (
+            <small>{chips.length} active {chips.length === 1 ? 'filter' : 'filters'}</small>
           ) : null}
         </div>
+        <button type="button" className="shortcut-help" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" aria-keyshortcuts="?" onClick={onHelp}>?</button>
       </div>
+      {(chips.length > 0 || searchQuery.trim()) && <div className="active-filters">
+        <small aria-live="polite">{resultCount} {resultCount === 1 ? 'match' : 'matches'}</small>
+        {chips.map(chip => <button type="button" key={chip.name} aria-label={`Remove ${chip.name.toLowerCase()} filter`} onClick={chip.clear}>
+          {chip.name} · {chip.label}<WorkspaceIcon name="close" />
+        </button>)}
+      </div>}
       <div id="workspace-filters" role="region" aria-label="Task filters and sorting" className="workspace-filters" hidden={!showTaskFilters}>
+        <div className="filter-heading"><strong>Filters and sorting</strong><button type="button" onClick={onToggleFilters}>Done</button></div>
         <div className="workspace-filter-grid">
           <div className="workspace-filter-field">
             <label htmlFor="task-status-filter">Filter by status</label>
@@ -272,15 +306,15 @@ export function TaskViewToolbar({ view, taskSearchRef, showTaskFilters, onToggle
           <div className="workspace-saved-views">
             <label htmlFor="filter-set-name">Filter set name</label>
             <input
-              id="filter-set-name"
+              id="filter-set-name" placeholder="Give it a name" onKeyDown={event => {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {event.preventDefault(); saveFilters()}
+              }}
               value={filterSetName}
               onChange={(event) => setFilterSetName(event.target.value)}
             />
             <button
               type="button"
-              onClick={() => {
-                if (view.saveFilterSet(filterSetName)) {setFilterSetName('')}
-              }}
+              onClick={saveFilters}
             >
               Save current filters
             </button>
@@ -315,15 +349,15 @@ export function TaskViewToolbar({ view, taskSearchRef, showTaskFilters, onToggle
           <div className="workspace-saved-views">
             <label htmlFor="saved-view-name">Saved view name</label>
             <input
-              id="saved-view-name"
+              id="saved-view-name" placeholder="Give it a name" onKeyDown={event => {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {event.preventDefault(); saveView()}
+              }}
               value={savedViewName}
               onChange={(event) => setSavedViewName(event.target.value)}
             />
             <button
               type="button"
-              onClick={() => {
-                if (view.saveView(savedViewName)) {setSavedViewName('')}
-              }}
+              onClick={saveView}
             >
               Save current view
             </button>

@@ -9,10 +9,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 | Capability | Implemented behavior |
 | --- | --- |
 | Hierarchy | Workspace → optional Area → Project → optional List → Task → nested Subtask; checklist items are Task-local |
-| Areas, Projects, Lists | Create, rename, reorder and delete; project descriptions, focus and completion counts; project archive/restore; safe Task movement; management follows task work |
+| Areas, Projects, Lists | Collapsible navigation with list focus across all six views. New tasks inherit the focused list. Create, rename, reorder and delete; project descriptions, focus and completion counts; project archive/restore; safe Task movement; management follows task work |
 | Task lifecycle | Create, edit, duplicate, archive, restore, delete and move; task actions disclosure; nested Subtask integrity and cascade behavior |
 | Task fields | Status, priority, description, start/due dates, project and list |
-| Task details | Select a task by its title to open one contextual editor; title and description, relationships, assignments, fields, subtasks, checklist, time, attachments, recurrence and placement. Drafts survive task and view switching. |
+| Task details | Rename inline in List and Board. Select a task by its title to open one contextual editor; title and description, relationships, assignments, fields, subtasks, checklist, time, attachments, recurrence and placement. Drafts survive task and view switching. |
 | Checklists | Create, edit, reorder, complete, reopen, delete and completion count |
 | Tags and People | Multiple local assignments; deleted definitions remove affected references |
 | Custom fields | Text, number, checkbox, select, date and read-only numeric formula; option IDs, type migration, typed filtering and sorting |
@@ -25,9 +25,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 ## Views and productivity
 
 The left rail switches between Tasks, Dashboard, Goals, Rules (Automations)
-and Sync (Data & sync). Create the first project in the center of the screen.
+and Sync (Data & sync). The theme switch remembers light or dark mode on this device. Create the first project in the center of the screen.
 Focus moves to the task name. For later projects use **New project** in the
 sidebar or the plus icon beside the project picker on narrow screens.
+
+Use **Shift+N** for task entry, **Shift+F** to toggle filters and **?** for shortcuts. In a task description, Ctrl+Enter or Cmd+Enter saves the draft. The toolbar includes saved views and filter sets, and individual active filters can be removed directly.
 
 Use the view tabs or compact selector and **Filter** to sort, filter or save a
 view. Open a task by title to edit it on the right. The three dots beside
@@ -36,23 +38,23 @@ Open **Workspace settings** for areas, custom fields, people and tags.
 
 | Capability | Implemented behavior |
 | --- | --- |
-| List | Flat or grouped by status, priority or List. Pages show up to 100 tasks. Search covers all matches and bulk edits apply to the current page. |
-| Board | Pages of up to 100 tasks split into To do, Doing and Done. Search covers all pages and bulk edits apply to visible cards. Full-column drop targets, pointer and keyboard moves, filter reset and safe one-step Undo |
-| Calendar | Month grids with due-date entries, a narrow-screen agenda, undated Tasks last |
+| List | Manual ordering by drag handle, move menu or arrows within sibling groups. Undo the latest reorder until the next workspace edit. Flat or grouped by status, priority or List. Pages show up to 100 tasks. Search covers all matches and bulk edits apply to the current page. |
+| Board | Group by status or a Select custom field. Create workflows and columns from the board. Drag or select a custom stage independently of task status. Pages of up to 100 tasks split into To do, Doing and Done. Search covers all pages and bulk edits apply to visible cards. Full-column drop targets, pointer and keyboard moves, filter reset and safe one-step Undo |
+| Calendar | Month navigation, Today and All months, drag to reschedule due dates, a narrow-screen agenda, undated Tasks last |
 | Table | Single selectable row per Task with status, priority, due date and list; edit in the shared details panel |
-| Timeline | Single selectable entry per Task in due-date order, undated Tasks last; edit in the shared details panel |
-| Gantt | Date-scaled bars, duration-preserving drag within the visible range, keyboard date editor, milestones, baselines, dependencies and conflicts, critical paths, working-week and holiday calendar, resource contention and derived forecast dates |
+| Timeline | Week, month, year and fit ranges with status-colored lanes. Single selectable entry per Task in due-date order, undated Tasks last; edit in the shared details panel |
+| Gantt | Fit, week, month and year ranges, external duration labels for narrow bars, date-scaled bars, duration-preserving drag within the visible range, keyboard date editor, milestones, baselines, dependencies and conflicts, critical paths, working-week and holiday calendar, resource contention and derived forecast dates |
 | Search and sort | Title/description search and view selection; collapsible status/priority/due-date and custom-field filters; created/title/due-date/priority/manual/custom-field sort |
 | Preferences | Per-view filters/sort, shared project focus and List grouping; saved filter sets and saved views |
-| Bulk actions | Contextual controls after visible Task selection; status, priority, dates, tags, people, custom fields, project/list moves, archive, restore and delete |
+| Bulk actions | Edit status and priority directly. On narrow screens, More fields reveals dates, tags, people, custom fields and project/list moves. Selection changes cancel pending delete confirmation. Archive, restore and delete apply to the selected visible tasks. |
 | Templates | Reusable Task/Subtask and Project/List structure with fresh IDs |
-| Automations | Local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
+| Automations | Collapsible rule summaries, local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
 | Goals and dashboard | Manual or linked-Task goals, derived progress, counts, distributions, due-date attention and Project completion |
 
 All views use the same filtered and ordered active Tasks. Gantt forecasts are
-derived, not saved schedule changes. Board Undo is a new tracked edit, not a
-historical rollback; it expires after another Workspace mutation and is not
-offered for recurrence or automation effects in either direction.
+derived, not saved schedule changes. Undo records a new edit and expires after the next workspace change.
+Board and inline status changes support Undo when neither direction triggers
+recurrence or automation effects.
 
 Saved filter sets capture filters only; saved views also capture Project focus,
 sort and grouping. Neither changes the active view mode or copies Workspace

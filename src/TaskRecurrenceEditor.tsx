@@ -25,7 +25,7 @@ export function TaskRecurrenceEditor({ task, onChangeTaskRecurrence, reportError
 
   return (
     <>
-      <label htmlFor={`task-recurrence-${task.id}`}>Recurrence for {task.title}</label>
+      <label htmlFor={`task-recurrence-${task.id}`}>Recurrence<span className="sr"> for {task.title}</span></label>
       <select
         id={`task-recurrence-${task.id}`}
         value={recurrence?.unit ?? ''}
@@ -44,7 +44,7 @@ export function TaskRecurrenceEditor({ task, onChangeTaskRecurrence, reportError
       </select>
       {recurrence ? (
         <>
-          <label htmlFor={`task-recurrence-interval-${task.id}`}>Recurrence interval for {task.title}</label>
+          <label htmlFor={`task-recurrence-interval-${task.id}`}>Recurrence interval<span className="sr"> for {task.title}</span></label>
           <input id={`task-recurrence-interval-${task.id}`} type="number" min="1" step="1"
             value={recurrence.interval}
             onChange={event => save({ unit: recurrence.unit, interval: Number(event.target.value) })} />

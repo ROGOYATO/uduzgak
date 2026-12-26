@@ -177,6 +177,12 @@ function actionLabel(action: AutomationAction, state: WorkspaceState): string {
   }
 }
 
+const ruleLabels: Record<ConditionKind | ActionKind, string> = {
+  project: 'Project', status: 'Status', priority: 'Priority', 'dueDate.present': 'Due date', tag: 'Tag',
+  'status.set': 'Set status', 'priority.set': 'Set priority', 'project.move': 'Move to project',
+  'list.move': 'Move to list', 'task.archive': 'Archive task',
+}
+
 function ValueSelect({ id, label, options, value, onChange }: {
   id: string
   label: string
@@ -187,7 +193,7 @@ function ValueSelect({ id, label, options, value, onChange }: {
   if (options.length === 0) {return null}
   return (
     <>
-      <label htmlFor={id}>{label}</label>
+      <label className="sr" htmlFor={id}>{label}</label>
       <select id={id} value={value} onChange={event => onChange(event.target.value)}>
         {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
@@ -225,6 +231,7 @@ function AutomationEditor({
     if (nameDraft.trim()) {onRename(nameDraft)}
   }
 
+  const [expanded, setExpanded] = useState(true)
   const conditionOptions = valueOptions(conditionKind, state)
   const actionOptions = valueOptions(actionKind, state)
   const pendingCondition = conditionOptions.some(option => option.value === conditionValue)
@@ -234,7 +241,14 @@ function AutomationEditor({
 
   return (
     <article>
-      <h3>{automation.name}</h3>
+      <header className="rule-head">
+        <h3>{automation.name}</h3>
+        <span data-active={automation.enabled}>{automation.enabled ? 'Active' : 'Paused'}</span>
+        <button type="button" aria-expanded={expanded} aria-label={`Toggle rule ${automation.name}`}
+          onClick={() => setExpanded(!expanded)}>{expanded ? 'Collapse' : 'Edit'}</button>
+      </header>
+      <p className="rule-overview">{triggerLabels[automation.trigger.kind]} · {automation.conditions.length} {automation.conditions.length === 1 ? 'condition' : 'conditions'} · {automation.actions.length} {automation.actions.length === 1 ? 'action' : 'actions'}</p>
+      <div hidden={!expanded} className="rule-editor">
       <form onSubmit={submitRename}>
         <label htmlFor={`automation-name-${automation.id}`}>
           Name <span className="sr">for {automation.name}</span>
@@ -309,7 +323,7 @@ function AutomationEditor({
         >
           {conditionKinds.map((kind) => (
             <option key={kind} value={kind}>
-              {kind}
+              {ruleLabels[kind]}
             </option>
           ))}
         </select>
@@ -368,7 +382,7 @@ function AutomationEditor({
         >
           {actionKinds.map((kind) => (
             <option key={kind} value={kind}>
-              {kind}
+              {ruleLabels[kind]}
             </option>
           ))}
         </select>
@@ -393,6 +407,7 @@ function AutomationEditor({
       <button type="button" onClick={onDelete}>
         Delete automation {automation.name}
       </button>
+      </div>
     </article>
   )
 }

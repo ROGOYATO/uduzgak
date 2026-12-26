@@ -1,4 +1,9 @@
 const paths = {
+  chevron: 'M9 5l7 7-7 7',
+  panel: 'M3 4h18v16H3zM9 4v16',
+  pencil: 'M4 16L16 4l4 4L8 20H4zM14 6l4 4',
+  check: 'M5 12l5 5 9-10',
+  flag: 'M5 21V4c4-4 9 4 15 0v10c-6 4-11-4-15 0',
   folder: 'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   plus: 'M5 12h14M12 5v14',
   history: 'M3 12a9 9 0 1 0 2-6L3 8M3 3v5h5M12 7v5l3 2',

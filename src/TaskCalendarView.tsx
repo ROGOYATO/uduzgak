@@ -1,11 +1,25 @@
+import { useState } from "react"
 import { TaskRowHeading } from './TaskCompactViews'
 import type { RowInteraction } from './TaskCompactViews'
 import type { TaskCalendarSection } from './domain/task-calendar'
 
-export function TaskCalendarView({ sections, interaction }: {
+const calendarDrag = 'application/x-uduzgak-calendar-task'
+
+function shiftMonth(month: string, offset: number) {
+  const date = new Date(month + '-01T00:00:00Z')
+  date.setUTCMonth(date.getUTCMonth() + offset)
+  return date.toISOString().slice(0, 7)
+}
+
+export function TaskCalendarView({ sections, interaction, onDueDate }: {
+  onDueDate?: (id: string, date: string) => boolean | void
   sections: ReadonlyArray<TaskCalendarSection>
   interaction: RowInteraction
 }) {
+  const [today] = useState(() => new Date().toLocaleDateString('sv-SE'))
+  const [focus, setFocus] = useState('')
+  const [target, setTarget] = useState('')
+  const [notice, setNotice] = useState('')
   const months = new Map<string, Array<TaskCalendarSection>>()
   for (const section of sections) {
     if (section.key === 'undated') {continue}
@@ -15,11 +29,20 @@ export function TaskCalendarView({ sections, interaction }: {
     months.set(month, days)
   }
 
+  const current = focus || months.keys().next().value || today.slice(0, 7)
+  const visible = focus || !months.size ? new Map([[current, months.get(current) ?? []]]) : months
+
   function dayTasks(section: TaskCalendarSection) {
     return (
       <ul className="calendar-tasks">
         {section.tasks.map(task => (
-          <li key={task.id} data-status={task.status} aria-label={`${section.label} calendar task ${task.title}`}>
+          <li key={task.id} draggable={!!onDueDate}
+            onDragStart={event => {
+              event.dataTransfer.setData(calendarDrag, task.id)
+              event.dataTransfer.effectAllowed = 'move'
+            }}
+            onDragEnd={() => setTarget('')}
+            data-status={task.status} aria-label={`${section.label} calendar task ${task.title}`}>
             <TaskRowHeading taskId={task.id} title={task.title} interaction={interaction} />
           </li>
         ))}
@@ -30,7 +53,16 @@ export function TaskCalendarView({ sections, interaction }: {
   const undated = sections.find(section => section.key === 'undated')
   return (
     <div className="task-calendar">
-      {[...months].map(([month, days]) => {
+      <div className="date-actions" role="group" aria-label="Calendar navigation">
+        <button type="button" aria-label="Previous month" disabled={current === '0001-01'} onClick={() => setFocus(shiftMonth(current, -1))}>‹</button>
+        <input type="month" aria-label="Go to month" min="0001-01" max="9999-12" value={current}
+          onChange={event => {if (event.target.validity.valid && /^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value)) {setFocus(event.target.value)}}} />
+        <button type="button" aria-label="Next month" disabled={current === '9999-12'} onClick={() => setFocus(shiftMonth(current, 1))}>›</button>
+        <button type="button" onClick={() => setFocus(today.slice(0, 7))}>Today</button>
+        <button type="button" aria-pressed={!focus} onClick={() => setFocus('')}>All months</button>
+        <small aria-live="polite">{notice}</small>
+      </div>
+      {[...visible].map(([month, days]) => {
         const first = new Date(`${month}-01T00:00:00Z`)
         const offset = (first.getUTCDay() + 6) % 7
         const last = new Date(first)
@@ -39,6 +71,7 @@ export function TaskCalendarView({ sections, interaction }: {
         return (
           <div key={month} className="calendar-month">
             <h3>{first.toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h3>
+            {!days.length && <p>No tasks due this month.</p>}
             <div className="calendar-grid">
               {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
                 <span key={day} className="calendar-weekday">{day}</span>
@@ -48,7 +81,26 @@ export function TaskCalendarView({ sections, interaction }: {
                 const date = `${month}-${String(i + 1).padStart(2, '0')}`
                 const section = byDate.get(date)
                 return (
-                  <div key={date} className={`calendar-day${section ? ' calendar-day-populated' : ''}`}>
+                  <div key={date} data-drop={target === date}
+                    onDragOver={event => {
+                      if (!onDueDate || !event.dataTransfer.types.includes(calendarDrag)) {return}
+                      event.preventDefault()
+                      setTarget(date)
+                    }}
+                    onDragLeave={() => setTarget('')}
+                    onDrop={event => {
+                      event.preventDefault()
+                      setTarget('')
+                      const id = event.dataTransfer.getData(calendarDrag)
+                      const task = sections.flatMap(day => day.tasks).find(item => item.id === id)
+                      if (!task || !onDueDate || task.dueDate === date) {return}
+                      if (task.startDate && date < task.startDate) {
+                        setNotice('Choose a day on or after the start date.')
+                        return
+                      }
+                      setNotice(onDueDate(id, date) === false ? 'Date unchanged' : 'Due ' + date)
+                    }}
+                    aria-current={date === today ? 'date' : undefined} className={`calendar-day${section ? ' calendar-day-populated' : ''}`}>
                     {section ? (
                       <>
                         <h4 aria-label={date}><time dateTime={date}>{i + 1}</time></h4>
@@ -58,6 +110,8 @@ export function TaskCalendarView({ sections, interaction }: {
                   </div>
                 )
               })}
+              {Array.from({ length: (7 - (offset + last.getUTCDate()) % 7) % 7 }, (_, i) =>
+                <div key={`end-${i}`} className="calendar-blank" aria-hidden="true" />)}
             </div>
           </div>
         )

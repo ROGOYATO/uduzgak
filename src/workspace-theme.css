@@ -66,7 +66,7 @@
 .task-board-column:nth-child(3) { background: #eef9f5 }
 .task-board-heading { padding: 3px 4px 10px; font-size: 12px; color: var(--muted); flex-wrap: wrap }
 .task-board-heading h3 { font-size: 14px; color: var(--ink) }
-.task-board-card { padding: 12px; border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 2px 3px #24223e08; background: white; margin-bottom: 9px }
+.task-board-card { padding: 12px; border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 2px 3px #24223e08; background: var(--surface); margin-bottom: 9px }
 .task-board-card .task-quick-fields { flex-basis: 100% }
 .board-dates summary { padding: 3px; font-size: 12px }
 .task-board-actions { gap: 4px; flex: 1; flex-wrap: wrap }
@@ -108,4 +108,127 @@
   .task-work-item:not(.task-board-card) .task-quick-fields label {
     position: static; clip-path: none; width: auto; height: auto; display: block; font-size: 11px;
   }
+}
+
+/* Shared task metadata */
+[data-tone="0"] { --tag-bg: #ede7ff; --tag-ink: #6843af }
+[data-tone="1"] { --tag-bg: #d9f6ef; --tag-ink: #117465 }
+[data-tone="2"] { --tag-bg: #ffe5f0; --tag-ink: #a32b5c }
+[data-tone="3"] { --tag-bg: #e1efff; --tag-ink: #2865b1 }
+[data-tone="4"] { --tag-bg: #ffedd3; --tag-ink: #924b0c }
+[data-tone="5"] { --tag-bg: #e3f4d7; --tag-ink: #39711e }
+.task-meta,.avatars,.check-progress,.inline-edit,.workflow-controls,.workflow-controls label {
+  display: flex; align-items: center; gap: 6px;
+}
+.task-meta { flex-wrap: wrap; color: var(--muted); font-size: 12px }
+.tag-chip,.avatars span { background: var(--tag-bg); color: var(--tag-ink); font-weight: 600 }
+.tag-chip { font-size: 11px; padding: 3px 8px; max-width: 115px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 5px }
+.avatars { margin-left: auto; padding-left: 6px; gap: 0 }
+.avatars span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid white; margin-left: -6px; font-size: 10px }
+.check-progress { font-size: 12px; gap: 3px }
+.check-progress svg { width: 14px }
+.task-work-item { gap: 8px }
+.task-work-item:has(.task-selection input:checked) { background: #f6f4ff }
+.task-work-item:not(.task-board-card) .task-meta { max-width: 24%; margin-left: auto }
+.task-work-item .task-quick-field:has([id^=task-priority]) { position: relative }
+.task-quick-field > svg { width: 14px; height: 14px; vertical-align: middle; color: #88899e }
+.task-work-item .task-quick-field > svg { position: absolute; left: 5px; bottom: 8px; pointer-events: none; fill: currentColor }
+.task-work-item [id^=task-priority-] { padding-left: 23px; appearance: none; font-weight: 500; width: 82px }
+[data-priority=high] .task-quick-field > svg { color: #ea4669 }
+[data-priority=normal] .task-quick-field > svg { color: #4191ed }
+.task-work-item [id^=task-status-] { text-align: center; appearance: none; border-radius: 6px }
+.task-work-item input[type=date] { font-variant-numeric: tabular-nums }
+.task-work-item input[type=date]::-webkit-calendar-picker-indicator { opacity: .6; cursor: pointer }
+.task-work-item input[type=date][value=""]:not(:focus) { color: #9494a6 }
+.rename-inline { background: transparent; border: 0; padding: 4px; color: var(--muted) }
+.rename-inline svg { width: 14px }
+.inline-edit { flex: 1 1 175px }
+.inline-edit input { flex: 1 1 100px }
+.inline-edit button { padding: 5px }
+.task-action-options { padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 4px 12px #25233a0d }
+.task-action-options button { border: 0 }
+.workspace-feedback p:not(:empty) { margin-block: 8px; padding: 9px 12px; background: var(--paper); border-radius: 6px }
+.workspace-filters { border: 1px solid var(--line) }
+.workspace-saved-views { padding: 14px; background: var(--surface); border-radius: 8px }
+.workspace-filter-reset { margin: 10px 0 }
+.workflow-controls { flex-wrap: wrap; margin: 0 0 10px; gap: 8px }
+.workflow-controls label { max-width: 100% }
+.workflow-controls select { max-width: min(180px,60cqw) }
+.workflow-controls button,.workflow-controls select,.workflow-controls input { padding: 5px 8px; font-size: 12px }
+.workflow-controls button[type=button] { background: transparent; border-color: transparent; color: var(--accent) }
+.workflow-controls button[type=button]:hover { background: var(--tint) }
+.task-board { gap: 16px; align-items: stretch }
+.task-board-column { padding: 10px; min-height: 260px; background: #f5f6fa }
+.task-board-column:nth-child(4n) { background: #fff5e9 }
+.workflow-board { grid-template-columns: repeat(auto-fit,minmax(min(274px,100%),1fr)) }
+.task-board-heading { padding: 5px 6px 14px }
+.task-board-heading h3 { display: inline-flex; align-items: center; gap: 8px; font-size: 14px }
+.task-board-heading h3::before { content: ""; width: 9px; height: 9px; border: 2px solid #a2a5b6; border-radius: 50%; flex: none }
+.task-board-column:nth-child(3n+2) h3::before { border-color: #3887ec; background: #3887ec }
+.task-board-column:nth-child(3n+3) h3::before { border-color: #13ae88; background: #13ae88 }
+.task-board-heading span { padding: 2px 7px; background: #ffffffc9; border-radius: 5px; font-size: 11px; font-weight: 600 }
+.task-board-card { position: relative; padding: 14px; cursor: grab; border: 1px solid #e2e4ed; box-shadow: 0 2px 4px #22244909; gap: 8px }
+.task-board-card:hover { background: var(--surface); border-color: #bcb0ef; box-shadow: 0 3px 12px #44367a12 }
+.task-board-card .task-detail-trigger { font-size: 14px; font-weight: 600; padding: 0 22px 0 0; flex: 1 1 68% }
+.task-board-card .task-meta { flex-basis: 100%; margin-block: 2px }
+.task-board-card .task-quick-fields { gap: 4px; justify-content: start }
+.task-board-card .task-quick-fields > div { flex-shrink: 0 }
+.task-board-card .task-action-trigger { position: absolute; top: 10px; right: 8px }
+.task-board-card .task-action-options { box-shadow: none; padding: 0; border: none; justify-content: start }
+.task-board-card .task-action-options button { background: var(--paper); font-size: 12px }
+.task-board-card .task-board-actions { flex: 1 1 100%; border-top: 1px solid var(--line); padding-top: 6px }
+.task-board-actions button { background: transparent; border: 0; padding: 3px; color: var(--muted) }
+.task-board-actions button::before { content: "→" / ""; color: var(--accent) }
+.board-dates summary { display: flex; gap: 4px; align-items: center; color: var(--muted) }
+.board-dates summary svg { width: 14px }
+.board-dates[open] { width: 100% }
+.board-dates[open] .task-quick-field { display: flex; align-items: center; justify-content: space-between }
+.task-board-card .stage-select { border-color: var(--line); width: 100% }
+.drop-hint { text-align: center; padding: 25px 10px; border: 1px dashed #c6cad8; border-radius: 8px }
+@media (hover:hover) and (pointer:fine) {
+  .task-work-item:not(:hover,:focus-within) .rename-inline { opacity: 0 }
+}
+@container (max-width: 960px) {
+  .task-work-item:not(.task-board-card) .task-meta { max-width: 100%; flex-basis: 100%; order: 3; padding-left: 23px }
+}
+@container (max-width: 780px) {
+  .task-board:not(.workflow-board) { grid-template-columns: 1fr }
+  .task-board-column { min-height: 120px }
+}
+.task-board:not(.workflow-board) .task-quick-field:has(select[id^=task-status-]) { position: absolute; width: 1px; clip-path: inset(50%) }
+.task-board:not(.workflow-board) .task-quick-field:has(select[id^=task-status-]:focus) { position: static; width: auto; clip-path: none }
+
+/* Task entry and view controls */
+.task-composer :is(input,select) { background: var(--surface) }
+.task-composer input:focus { border-color: var(--accent); outline: 3px solid var(--tint); outline-offset: 0 }
+.task-composer select { max-width: min(150px,100%) }
+.workspace-search-input { max-width: 350px }
+.workspace-search-input kbd { position: absolute; right: 9px; pointer-events: none }
+kbd { padding: 1px 6px; background: var(--surface); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; font-size: 12px; line-height: 1.5; color: var(--muted) }
+.shortcut-help { border-radius: 50%; width: 28px; height: 28px; color: var(--muted); padding: 0 }
+.saved-picker { max-width: min(180px,100%); font-weight: 550 }
+.active-filters,.filter-heading,.workspace-saved-views li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+.active-filters { margin-bottom: 12px }
+.active-filters button { padding: 4px 8px; background: var(--tint); border: 0; color: var(--accent); font-size: 12px }
+.active-filters svg { width: 14px; height: 14px }
+.filter-heading { justify-content: space-between; margin-bottom: 12px }
+.filter-heading button { color: var(--accent) }
+.workspace-saved-views { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 8px; align-items: center; border: 1px solid var(--line) }
+.workspace-saved-views :is(label,section) { grid-column: 1/-1 }
+.workspace-saved-views h2 { margin-top: 10px; font-size: 14px }
+.workspace-saved-views li { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px }
+.workspace-saved-views li span { flex: 1 1 95px }
+.workspace-saved-views li button { padding: 4px 7px }
+.workspace-saved-views li button:last-child { border-color: transparent; color: var(--muted) }
+.workspace-filter-field:has(.workspace-disclosure-button) { display: flex; align-items: center; gap: 6px }
+@container (max-width: 660px) {
+  .workspace-search-input { max-width: none }
+  .workspace-search-field { flex-basis: 100% }
+  .workspace-saved-views { display: block }
+  .workspace-filter-field:has(.workspace-disclosure-button) small { display: none }
+  .workspace-toolbar { gap: 7px }
+}
+.workspace-saved-views { align-content: start }
+@container (max-width: 660px) {
+  .workspace-toolbar .shortcut-help { display: none }
 }
