@@ -138,6 +138,7 @@ def verify_remote_preview(page, url, evidence):
     # No replay packet is supplied after reload; the cached ciphertext still needs the key.
     response['changes'] = []
     page.reload(wait_until='domcontentloaded')
+    page.locator('summary').filter(has_text='Preview changes').click()
     fill(secret)
     preview()
     expect(proposed).to_contain_text('Remote verification title')
@@ -285,6 +286,14 @@ def run_feature(feature, browser, url, evidence):
             expect(page.get_by_label(f'Checklist progress for {TASK}')).to_have_text('0/1 checklist items complete')
             expect(page.get_by_text(f'Tracked time for {TASK}: 15 minutes', exact=True)).to_be_visible()
             page.get_by_role('button', name='Workspace settings', exact=True).click()
+            page.get_by_role('button', name='People', exact=True).click()
+            person = page.get_by_label('Person name', exact=True)
+            person.fill('Unsaved person')
+            page.get_by_role('button', name='Tags', exact=True).click()
+            expect(person).to_be_hidden()
+            page.get_by_role('button', name='People', exact=True).click()
+            expect(person).to_have_value('Unsaved person')
+            page.get_by_role('button', name='Custom fields', exact=True).click()
             page.get_by_label('Custom field name', exact=True).fill('Verification note')
             page.get_by_label('Custom field type', exact=True).select_option('text')
             page.get_by_role('button', name='Add custom field', exact=True).click()
@@ -487,6 +496,11 @@ def run_feature(feature, browser, url, evidence):
         elif feature == 'staging':
             page.get_by_role('link', name='Data & sync', exact=True).click()
             prior = stored_workspace(page)
+            upload = page.locator('summary').filter(has_text='Upload changes')
+            upload.click()
+            expect(page.get_by_role('button', name='Upload pending encrypted changes')).to_be_disabled()
+            upload.click()
+            page.locator('summary').filter(has_text='Prepare changes').click()
             page.get_by_label('Local staging room ID', exact=True).fill('a' * 64)
             page.get_by_label('Local staging encryption key', exact=True).fill('b' * 64)
             page.get_by_label('Task to share', exact=True).select_option(label=TASK)
@@ -498,6 +512,7 @@ def run_feature(feature, browser, url, evidence):
             assert all(request['url'].startswith(url) and request['method'] == 'GET' for request in requests), requests
         elif feature == 'remote-preview':
             page.get_by_role('link', name='Data & sync', exact=True).click()
+            page.locator('summary').filter(has_text='Preview changes').click()
             verify_remote_preview(page, url, evidence)
         assert not errors, errors
         snapshot(page, evidence, f'{feature}-after')

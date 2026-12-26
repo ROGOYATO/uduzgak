@@ -850,6 +850,7 @@ describe('WorkspaceRoot areas', () => {
 
     expect(store.getState().areas?.[0]?.name).toBe('Engineering')
 
+    await user.click(screen.getByLabelText('Rename area Engineering'))
     const input = screen.getByLabelText('Name for area Engineering')
     await user.clear(input)
     await user.type(input, 'Robotics')
@@ -1384,12 +1385,14 @@ describe('WorkspaceRoot tags', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
     await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
+    await user.click(screen.getByRole('button', { name: 'Tags' }))
 
     await user.type(screen.getByLabelText('Tag name'), 'Safety')
     await user.click(screen.getByRole('button', { name: 'Add tag' }))
 
     expect(store.getState().tags?.[0]?.name).toBe('Safety')
 
+    await user.click(screen.getByLabelText('Rename tag Safety'))
     const input = screen.getByLabelText('Name for tag Safety')
     await user.clear(input)
     await user.type(input, 'Camera')
@@ -1451,12 +1454,14 @@ describe('WorkspaceRoot people and assignees', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
     await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
+    await user.click(screen.getByRole('button', { name: 'People' }))
 
     await user.type(screen.getByLabelText('Person name'), 'Ada Lovelace')
     await user.click(screen.getByRole('button', { name: 'Add person' }))
 
     expect(store.getState().people?.[0]?.name).toBe('Ada Lovelace')
 
+    await user.click(screen.getByLabelText('Rename person Ada Lovelace'))
     const input = screen.getByLabelText('Name for person Ada Lovelace')
     await user.clear(input)
     await user.type(input, 'Grace Hopper')
@@ -1520,6 +1525,7 @@ describe('WorkspaceRoot custom fields', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
     await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
+    await user.click(screen.getByRole('button', { name: 'Custom fields' }))
 
     await user.type(screen.getByLabelText('Custom field name'), 'Notes')
     await user.selectOptions(
@@ -1535,6 +1541,7 @@ describe('WorkspaceRoot custom fields', () => {
       type: 'text',
     })
 
+    await user.click(screen.getByLabelText('Edit custom field Notes'))
     const input = screen.getByLabelText('Name for custom field Notes')
     await user.clear(input)
     await user.type(input, 'Findings')

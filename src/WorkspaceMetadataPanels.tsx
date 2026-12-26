@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { WorkspaceIcon } from './WorkspaceIcon'
 import { CustomFieldDefinitions } from './CustomFieldDefinitions'
 import type { CustomFieldDefinitionCommands } from './CustomFieldDefinitions'
 import { commitMetadata, MetadataNameEditor } from './MetadataNameEditor'
@@ -26,9 +28,9 @@ type NameCollectionCommands = {
   move?: (id: string, direction: MoveDirection) => void | boolean
 }
 const collectionLabels = {
-  area: { title: 'Areas', singular: 'Area', empty: 'No areas yet.' },
-  person: { title: 'People', singular: 'Person', empty: 'No people yet.' },
-  tag: { title: 'Tags', singular: 'Tag', empty: 'No tags yet.' },
+  area: { title: 'Areas', singular: 'Area', empty: 'No areas yet.', hint: 'Group related projects in the sidebar.' },
+  person: { title: 'People', singular: 'Person', empty: 'No people yet.', hint: 'Assign tasks to local names. Adding someone here does not send an invitation.' },
+  tag: { title: 'Tags', singular: 'Tag', empty: 'No tags yet.', hint: 'Label tasks across projects and filter them by tag.' },
 }
 
 function NamedCollection({ kind, entries, create, rename, remove, move, projectCounts, setError }: NameCollectionCommands & {
@@ -38,10 +40,11 @@ function NamedCollection({ kind, entries, create, rename, remove, move, projectC
   projectCounts?: ReadonlyMap<string, number>
 }) {
   if (!create) {return null}
-  const { title, singular, empty } = collectionLabels[kind]
+  const { title, singular, empty, hint } = collectionLabels[kind]
   return (
     <section id={`setup-${kind}`} tabIndex={-1} className="named-collection">
       <h2>{title}</h2>
+      <p>{hint}</p>
       <MetadataNameEditor id={`${kind}-name`} label={`${singular} name`} button={`Add ${kind}`}
         submit={create} setError={setError} />
       {entries.length === 0 ? <p>{empty}</p> : (
@@ -54,12 +57,15 @@ function NamedCollection({ kind, entries, create, rename, remove, move, projectC
                 <button type="button" onClick={() => { commitMetadata(() => move(entry.id, 'up'), setError) }} aria-label={`Move ${kind} ${entry.name} up`}>↑</button>
                 <button type="button" onClick={() => { commitMetadata(() => move(entry.id, 'down'), setError) }} aria-label={`Move ${kind} ${entry.name} down`}>↓</button>
               </>}
-              {rename && <MetadataNameEditor id={`${kind}-edit-${entry.id}`} label={`Name for ${kind} ${entry.name}`}
+              {rename && <details className="metadata-rename">
+                <summary aria-label={`Rename ${kind} ${entry.name}`} title="Rename"><WorkspaceIcon name="pencil" /></summary>
+                <MetadataNameEditor id={`${kind}-edit-${entry.id}`} label={`Name for ${kind} ${entry.name}`}
                 button={`Save ${kind} name for ${entry.name}`} value={entry.name}
-                submit={name => rename(entry.id, name)} setError={setError} />}
+                submit={name => rename(entry.id, name)} setError={setError} />
+              </details>}
               {remove && <button type="button" onClick={() => {
                 commitMetadata(() => remove(entry.id), setError)
-              }} aria-label={`Delete ${kind} ${entry.name}`}>Delete</button>}
+              }} aria-label={`Delete ${kind} ${entry.name}`} title="Delete"><WorkspaceIcon name="trash" /></button>}
             </li>
           )
         })}</ul>
@@ -89,27 +95,42 @@ export function WorkspaceMetadataPanels({
   for (const project of activeProjects) {
     if (project.areaId !== undefined) {projectCounts.set(project.areaId, (projectCounts.get(project.areaId) ?? 0) + 1)}
   }
+  const sections = [
+    { id: 'area', title: 'Areas', icon: 'folder', count: areas.length, available: onCreateArea },
+    { id: 'fields', title: 'Custom fields', icon: 'table', count: customFields.length, available: customFieldCommands.onCreateCustomField },
+    { id: 'person', title: 'People', icon: 'people', count: people.length, available: onCreatePerson },
+    { id: 'tag', title: 'Tags', icon: 'tag', count: tags.length, available: onCreateTag },
+  ] as const
+  const [selected, setSelected] = useState<typeof sections[number]['id']>('area')
+  const available = sections.filter(section => section.available)
+  const current = available.find(section => section.id === selected) ?? available[0]
+
   return (
-    <>
+    <div className="settings-layout">
       <nav className="settings-jump" aria-label="Settings sections">
-        {([
-          ['area', 'Areas', onCreateArea], ['fields', 'Custom fields', customFieldCommands.onCreateCustomField],
-          ['person', 'People', onCreatePerson], ['tag', 'Tags', onCreateTag],
-        ] as const).map(([id, title, available]) => available ?
-          <button key={id} type="button" onClick={() => {
-            const section = document.getElementById(`setup-${id}`)
-            section?.focus({ preventScroll: true })
-            section?.scrollIntoView({ block: 'start' })
-          }}>{title}</button> : null)}
+        {available.map(({ id, title, icon, count }) => (
+          <button key={id} type="button" aria-controls={`setup-${id}`} aria-pressed={current?.id === id}
+            onClick={() => setSelected(id)}>
+            <WorkspaceIcon name={icon} />{title}<small aria-hidden="true">{count}</small>
+          </button>
+        ))}
       </nav>
-      <NamedCollection kind="area"  entries={areas} create={onCreateArea} rename={onRenameArea}
-        remove={onDeleteArea} move={onMoveArea} projectCounts={projectCounts} setError={setError} />
-      <CustomFieldDefinitions fields={customFields} setError={setError} clearTaskFieldDrafts={clearTaskFieldDrafts}
-        {...customFieldCommands} />
-      <NamedCollection kind="person" entries={people} create={onCreatePerson} rename={onRenamePerson}
-        remove={onDeletePerson} setError={setError} />
-      <NamedCollection kind="tag" entries={tags} create={onCreateTag} rename={onRenameTag}
-        remove={onDeleteTag} setError={setError} />
-    </>
+      <div hidden={current?.id !== 'area'}>
+        <NamedCollection kind="area" entries={areas} create={onCreateArea} rename={onRenameArea}
+          remove={onDeleteArea} move={onMoveArea} projectCounts={projectCounts} setError={setError} />
+      </div>
+      <div hidden={current?.id !== 'fields'}>
+        <CustomFieldDefinitions fields={customFields} setError={setError} clearTaskFieldDrafts={clearTaskFieldDrafts}
+          {...customFieldCommands} />
+      </div>
+      <div hidden={current?.id !== 'person'}>
+        <NamedCollection kind="person" entries={people} create={onCreatePerson} rename={onRenamePerson}
+          remove={onDeletePerson} setError={setError} />
+      </div>
+      <div hidden={current?.id !== 'tag'}>
+        <NamedCollection kind="tag" entries={tags} create={onCreateTag} rename={onRenameTag}
+          remove={onDeleteTag} setError={setError} />
+      </div>
+    </div>
   )
 }

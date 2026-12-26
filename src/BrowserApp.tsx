@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from './WorkspaceIcon'
 import { useRef, useState, useSyncExternalStore } from 'react'
 
 import { createWorkspaceCommands } from './application/workspace-commands'
@@ -198,58 +199,61 @@ export function BrowserApp({
           <h2 id="workspace-data-sync-heading">Data &amp; sync</h2>
           <a href="#workspace-content">Back to tasks</a>
         </div>
-        <WorkspaceDataToolbar
-          error={backupImportError}
-          onExport={() => {
-            const exportedAt = runtime.now()
-            const backup = createWorkspaceBackupDocument(
-              application.store.getState(),
-              viewPreferencesRef.current,
-              exportedAt,
-            )
-            backupDownload({
-              filename: createWorkspaceBackupFilename(exportedAt),
-              contents: serializeWorkspaceBackup(backup),
-            })
-          }}
-          onImport={file => {
-            async function importBackup() {
-              try {
-                const contents = await backupRead(file)
-                const imported = importWorkspaceBackup(storage, contents)
-                const nextApplication = createBrowserApplication(storage, runtime)
-                viewPreferencesRef.current =
-                  nextApplication.viewPreferences ?? imported.viewPreferences
-                setBackupImportError(null)
-                setApplication(nextApplication)
-                setApplicationRevision(current => current + 1)
-              } catch {
-                setBackupImportError('Backup could not be imported.')
+        <div className="local-data">
+          <WorkspaceDataToolbar
+            error={backupImportError}
+            onExport={() => {
+              const exportedAt = runtime.now()
+              const backup = createWorkspaceBackupDocument(
+                application.store.getState(),
+                viewPreferencesRef.current,
+                exportedAt,
+              )
+              backupDownload({
+                filename: createWorkspaceBackupFilename(exportedAt),
+                contents: serializeWorkspaceBackup(backup),
+              })
+            }}
+            onImport={file => {
+              async function importBackup() {
+                try {
+                  const contents = await backupRead(file)
+                  const imported = importWorkspaceBackup(storage, contents)
+                  const nextApplication = createBrowserApplication(storage, runtime)
+                  viewPreferencesRef.current =
+                    nextApplication.viewPreferences ?? imported.viewPreferences
+                  setBackupImportError(null)
+                  setApplication(nextApplication)
+                  setApplicationRevision(current => current + 1)
+                } catch {
+                  setBackupImportError('Backup could not be imported.')
+                }
               }
-            }
-            void importBackup()
-          }}
-        />
+              void importBackup()
+            }}
+          />
 
-        <StorageConnectionPanel onCheck={checkSelfHostedServer} />
-        <ManualRoomTaskStaging
-          onInspect={inspectEncryptedQueue ?? (async room => inspectEncryptedRoomOutbox(
-            createDurableChangeOutbox(createIndexedDbOutboxBackend()), room,
-          ))}
-          key={applicationRevision}
-          tasks={workspace.tasks}
-          onStage={stageEncryptedTask ?? (async (settings, task, fields) => {
-            const backend = createIndexedDbOutboxBackend()
-            const reserve = createIndexedDbRoomClockReservation()
-            return stageSelectedTaskFields(backend, reserve, settings, task, fields)
-          })}
-        />
-        <ManualEncryptedUploadPanel onUpload={uploadEncryptedQueue ?? (async settings => {
-          const backend = createIndexedDbOutboxBackend()
-          const outbox = createDurableChangeOutbox(backend)
-          const client = createOptionalRoomTransport(remoteTransport, settings.serverUrl, settings.token)
-          return flushEncryptedOutbox(outbox, client, settings.room)
-        })} />
+          <StorageConnectionPanel onCheck={checkSelfHostedServer} />
+        </div>
+        <header className="sharing-heading">
+          <h2>Encrypted sharing</h2>
+          <p>Optional and manual. Prepare selected task fields locally, then choose when to upload or preview changes.</p>
+        </header>
+        <details className="sharing-step">
+          <summary><WorkspaceIcon name="lock" />Prepare changes<small>On this device</small></summary>
+          <ManualRoomTaskStaging
+            onInspect={inspectEncryptedQueue ?? (async room => inspectEncryptedRoomOutbox(
+              createDurableChangeOutbox(createIndexedDbOutboxBackend()), room,
+            ))}
+            key={applicationRevision}
+            tasks={workspace.tasks}
+            onStage={stageEncryptedTask ?? (async (settings, task, fields) => {
+              const backend = createIndexedDbOutboxBackend()
+              const reserve = createIndexedDbRoomClockReservation()
+              return stageSelectedTaskFields(backend, reserve, settings, task, fields)
+            })}
+          />
+        </details>
         <fieldset aria-label="Encrypted remote storage">
           <legend>Encrypted remote storage</legend>
           <label>
@@ -263,12 +267,24 @@ export function BrowserApp({
             Temporary encrypted relay
           </label>
         </fieldset>
-        <ManualRoomSyncPanel key={`${applicationRevision}:${remoteTransport}`} onPreview={async ({ serverUrl, room, secret, token }) => {
-          const backend = createIndexedDbOutboxBackend()
-          const inbox = createEncryptedInbox(backend)
-          const client = createOptionalRoomTransport(remoteTransport, serverUrl, token)
-          return previewRemoteRoom(inbox, backend, client, room, secret, application.store.getState().tasks)
-        }} />
+        <details className="sharing-step">
+          <summary><WorkspaceIcon name="upload" />Upload changes<small>Send from queue</small></summary>
+          <ManualEncryptedUploadPanel onUpload={uploadEncryptedQueue ?? (async settings => {
+            const backend = createIndexedDbOutboxBackend()
+            const outbox = createDurableChangeOutbox(backend)
+            const client = createOptionalRoomTransport(remoteTransport, settings.serverUrl, settings.token)
+            return flushEncryptedOutbox(outbox, client, settings.room)
+          })} />
+        </details>
+        <details className="sharing-step">
+          <summary><WorkspaceIcon name="download" />Preview changes<small>Read only</small></summary>
+          <ManualRoomSyncPanel key={`${applicationRevision}:${remoteTransport}`} onPreview={async ({ serverUrl, room, secret, token }) => {
+            const backend = createIndexedDbOutboxBackend()
+            const inbox = createEncryptedInbox(backend)
+            const client = createOptionalRoomTransport(remoteTransport, serverUrl, token)
+            return previewRemoteRoom(inbox, backend, client, room, secret, application.store.getState().tasks)
+          }} />
+        </details>
       </div>
     </>
   )

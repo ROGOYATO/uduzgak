@@ -28,11 +28,17 @@ export function MetadataNameEditor({ id, label, button, value = '', submit, setE
   return (
     <form onSubmit={event => {
       event.preventDefault()
-      if (commitMetadata(() => submit(draft ?? value), setError)) {setDraft(undefined)}
+      if (!commitMetadata(() => submit(draft ?? value), setError)) {return}
+      setDraft(undefined)
+      const editor = event.currentTarget.closest<HTMLDetailsElement>('details.metadata-rename')
+      if (editor) {
+        editor.open = false
+        editor.querySelector('summary')?.focus()
+      }
     }}>
       <label htmlFor={id}>{label}</label>
       <input id={id} value={draft ?? value} onChange={event => setDraft(event.target.value)} />
-      <button type="submit">{button}</button>
+      <button type="submit" aria-label={button}>{value ? 'Save' : button}</button>
     </form>
   )
 }
