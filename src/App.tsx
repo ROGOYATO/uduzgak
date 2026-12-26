@@ -1,3 +1,4 @@
+import { WorkflowBoard, WorkflowControls } from './WorkflowBoard'
 import { FirstStep } from './FirstStep'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { TaskCalendarView } from './TaskCalendarView'
@@ -208,6 +209,13 @@ export function App({
   const tags = state.tags ?? []
   const areas = state.areas ?? []
   const lists = state.lists ?? []
+  const directory = {
+    tags: new Map(tags.map(tag => [tag.id, tag.name])),
+    people: new Map(people.map(person => [person.id, person.name])),
+  }
+  const boardField = taskViewMode === 'board'
+    ? customFields.find(field => field.type === 'select' && field.id === viewPreferences.boardFieldId)
+    : undefined
   const index = deriveWorkspaceTaskIndex(state)
   const { activeProjects, archivedProjects, activeTasks, archivedTaskRoots } = index
   const relationshipEditing = useTaskRelationshipEditing(state.tasks, activeTasks, relationships, { onCreateTaskRelationship, onDeleteTaskRelationship }, setError)
@@ -222,13 +230,14 @@ export function App({
     index.activeProjectIds.has(projectView)
       ? projectView
       : 'all'
+  const focusedList = index.listsByProject.get(effectiveProjectView)?.find(list => list.id === viewPreferences.listView)
   const visibleProjects = activeProjects.filter(
     (project) =>
       effectiveProjectView === 'all' || project.id === effectiveProjectView,
   )
   const visibleProjectIds = new Set(visibleProjects.map((project) => project.id))
   const matches = selectVisibleTasks(
-    activeTasks.filter(task => visibleProjectIds.has(task.projectId)),
+    activeTasks.filter(task => visibleProjectIds.has(task.projectId) && (!focusedList || task.listId === focusedList.id)),
     {
       query: searchQuery,
       status: statusFilter,
@@ -295,6 +304,7 @@ export function App({
   }
   function taskWorkItemProps(task: Task) {
     return {
+      directory, textEditing, boardField, onChangeTaskCustomFieldValue,
       task, parentTask: task.parentTaskId === undefined ? undefined : index.tasksById.get(task.parentTaskId),
       immediateSubtaskCount: index.subtaskCounts.get(task.id) ?? 0,
       viewMode: taskViewMode, manualSort: taskSort === 'manual',
@@ -331,7 +341,7 @@ export function App({
     previousProjects.current = index.activeProjectIds
     document.getElementById('new-project')?.removeAttribute('open')
     setShowProjects(true)
-    if (effectiveProjectView !== 'all') {updatePreferences({ projectView: 'all' })}
+    if (effectiveProjectView !== 'all') {updatePreferences({ projectView: 'all', listView: undefined })}
   }} /> : null
   const firstProject = activeProjects.length === 0
   const noTasks = activeTasks.length === 0
@@ -346,11 +356,12 @@ export function App({
         data-empty={firstProject ? 'workspace' : noTasks ? 'tasks' : undefined}
         className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
       <WorkspaceProjectNavigation onSettings={() => settings.current?.showModal()} creator={creator} areas={areas} projects={activeProjects} selected={effectiveProjectView}
+        listsByProject={index.listsByProject} counts={index.listCounts} listId={focusedList?.id}
         countTasks={projectId => index.tasksByProject.get(projectId)?.length ?? 0}
-        onSelect={projectId => {setShowProjects(true); setDetailTaskId(null); updatePreferences({ projectView: projectId })}} />
+        onSelect={(projectId, listView) => {setShowProjects(true); setDetailTaskId(null); updatePreferences({ projectView: projectId, listView })}} />
       <div className="workspace-main-content">
       <div className="workspace-overview">
-        <div className="view-heading"><WorkspaceIcon name="folder" />{currentProject?.name ?? 'All projects'}</div>
+        <div className="view-heading"><WorkspaceIcon name="folder" />{currentProject?.name ?? 'All projects'}{focusedList ? <><WorkspaceIcon name="chevron" />{focusedList.name}</> : null}</div>
         <nav aria-label="Workspace navigation" className="workspace-navigation">
           <a href="#workspace-filters" onClick={() => setShowTaskFilters(true)}>Task filters</a>
           <a href="#workspace-projects" onClick={() => setShowProjects(true)}>Projects</a>
@@ -391,6 +402,10 @@ export function App({
 
       <TaskViewToolbar view={view} taskSearchRef={taskSearchRef} showTaskFilters={showTaskFilters}
         onToggleFilters={() => setShowTaskFilters(!showTaskFilters)} />
+      {taskViewMode === 'board' && activeProjects.length ? (
+        <WorkflowControls fields={customFields} field={boardField} select={boardFieldId => updatePreferences({ boardFieldId })}
+          onCreateCustomField={onCreateCustomField} onAddCustomFieldOption={onAddCustomFieldOption} />
+      ) : null}
       <div className="workspace-feedback">
         {error ? <p role="alert">{error}</p> : null}
         <p role="status" aria-label="Task reorder result" aria-live="polite">{taskReorderResult}</p>
@@ -495,7 +510,8 @@ export function App({
         <p className="no-projects">No projects yet.</p>
       ) : (
         sections.map(({ project, projectLists, tasks, onOtherPage, projection }) => {
-          const projectTasks = index.tasksByProject.get(project.id) ?? []
+          const allTasks = index.tasksByProject.get(project.id) ?? []
+          const projectTasks = focusedList ? allTasks.filter(task => task.listId === focusedList.id) : allTasks
           const projectSummary = summarizeTasks(projectTasks)
           const renderTask = (task: Task) => {
             if (bulkSelectionMode && taskViewMode === 'list') {
@@ -546,8 +562,8 @@ export function App({
                 </a>
               </div>
               {noTasks && visibleProjects.length === 1 && taskViewMode !== 'board' ? (
-                <FirstStep><TaskCreator project={project} lists={projectLists} editing={hierarchy.task} /></FirstStep>
-              ) : <TaskCreator project={project} lists={projectLists} editing={hierarchy.task} />}
+                <FirstStep><TaskCreator focusedList={focusedList} project={project} lists={projectLists} editing={hierarchy.task} /></FirstStep>
+              ) : <TaskCreator focusedList={focusedList} project={project} lists={projectLists} editing={hierarchy.task} />}
 
               {tasks.length === 0 && taskViewMode !== 'board' ? (
                 <p className="project-empty">{onOtherPage ? 'Matching tasks are on another page.' :
@@ -579,6 +595,9 @@ export function App({
                   ) : projection.mode === 'gantt' ? (
                     <GanttProjectOverview projectName={project.name} tasks={tasks} relationships={relationships}
                       gantt={gantt} interaction={compactInteraction} />
+                  ) : projection.mode === 'board' && boardField ? (
+                    <WorkflowBoard field={boardField} tasks={tasks} projectName={project.name} renderTask={renderTask}
+                      onChangeTaskCustomFieldValue={onChangeTaskCustomFieldValue} endDrag={board.endDrag} announce={board.setMessage} />
                   ) : projection.mode === 'board' ? (
                     <ul className="task-board" aria-label={`Board for ${project.name}`}>
                       {projection.columns.map(column => (
@@ -615,7 +634,7 @@ export function App({
                 onArchiveProject={onArchiveProject} onDeleteProject={onDeleteProject}
                 onSaveProjectTemplate={onSaveProjectTemplate} reportError={setError}
                 onProjectRemoved={projectId => {
-                  if (effectiveProjectView === projectId) {updatePreferences({ projectView: 'all' })}
+                  if (effectiveProjectView === projectId) {updatePreferences({ projectView: 'all', listView: undefined })}
                 }} />
             </section>
           )

@@ -1,3 +1,4 @@
+import { ScheduleScale, scheduleGrid, dayDate, dayNumber } from './ScheduleScale'
 import { TaskRowHeading } from './TaskCompactViews'
 import type { RowInteraction } from './TaskCompactViews'
 import { GanttResourceSummary } from './GanttResourceSummary'
@@ -14,10 +15,6 @@ import {
 } from './domain/task-gantt'
 import { createTaskGanttResourceOverview } from './domain/task-gantt-resource-overview'
 import { createTaskGanttOverviewSelection } from './domain/task-gantt-overview-selection'
-
-const DAY_MS = 86_400_000
-const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS
-const dayDate = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10)
 
 export function GanttProjectOverview({ projectName, tasks, relationships, gantt, interaction }: {
   projectName: string
@@ -87,6 +84,8 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
 
   return (
     <>
+      <details className="analysis-panel" open={ganttShowLogicalOffsets || ganttShowWorkingDays}>
+        <summary>Schedule analysis</summary>
       {ganttCriticalPath ? (
         <GanttCriticalSummary
           projectName={projectName}
@@ -110,6 +109,7 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
           excludedDateCount={ganttNonWorkingDates.length}
         />
       ) : null}
+      </details>
       {scheduled.length > 0 ? (
         <div className="gantt-axis" aria-label="Gantt date range">
           <time dateTime={dayDate(first)}>{dayDate(first)}</time>
@@ -117,6 +117,7 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
           <time dateTime={dayDate(last)}>{dayDate(last)}</time>
         </div>
       ) : null}
+      <ScheduleScale first={first} span={span} />
       <ol
         className="task-gantt-summary"
         aria-label={`Task Gantt for ${projectName}`}
@@ -140,7 +141,7 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
             >
               <TaskRowHeading taskId={item.task.id} title={item.task.title} interaction={interaction} />
               {item.startDate && item.dueDate ? (
-                <div className="gantt-track" aria-label={`Move schedule for ${item.task.title}`}
+                <div className="gantt-track" style={scheduleGrid(span)} aria-label={`Move schedule for ${item.task.title}`}
                   onDragOver={event => {
                     if (gantt.canSchedule && event.dataTransfer.types.includes('application/x-uduzgak-gantt-task')) {
                       event.preventDefault()
@@ -175,9 +176,12 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
                     style={{
                       insetInlineStart: `${(dayNumber(item.startDate) - first) / span * 100}%`,
                       width: `${(dayNumber(item.dueDate) - dayNumber(item.startDate) + 1) / span * 100}%`,
-                    }} />
+                    }}>
+                    <span aria-hidden="true">{dayNumber(item.dueDate) - dayNumber(item.startDate) + 1}d</span>
+                  </span>
                 </div>
               ) : null}
+              {item.isScheduled ? null : <small className="no-schedule">No dates</small>}
               <div className="gantt-row-metadata">
                 <GanttResourceDates taskTitle={item.task.title} dates={ganttResourceDatesByTask.get(item.task.id)} />
                 {resourceRow && resourceRow.resourceWaitDays > 0 ? (

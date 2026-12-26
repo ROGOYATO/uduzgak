@@ -86,8 +86,8 @@ export function useWorkspaceHierarchyEditing(commands: WorkspaceHierarchyCommand
       changeTitle: taskTitles.change,
       selectedList,
       changeList: taskLists.change,
-      create: (projectId: string, lists: ReadonlyArray<TaskList>) => save(
-        () => commands.onCreateTask?.(projectId, taskTitles.value(projectId), selectedList(projectId, lists) || undefined),
+      create: (projectId: string, lists: ReadonlyArray<TaskList>, fixed?: TaskList) => save(
+        () => commands.onCreateTask?.(projectId, taskTitles.value(projectId), fixed?.id || selectedList(projectId, lists) || undefined),
         () => taskTitles.clear(projectId),
       ),
       subtaskTitle: subtaskTitles.value,
@@ -156,11 +156,11 @@ export function ListEditor({ list, editing }: { list: TaskList; editing: Editing
   )
 }
 
-export function TaskCreator({ project, lists, editing }: { project: Project; lists: ReadonlyArray<TaskList>; editing: Editing['task'] }) {
+export function TaskCreator({ project, lists, editing, focusedList }: { focusedList?: TaskList; project: Project; lists: ReadonlyArray<TaskList>; editing: Editing['task'] }) {
   if (!editing.canCreate) {return null}
   return (
-    <form className="task-composer" onSubmit={event => {event.preventDefault(); editing.create(project.id, lists)}}>
-      {lists.length > 0 ? (
+    <form className="task-composer" onSubmit={event => {event.preventDefault(); editing.create(project.id, lists, focusedList)}}>
+      {!focusedList && lists.length > 0 ? (
         <>
           <label htmlFor={`new-task-list-${project.id}`}>List for new task in {project.name}</label>
           <select id={`new-task-list-${project.id}`} value={editing.selectedList(project.id, lists)} onChange={event => editing.changeList(project.id, event.target.value)}>

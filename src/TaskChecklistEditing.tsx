@@ -76,38 +76,38 @@ export function TaskChecklistEditor({ task, editing }: { task: Task; editing: Ed
       <span aria-label={`Checklist progress for ${task.title}`}>{completed}/{checklist.length}{' '}checklist items complete</span>
       <form onSubmit={event => {event.preventDefault(); editing.add(task.id)}}>
         <label htmlFor={`checklist-new-${task.id}`}>Checklist item <span className="sr">for {task.title}</span></label>
-        <input id={`checklist-new-${task.id}`} value={editing.newText(task.id)}
+        <input placeholder="Add an item" id={`checklist-new-${task.id}`} value={editing.newText(task.id)}
           onChange={event => editing.changeNew(task.id, event.target.value)} />
         <button type="submit">Add checklist item <span className="sr">to {task.title}</span></button>
       </form>
       {checklist.length === 0 ? <p>No checklist items.</p> : (
         <ul>
           {checklist.map(item => (
-            <li key={item.id}>
-              <span>{item.text}</span>
+            <li className="check-row" key={item.id}>
+              <span className={editing.canRename ? "sr" : undefined}>{item.text}</span>
               {editing.canMove ? (
                 <>
-                  <button type="button" onClick={() => editing.move(task.id, item.id, 'up')}>Move checklist item {item.text} up in {task.title}</button>
-                  <button type="button" onClick={() => editing.move(task.id, item.id, 'down')}>Move checklist item {item.text} down in {task.title}</button>
+                  <button type="button" onClick={() => editing.move(task.id, item.id, 'up')} aria-label={`Move checklist item ${item.text} up in ${task.title}`}> ↑</button>
+                  <button type="button" onClick={() => editing.move(task.id, item.id, 'down')} aria-label={`Move checklist item ${item.text} down in ${task.title}`}> ↓</button>
                 </>
               ) : null}
               {editing.canComplete ? (
                 <>
-                  <label htmlFor={`checklist-complete-${task.id}-${item.id}`}>Checklist item {item.text} complete</label>
+                  <label className="sr" htmlFor={`checklist-complete-${task.id}-${item.id}`}>Checklist item {item.text} complete</label>
                   <input id={`checklist-complete-${task.id}-${item.id}`} type="checkbox" checked={item.completed}
                     onChange={event => editing.complete(task.id, item.id, event.target.checked)} />
                 </>
               ) : null}
               {editing.canRename ? (
                 <form onSubmit={event => {event.preventDefault(); editing.rename(task.id, item)}}>
-                  <label htmlFor={`checklist-edit-${task.id}-${item.id}`}>Checklist text for {item.text} in {task.title}</label>
+                  <label className="sr" htmlFor={`checklist-edit-${task.id}-${item.id}`}>Checklist text for {item.text} in {task.title}</label>
                   <input id={`checklist-edit-${task.id}-${item.id}`} value={editing.itemText(task.id, item)}
                     onChange={event => editing.changeItem(task.id, item.id, event.target.value)} />
-                  <button type="submit">Save checklist item {item.text}</button>
+                  <button type="submit" aria-label={`Save checklist item ${item.text}`}> Save</button>
                 </form>
               ) : null}
               {editing.canDelete ? (
-                <button type="button" onClick={() => editing.remove(task.id, item.id)}>Delete checklist item {item.text} from {task.title}</button>
+                <button type="button" onClick={() => editing.remove(task.id, item.id)} aria-label={`Delete checklist item ${item.text} from ${task.title}`}> Delete</button>
               ) : null}
             </li>
           ))}

@@ -9,10 +9,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 | Capability | Implemented behavior |
 | --- | --- |
 | Hierarchy | Workspace → optional Area → Project → optional List → Task → nested Subtask; checklist items are Task-local |
-| Areas, Projects, Lists | Create, rename, reorder and delete; project descriptions, focus and completion counts; project archive/restore; safe Task movement; management follows task work |
+| Areas, Projects, Lists | Collapsible navigation with list focus across all six views. New tasks inherit the focused list. Create, rename, reorder and delete; project descriptions, focus and completion counts; project archive/restore; safe Task movement; management follows task work |
 | Task lifecycle | Create, edit, duplicate, archive, restore, delete and move; task actions disclosure; nested Subtask integrity and cascade behavior |
 | Task fields | Status, priority, description, start/due dates, project and list |
-| Task details | Select a task by its title to open one contextual editor; title and description, relationships, assignments, fields, subtasks, checklist, time, attachments, recurrence and placement. Drafts survive task and view switching. |
+| Task details | Rename inline in List and Board. Select a task by its title to open one contextual editor; title and description, relationships, assignments, fields, subtasks, checklist, time, attachments, recurrence and placement. Drafts survive task and view switching. |
 | Checklists | Create, edit, reorder, complete, reopen, delete and completion count |
 | Tags and People | Multiple local assignments; deleted definitions remove affected references |
 | Custom fields | Text, number, checkbox, select, date and read-only numeric formula; option IDs, type migration, typed filtering and sorting |
@@ -37,10 +37,10 @@ Open **Workspace settings** for areas, custom fields, people and tags.
 | Capability | Implemented behavior |
 | --- | --- |
 | List | Flat or grouped by status, priority or List. Pages show up to 100 tasks. Search covers all matches and bulk edits apply to the current page. |
-| Board | Pages of up to 100 tasks split into To do, Doing and Done. Search covers all pages and bulk edits apply to visible cards. Full-column drop targets, pointer and keyboard moves, filter reset and safe one-step Undo |
+| Board | Group by status or a Select custom field. Create workflows and columns from the board. Drag or select a custom stage independently of task status. Pages of up to 100 tasks split into To do, Doing and Done. Search covers all pages and bulk edits apply to visible cards. Full-column drop targets, pointer and keyboard moves, filter reset and safe one-step Undo |
 | Calendar | Month grids with due-date entries, a narrow-screen agenda, undated Tasks last |
 | Table | Single selectable row per Task with status, priority, due date and list; edit in the shared details panel |
-| Timeline | Single selectable entry per Task in due-date order, undated Tasks last; edit in the shared details panel |
+| Timeline | Status-colored lanes on a shared date scale. Single selectable entry per Task in due-date order, undated Tasks last; edit in the shared details panel |
 | Gantt | Date-scaled bars, duration-preserving drag within the visible range, keyboard date editor, milestones, baselines, dependencies and conflicts, critical paths, working-week and holiday calendar, resource contention and derived forecast dates |
 | Search and sort | Title/description search and view selection; collapsible status/priority/due-date and custom-field filters; created/title/due-date/priority/manual/custom-field sort |
 | Preferences | Per-view filters/sort, shared project focus and List grouping; saved filter sets and saved views |

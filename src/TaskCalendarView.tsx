@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { TaskRowHeading } from './TaskCompactViews'
 import type { RowInteraction } from './TaskCompactViews'
 import type { TaskCalendarSection } from './domain/task-calendar'
@@ -6,6 +7,7 @@ export function TaskCalendarView({ sections, interaction }: {
   sections: ReadonlyArray<TaskCalendarSection>
   interaction: RowInteraction
 }) {
+  const [today] = useState(() => new Date().toLocaleDateString('sv-SE'))
   const months = new Map<string, Array<TaskCalendarSection>>()
   for (const section of sections) {
     if (section.key === 'undated') {continue}
@@ -48,7 +50,7 @@ export function TaskCalendarView({ sections, interaction }: {
                 const date = `${month}-${String(i + 1).padStart(2, '0')}`
                 const section = byDate.get(date)
                 return (
-                  <div key={date} className={`calendar-day${section ? ' calendar-day-populated' : ''}`}>
+                  <div key={date} aria-current={date === today ? 'date' : undefined} className={`calendar-day${section ? ' calendar-day-populated' : ''}`}>
                     {section ? (
                       <>
                         <h4 aria-label={date}><time dateTime={date}>{i + 1}</time></h4>
@@ -58,6 +60,8 @@ export function TaskCalendarView({ sections, interaction }: {
                   </div>
                 )
               })}
+              {Array.from({ length: (7 - (offset + last.getUTCDate()) % 7) % 7 }, (_, i) =>
+                <div key={`end-${i}`} className="calendar-blank" aria-hidden="true" />)}
             </div>
           </div>
         )

@@ -6,12 +6,12 @@ import type { TaskStatusTransition } from './application/task-status-transition'
 import type { Task, TaskStatus } from './domain/task'
 import { errorMessage } from './workspace-ui-error'
 
-const dragType = 'application/x-uduzgak-board-task'
+export const boardDragType = 'application/x-uduzgak-board-task'
 const labels: Record<TaskStatus, string> = { todo: 'To do', doing: 'Doing', done: 'Done' }
 
 export const boardStatusLabel = (status: TaskStatus) => labels[status]
 
-function isNode(target: EventTarget | null): target is Node {
+export function isNode(target: EventTarget | null): target is Node {
   return target !== null && 'nodeType' in target
 }
 
@@ -69,7 +69,7 @@ export function useBoardStatusInteraction(tasks: Array<Task>, changeStatus?: Cha
 
   function startDrag(event: DragEvent, task: Task) {
     dragged.current = task
-    event.dataTransfer.setData(dragType, task.id)
+    event.dataTransfer.setData(boardDragType, task.id)
     event.dataTransfer.effectAllowed = 'move'
   }
 
@@ -101,7 +101,7 @@ export function useBoardStatusInteraction(tasks: Array<Task>, changeStatus?: Cha
   function drop(event: DragEvent, projectId: string, status: TaskStatus) {
     event.preventDefault()
     endDrag()
-    const id = event.dataTransfer.getData(dragType)
+    const id = event.dataTransfer.getData(boardDragType)
     if (!id) {
       setMessage('No task selected for Board drop')
       return

@@ -1,3 +1,4 @@
+import { ScheduleScale, scheduleGrid, dayNumber } from './ScheduleScale'
 import type { TaskTableRow } from './domain/task-table'
 import type { TaskTimelineItem } from './domain/task-timeline'
 import { TaskOpenButton } from './TaskWorkItem'
@@ -49,8 +50,8 @@ export function TaskTableView({ projectName, rows, interaction }: {
           {rows.map(row => (
             <tr key={row.taskId}>
               <td><TaskRowHeading taskId={row.taskId} title={row.title} interaction={interaction} /></td>
-              <td><span className="task-tag" data-status={row.status}>{row.status}</span></td>
-              <td><span className="task-tag" data-priority={row.priority}>{row.priority}</span></td>
+              <td><span className="task-tag" data-status={row.status.toLowerCase().replace(' ', '')}>{row.status}</span></td>
+              <td><span className="task-tag" data-priority={row.priority.toLowerCase()}>{row.priority}</span></td>
               <td>{row.dueDate}</td>
               <td>{row.list}</td>
             </tr>
@@ -66,15 +67,36 @@ export function TaskTimelineView({ projectName, items, interaction }: {
   items: ReadonlyArray<TaskTimelineItem>
   interaction: RowInteraction
 }) {
+  const dated = items.map(({ task }) => {
+    const end = task.dueDate ?? task.startDate
+    if (!end) {return null}
+    const finish = dayNumber(end)
+    return { start: Math.min(dayNumber(task.startDate ?? end), finish), finish }
+  })
+  const first = dated.reduce((day, range) => Math.min(day, range?.start ?? Infinity), Infinity)
+  const last = dated.reduce((day, range) => Math.max(day, range?.finish ?? -Infinity), -Infinity)
+  const span = last - first + 1
   return (
+    <div className="timeline-plot">
+    <ScheduleScale first={first} span={span} />
     <ol className="task-timeline" aria-label={`Task timeline for ${projectName}`}>
-      {items.map(({ task, dueDateLabel }) => (
+      {items.map(({ task, dueDateLabel }, index) => {
+        const range = dated[index]
+        return (
         <li key={task.id} data-status={task.status} aria-label={`${dueDateLabel} timeline item ${task.title}`}>
-          {task.dueDate ? <time dateTime={task.dueDate}>{dueDateLabel}</time> : <span>{dueDateLabel}</span>}
+
           <TaskRowHeading taskId={task.id} title={task.title} interaction={interaction} />
+          <div className="timeline-lane" style={range ? scheduleGrid(span) : undefined}>
+            {range ? <span className="timeline-block" data-short={(range.finish - range.start + 1) / span < 0.28}
+              data-end={(range.start - first) / span > 0.5} title={`${task.startDate ?? task.dueDate} · ${dueDateLabel}`}
+              style={{ marginLeft: `${100 * (range.start - first) / span}%`, width: `${100 * (range.finish - range.start + 1) / span}%` }}>
+              <time dateTime={task.dueDate ?? task.startDate}>{dueDateLabel}</time>
+            </span> : <small>{dueDateLabel}</small>}
+          </div>
           <span className="task-tag" data-status={task.status}>{task.status === 'todo' ? 'To do' : task.status === 'doing' ? 'Doing' : 'Done'}</span>
         </li>
-      ))}
+      )})}
     </ol>
+    </div>
   )
 }

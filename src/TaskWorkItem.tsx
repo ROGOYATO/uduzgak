@@ -1,3 +1,10 @@
+import { useState } from 'react'
+import { WorkspaceIcon } from './WorkspaceIcon'
+import { TaskMetadata } from './TaskMetadata'
+import type { TaskDirectory } from './TaskMetadata'
+import type { useTaskTextEditing } from './TaskTextEditing'
+import type { TaskCustomFieldCommands } from './TaskCustomFieldEditing'
+import type { CustomFieldDefinition } from './domain/custom-field'
 import { BoardStatusActions, boardStatusLabel } from './BoardStatusInteraction'
 import type { useBoardStatusInteraction } from './BoardStatusInteraction'
 import { RelativeReorder } from './RelativeReorder'
@@ -17,7 +24,10 @@ export interface TaskWorkItemCommands extends TaskActionCommands {
   onChangeTaskDueDate?: (taskId: string, dueDate: string | null) => void | boolean
 }
 
-interface TaskWorkItemProps extends TaskWorkItemCommands {
+interface TaskWorkItemProps extends TaskWorkItemCommands, TaskCustomFieldCommands {
+  boardField?: CustomFieldDefinition
+  directory: TaskDirectory
+  textEditing: ReturnType<typeof useTaskTextEditing>
   task: Task
   parentTask?: Task
   immediateSubtaskCount: number
@@ -55,18 +65,58 @@ export function TaskOpenButton({ taskId, title, detailsOpen, onOpenDetails }: {
 }
 
 export function TaskWorkItem(props: TaskWorkItemProps) {
-  const { task, viewMode, detailsOpen, selected, onOpenDetails, onSelect } = props
+  const { task, viewMode, detailsOpen, selected, onOpenDetails, onSelect, textEditing, boardField } = props
+  const [original, setOriginal] = useState<string | null>(null)
+  const current = boardField && task.customFieldValues?.[boardField.id]
+  function finish() {
+    setOriginal(null)
+    requestAnimationFrame(() => document.getElementById(`task-open-${task.id}`)?.focus())
+  }
   return (
     <li
       data-status={task.status}
       data-priority={task.priority}
-      draggable={viewMode === 'board'}
+      draggable={original === null && viewMode === 'board'}
       onDragStart={viewMode === 'board' ? event => props.board.startDrag(event, task) : undefined}
       onDragEnd={viewMode === 'board' ? props.board.endDrag : undefined}
       className={viewMode === 'board' ? 'task-work-item task-board-card' : 'task-work-item'}
       aria-label={viewMode === 'board' ? `${boardStatusLabel(task.status)} board task ${task.title}` : undefined}
     >
-      <TaskOpenButton taskId={task.id} title={task.title} detailsOpen={detailsOpen} onOpenDetails={onOpenDetails} />
+      {original === null ? <>
+        <TaskOpenButton taskId={task.id} title={task.title} detailsOpen={detailsOpen} onOpenDetails={onOpenDetails} />
+        {textEditing.canRename && viewMode === 'list' ? (
+          <button className="rename-inline" type="button" aria-label={`Quick rename ${task.title}`}
+            onClick={() => setOriginal(textEditing.value(task, 'title'))}><WorkspaceIcon name="pencil" /></button>
+        ) : null}
+      </> : (
+        <form className="inline-edit" onSubmit={event => {
+          event.preventDefault()
+          if (textEditing.save(task, 'title')) {finish()}
+        }}>
+          <input autoFocus aria-label={`Quick title for ${task.title}`} value={textEditing.value(task, 'title')}
+            onChange={event => textEditing.change(task.id, 'title', event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Escape') {textEditing.change(task.id, 'title', original); finish()}
+            }} />
+          <button type="submit" aria-label="Save quick title"><WorkspaceIcon name="check" /></button>
+          <button type="button" aria-label="Cancel quick rename" onClick={() => {
+            textEditing.change(task.id, 'title', original)
+            finish()
+          }}><WorkspaceIcon name="close" /></button>
+        </form>
+      )}
+      <TaskMetadata directory={props.directory} task={task} />
+      {boardField && props.onChangeTaskCustomFieldValue ? (
+        <select className="stage-select" aria-label={`Move ${task.title} to column`} value={typeof current === 'string' ? current : ''}
+          onChange={event => {
+            if (props.onChangeTaskCustomFieldValue?.(task.id, boardField.id, event.target.value || null) !== false) {
+              requestAnimationFrame(() => document.getElementById(`task-open-${task.id}`)?.focus())
+            }
+          }}>
+          <option value="">Unassigned</option>
+          {boardField.options?.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
+        </select>
+      ) : null}
       <label className="task-selection">
         <input
           type="checkbox"
@@ -232,6 +282,7 @@ export function TaskWorkItemControls({
             <label htmlFor={`task-priority-${task.id}`}>
               Priority
             </label>
+            <WorkspaceIcon name="flag" />
             <select
               id={`task-priority-${task.id}`}
               aria-label={`Priority for ${task.title}`}
@@ -250,7 +301,7 @@ export function TaskWorkItemControls({
         {viewMode === 'board' && (onChangeTaskStartDate || onChangeTaskDueDate) ? (
           <details className="board-dates">
             <summary aria-label={`Dates for ${task.title}`}>
-              {task.dueDate ? `Due ${task.dueDate}` : task.startDate ? `Starts ${task.startDate}` : 'Set dates'}
+              <WorkspaceIcon name="calendar" />{task.dueDate ? `Due ${task.dueDate}` : task.startDate ? `Starts ${task.startDate}` : 'Set dates'}
             </summary>
             {dates}
           </details>

@@ -31,14 +31,14 @@ export function GanttViewControls({
 }: GanttViewControlsProps) {
   return (
     <>
-      <button type="button" aria-pressed={criticalOnly} onClick={onToggleCritical}>
-        Critical tasks only in Gantt overview
+      <button type="button" aria-pressed={criticalOnly} onClick={onToggleCritical} aria-label="Critical tasks only in Gantt overview">
+        Critical only
       </button>
-      <button type="button" aria-pressed={showLogicalOffsets} onClick={onToggleLogicalOffsets}>
-        Show Gantt logical offsets
+      <button type="button" aria-pressed={showLogicalOffsets} onClick={onToggleLogicalOffsets} aria-label="Show Gantt logical offsets">
+        Offsets
       </button>
-      <button type="button" aria-pressed={showWorkingDays} onClick={onToggleWorkingDays}>
-        Show Gantt working-day analysis
+      <button type="button" aria-pressed={showWorkingDays} onClick={onToggleWorkingDays} aria-label="Show Gantt working-day analysis">
+        Working days
       </button>
       {showWorkingDays ? (
         <>
@@ -80,8 +80,8 @@ export function GanttViewControls({
           </button>
         </>
       ) : null}
-      <button type="button" onClick={onSelectVisibleCritical}>
-        Select visible critical Gantt tasks
+      <button type="button" onClick={onSelectVisibleCritical} aria-label="Select visible critical Gantt tasks">
+        Select critical
       </button>
     </>
   )
