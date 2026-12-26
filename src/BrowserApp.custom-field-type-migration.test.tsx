@@ -89,6 +89,7 @@ describe('BrowserApp Custom Field type migration', () => {
       />,
     )
     openTaskDetails('Task')
+    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
 
     const typeSelect = screen.getByLabelText<HTMLSelectElement>(
       'Type for custom field Score',
@@ -153,6 +154,7 @@ describe('BrowserApp Custom Field type migration', () => {
       />,
     )
     openTaskDetails('Task')
+    await user.click(screen.getByRole("button", { name: "Workspace settings" }))
 
     expect(
       (screen.getByLabelText<HTMLSelectElement>('Type for custom field Score'))

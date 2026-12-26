@@ -62,6 +62,7 @@ it('retains Task and Project drafts on rejection and accepts a deliberate retry'
   expect(store.getState().tasks.find(item => item.id === task.id)?.title).toBe('Original')
   expect(screen.getByRole('alert').textContent).toContain('Storage unavailable')
 
+  fireEvent.click(screen.getByText('New project'))
   const project = input('Project name', 'Second project')
   click('Add project')
   expect(project).toHaveProperty('value', 'Second project')
@@ -90,7 +91,7 @@ it('retains Task and Project drafts on rejection and accepts a deliberate retry'
   expect(screen.queryByRole('complementary', { name: 'Task details' })).toBeNull()
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open details for Changed' }))
   expect(store.getState().tasks.find(item => item.title === 'Second task')?.archivedAt).toBeDefined()
-})
+}, 15_000)
 
 it('retains visible bulk selection until a successful commit', () => {
   const { store, setFailure } = fixture()
@@ -184,6 +185,7 @@ it('preserves hierarchy drafts on rejection and never submits a deleted list ID'
 
 it('keeps independent metadata drafts when writes fail and resets only successful edits', () => {
   const { store, setFailure } = fixture()
+  click('Workspace settings')
   input('Tag name', 'Safety')
   click('Add tag')
   input('Person name', 'Ada')

@@ -47,6 +47,7 @@ describe('WorkspaceRoot Formula custom fields', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
     openTaskDetails('Score task')
+    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
 
     await user.type(screen.getByLabelText('Custom field name'), 'Total')
     await user.selectOptions(

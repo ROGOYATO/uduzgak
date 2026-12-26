@@ -1,3 +1,5 @@
+import { FirstStep } from './FirstStep'
+import { WorkspaceIcon } from './WorkspaceIcon'
 import { TaskCalendarView } from './TaskCalendarView'
 import { GanttScheduleEditor } from './GanttScheduleEditor'
 import { TaskViewToolbar } from './TaskViewToolbar'
@@ -27,7 +29,7 @@ import type { TaskStatusTransition } from './application/task-status-transition'
 import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import type { WorkspaceMetadataCommands } from './WorkspaceMetadataPanels'
 import { useTaskTextEditing } from './TaskTextEditing'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { GanttViewControls } from './GanttViewControls'
 import { WorkspaceProjectNavigation } from './WorkspaceProjectNavigation'
 import { useGanttInteraction } from './GanttInteraction'
@@ -158,6 +160,7 @@ export function App({
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null)
   const [activityHistoryOpen, setActivityHistoryOpen] = useState(false)
   const [showTaskFilters, setShowTaskFilters] = useState(false)
+  const settings = useRef<HTMLDialogElement>(null)
   const taskSearchRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     function handleTaskSearchShortcut(event: KeyboardEvent) {
@@ -315,18 +318,39 @@ export function App({
     onSelect: bulk.select,
   })
 
+  const previousProjects = useRef<ReadonlySet<string> | null>(null)
+  useLayoutEffect(() => {
+    const before = previousProjects.current
+    if (!before) {return}
+    previousProjects.current = null
+    const added = activeProjects.find(project => !before.has(project.id))
+    if (added) {document.getElementById(`task-title-${added.id}`)?.focus()}
+  }, [activeProjects])
+
+  const creator = onCreateProject ? <ProjectCreator editing={hierarchy.project} onCreated={() => {
+    previousProjects.current = index.activeProjectIds
+    document.getElementById('new-project')?.removeAttribute('open')
+    setShowProjects(true)
+    if (effectiveProjectView !== 'all') {updatePreferences({ projectView: 'all' })}
+  }} /> : null
+  const firstProject = activeProjects.length === 0
+  const noTasks = activeTasks.length === 0
+  const currentProject = activeProjects.find(project => project.id === effectiveProjectView)
+
   return (
     <>
       <header className="workspace-app-header">
         <h1>uduzgak</h1>
       </header>
-      <main data-view={taskViewMode} id="workspace-content" tabIndex={-1} className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
-      <WorkspaceProjectNavigation creator={<ProjectCreator editing={hierarchy.project} />} areas={areas} projects={activeProjects} selected={effectiveProjectView}
+      <main data-view={taskViewMode} id="workspace-content" tabIndex={-1}
+        data-empty={firstProject ? 'workspace' : noTasks ? 'tasks' : undefined}
+        className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
+      <WorkspaceProjectNavigation onSettings={() => settings.current?.showModal()} creator={creator} areas={areas} projects={activeProjects} selected={effectiveProjectView}
         countTasks={projectId => index.tasksByProject.get(projectId)?.length ?? 0}
-        onSelect={projectId => {setDetailTaskId(null); updatePreferences({ projectView: projectId })}} />
+        onSelect={projectId => {setShowProjects(true); setDetailTaskId(null); updatePreferences({ projectView: projectId })}} />
       <div className="workspace-main-content">
       <div className="workspace-overview">
-        <div className="view-heading">{activeProjects.find(project => project.id === effectiveProjectView)?.name ?? 'All projects'}</div>
+        <div className="view-heading"><WorkspaceIcon name="folder" />{currentProject?.name ?? 'All projects'}</div>
         <nav aria-label="Workspace navigation" className="workspace-navigation">
           <a href="#workspace-filters" onClick={() => setShowTaskFilters(true)}>Task filters</a>
           <a href="#workspace-projects" onClick={() => setShowProjects(true)}>Projects</a>
@@ -338,11 +362,13 @@ export function App({
 
         <button
           type="button"
+          className="activity-toggle"
+          title="Activity history"
+          aria-expanded={activityHistoryOpen}
+          aria-label={activityHistoryOpen ? 'Hide activity history' : `Show activity history (${state.activity?.length ?? 0})`}
           onClick={() => setActivityHistoryOpen((current) => !current)}
         >
-          {activityHistoryOpen
-            ? 'Hide activity history'
-            : `Show activity history (${state.activity?.length ?? 0})`}
+          <WorkspaceIcon name="history" /> Activity
         </button>
       </div>
       {activityHistoryOpen ? (
@@ -386,7 +412,7 @@ export function App({
           </select>
         </label>
       ) : null}
-      <div className="workspace-selection" role="region" aria-label="Task selection">
+      <div className="workspace-selection" data-bulk={bulkSelectionMode} role="region" aria-label="Task selection">
         <label>
           <input
             type="checkbox"
@@ -413,12 +439,12 @@ export function App({
         <span role="status" aria-label="Visible task count">
           {visibleTaskIds.length} visible {visibleTaskIds.length === 1 ? 'task' : 'tasks'}
         </span>
-        <span>
+        <span hidden={!bulkSelectionMode && !selectedVisibleTaskIds.length}>
           {selectedVisibleTaskIds.length}{' '}
           {selectedVisibleTaskIds.length === 1 ? 'task' : 'tasks'} selected
         </span>
         {onRestoreTasks ? (
-          <span>
+          <span hidden={!archivedTaskRoots.length}>
             {selectedVisibleArchivedTaskIds.length}{' '}
             {selectedVisibleArchivedTaskIds.length === 1
               ? 'archived task'
@@ -445,17 +471,18 @@ export function App({
           />
         </section>
       ) : null}
-      <button type="button" className="workspace-disclosure-button" aria-controls="workspace-projects"
-        aria-expanded={showProjects} onClick={() => setShowProjects(value => !value)}>
-        {showProjects ? "Hide projects and tasks" : "Show projects and tasks"}
+      <button type="button" className="toggle-projects" title={showProjects ? "Hide projects and tasks" : "Show projects and tasks"} aria-controls="workspace-projects"
+        aria-label={showProjects ? "Hide projects and tasks" : "Show projects and tasks"} aria-expanded={showProjects} onClick={() => setShowProjects(value => !value)}>
+        <span className="sr">{showProjects ? "Hide projects and tasks" : "Show projects and tasks"}</span>
+        {showProjects ? '−' : '+'}
       </button>
       <div id="workspace-projects" role="region" aria-label="Projects and tasks" className="workspace-projects" hidden={!showProjects}>
 
 
       {activeProjects.length === 0 ? (
         <div role="status" aria-label="Empty workspace guidance" className="workspace-empty-guidance">
-          <p>Create your first project to organize tasks and lists.</p>
-          <a href="#project-create">Go to project creation</a>
+          <FirstStep project>{creator}</FirstStep>
+          {!creator ? <a id="project-create" href="#project-create">Go to project creation</a> : null}
         </div>
       ) : null}
 
@@ -465,7 +492,7 @@ export function App({
       ) : null}
 
       {activeProjects.length === 0 ? (
-        <p>No projects yet.</p>
+        <p className="no-projects">No projects yet.</p>
       ) : (
         sections.map(({ project, projectLists, tasks, onOtherPage, projection }) => {
           const projectTasks = index.tasksByProject.get(project.id) ?? []
@@ -501,7 +528,7 @@ export function App({
           }
 
           return (
-            <section key={project.id} className="workspace-project">
+            <section key={project.id} className="workspace-project" data-vacant={!projectTasks.length}>
               <div className="project-headline">
                 <h2>{project.name}</h2>
                 <p className="project-summary">
@@ -511,17 +538,19 @@ export function App({
                 <p className="project-visible-count">
                   Showing {tasks.length} of {projectTasks.length} tasks
                 </p>
-                <a className="project-management-link" onClick={() => {
+                <a className="project-management-link" aria-label="Manage project" title="Manage project" onClick={() => {
                   const panel = document.getElementById(`project-management-${project.id}`)
                   panel?.setAttribute('open', '')
                 }} href={`#project-management-${encodeURIComponent(project.id)}`}>
-                  Manage project
+                  <WorkspaceIcon name="more" />
                 </a>
               </div>
-              <TaskCreator project={project} lists={projectLists} editing={hierarchy.task} />
+              {noTasks && visibleProjects.length === 1 && taskViewMode !== 'board' ? (
+                <FirstStep><TaskCreator project={project} lists={projectLists} editing={hierarchy.task} /></FirstStep>
+              ) : <TaskCreator project={project} lists={projectLists} editing={hierarchy.task} />}
 
               {tasks.length === 0 && taskViewMode !== 'board' ? (
-                <p>{onOtherPage ? 'Matching tasks are on another page.' :
+                <p className="project-empty">{onOtherPage ? 'Matching tasks are on another page.' :
                   projectTasks.length === 0 ? 'No tasks yet.' : 'No matching tasks.'}</p>
               ) : (
                 <>
@@ -560,12 +589,19 @@ export function App({
                       ))}
                     </ul>
                   ) : (
+                    <>
+                    {!bulkSelectionMode ? (
+                      <div className="list-labels" aria-hidden="true">
+                        <span>Task name</span><span>Status</span><span>Priority</span><span>Start date</span><span>Due date</span>
+                      </div>
+                    ) : null}
                     <ul>
                       {projection.groups.flatMap(bucket => [
                         taskGroup !== 'none' ? <li key={`group:${bucket.key}`}><h3>{bucket.label}</h3></li> : null,
                         ...bucket.tasks.map(renderTask),
                       ])}
                     </ul>
+                    </>
                   )}
                 </>
               )}
@@ -586,36 +622,6 @@ export function App({
         })
       )}
 
-      <details className="workspace-setup">
-        <summary>Areas, custom fields, people and tags</summary>
-        <WorkspaceMetadataPanels
-          areas={areas}
-          activeProjects={activeProjects}
-          customFields={customFields}
-          people={people}
-          tags={tags}
-          setError={setError}
-          clearTaskFieldDrafts={customFieldEditing.clearField}
-          onAddCustomFieldOption={onAddCustomFieldOption}
-          onChangeCustomFieldType={onChangeCustomFieldType}
-          onConfigureCustomFieldFormula={onConfigureCustomFieldFormula}
-          onCreateArea={onCreateArea}
-          onCreateCustomField={onCreateCustomField}
-          onCreatePerson={onCreatePerson}
-          onCreateTag={onCreateTag}
-          onDeleteArea={onDeleteArea}
-          onDeleteCustomField={onDeleteCustomField}
-          onDeleteCustomFieldOption={onDeleteCustomFieldOption}
-          onDeletePerson={onDeletePerson}
-          onDeleteTag={onDeleteTag}
-          onMoveArea={onMoveArea}
-          onRenameArea={onRenameArea}
-          onRenameCustomField={onRenameCustomField}
-          onRenameCustomFieldOption={onRenameCustomFieldOption}
-          onRenamePerson={onRenamePerson}
-          onRenameTag={onRenameTag}
-        />
-      </details>
       <WorkspaceTemplates
         taskTemplates={state.taskTemplates ?? []}
         projectTemplates={state.projectTemplates ?? []}
@@ -710,6 +716,40 @@ export function App({
       ) : null}
       </div>
       </div>
+      <dialog ref={settings} id="workspace-setup" className="workspace-setup" aria-label="Workspace settings">
+        <div className="settings-heading">
+          <h2>Workspace settings</h2>
+          <button type="button" aria-label="Close settings" onClick={() => settings.current?.close()}><WorkspaceIcon name="close" /></button>
+        </div>
+        {error ? <p>{error}</p> : null}
+        <WorkspaceMetadataPanels
+          areas={areas}
+          activeProjects={activeProjects}
+          customFields={customFields}
+          people={people}
+          tags={tags}
+          setError={setError}
+          clearTaskFieldDrafts={customFieldEditing.clearField}
+          onAddCustomFieldOption={onAddCustomFieldOption}
+          onChangeCustomFieldType={onChangeCustomFieldType}
+          onConfigureCustomFieldFormula={onConfigureCustomFieldFormula}
+          onCreateArea={onCreateArea}
+          onCreateCustomField={onCreateCustomField}
+          onCreatePerson={onCreatePerson}
+          onCreateTag={onCreateTag}
+          onDeleteArea={onDeleteArea}
+          onDeleteCustomField={onDeleteCustomField}
+          onDeleteCustomFieldOption={onDeleteCustomFieldOption}
+          onDeletePerson={onDeletePerson}
+          onDeleteTag={onDeleteTag}
+          onMoveArea={onMoveArea}
+          onRenameArea={onRenameArea}
+          onRenameCustomField={onRenameCustomField}
+          onRenameCustomFieldOption={onRenameCustomFieldOption}
+          onRenamePerson={onRenamePerson}
+          onRenameTag={onRenameTag}
+        />
+      </dialog>
       {selectedTask ? (
         <TaskDetailPanel task={selectedTask} people={people} tags={tags} customFields={customFields}
           lists={index.listsByProject.get(selectedTask.projectId) ?? []} activeProjects={activeProjects}

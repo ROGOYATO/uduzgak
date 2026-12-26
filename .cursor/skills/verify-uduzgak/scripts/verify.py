@@ -48,10 +48,12 @@ def create_task(page, title):
 
 
 def create_workspace(page):
-    expect(page.get_by_text('No projects yet.', exact=True)).to_be_visible()
+    expect(page.get_by_role('heading', name='Create your first project', exact=True)).to_be_visible()
     page.get_by_label('Project name', exact=True).fill(PROJECT)
     page.get_by_role('button', name='Add project', exact=True).click()
     expect(page.get_by_role('heading', name=PROJECT, exact=True)).to_be_visible()
+    expect(page.get_by_label(f'Task title for {PROJECT}', exact=True)).to_be_focused()
+    expect(page.get_by_label('Select all visible tasks', exact=True)).to_be_hidden()
     create_task(page, TASK)
 
 
@@ -184,7 +186,9 @@ def run_feature(feature, browser, url, evidence):
             for width in (1440, 390, 320):
                 page.set_viewport_size({'width': width, 'height': 900})
                 page.evaluate('window.scrollTo(0, 0)')
-                assert page.get_by_role('heading', name='uduzgak', exact=True).bounding_box()['y'] < 250
+                rail = nav.bounding_box()
+                assert rail['x'] == 0 and rail['height'] > rail['width']
+                assert page.locator('.workspace-main-content').bounding_box()['x'] >= rail['width']
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.get_by_role('link', name='Data & sync', exact=True).click()
                 expect(page.get_by_role('heading', name='Data & sync', exact=True)).to_be_in_viewport()
@@ -208,7 +212,7 @@ def run_feature(feature, browser, url, evidence):
             expect(page.get_by_role('complementary', name='Task details')).to_be_visible()
             heading = page.get_by_role('heading', name=f'Task details: {TASK}', exact=True)
             expect(heading).to_be_focused()
-            assert heading.bounding_box()['y'] >= nav.bounding_box()['y'] + nav.bounding_box()['height']
+            assert heading.bounding_box()['x'] >= nav.bounding_box()['x'] + nav.bounding_box()['width']
             snapshot(page, evidence, 'workspace-task-details')
             checklist = page.get_by_label(f'Checklist item for {TASK}', exact=True)
             tracked = page.get_by_label(f'Add tracked minutes for {TASK}', exact=True)
@@ -255,10 +259,11 @@ def run_feature(feature, browser, url, evidence):
             page.get_by_role('button', name=f'Add tracked time for {TASK}', exact=True).click()
             expect(page.get_by_label(f'Checklist progress for {TASK}')).to_have_text('0/1 checklist items complete')
             expect(page.get_by_text(f'Tracked time for {TASK}: 15 minutes', exact=True)).to_be_visible()
-            page.locator('.workspace-setup > summary').click()
+            page.get_by_role('button', name='Workspace settings', exact=True).click()
             page.get_by_label('Custom field name', exact=True).fill('Verification note')
             page.get_by_label('Custom field type', exact=True).select_option('text')
             page.get_by_role('button', name='Add custom field', exact=True).click()
+            page.get_by_role('button', name='Close settings').click()
             field = page.get_by_label(f'Custom field Verification note for {TASK}', exact=True)
             field.fill('A saved note')
             field.press('Tab')
@@ -345,6 +350,7 @@ def run_feature(feature, browser, url, evidence):
             snapshot(page, evidence, 'workspace-relationship-reload')
 
             long_name = 'YörüngeHesaplamalarıİçinÖlçümSonuçları_2026_Revizyon_23'
+            page.get_by_text('New project', exact=True).click()
             page.get_by_label('Project name', exact=True).fill(long_name)
             page.get_by_role('button', name='Add project', exact=True).click()
             page.get_by_role('link', name='Dashboard', exact=True).click()
@@ -435,7 +441,7 @@ def run_feature(feature, browser, url, evidence):
             with browser.new_context(viewport={'width': 1440, 'height': 1000}) as recipient:
                 restored = recipient.new_page()
                 restored.goto(url)
-                expect(restored.get_by_text('No projects yet.', exact=True)).to_be_visible()
+                expect(restored.get_by_role('heading', name='Create your first project', exact=True)).to_be_visible()
                 restored.get_by_role('link', name='Data & sync', exact=True).click()
                 restored.get_by_label('Import backup', exact=True).set_input_files(target)
                 restored.get_by_role('link', name='Back to tasks', exact=True).click()

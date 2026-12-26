@@ -65,13 +65,13 @@ function GoalEditor({
           onRename(name)
         }}
       >
-        <label htmlFor={`goal-name-${goal.id}`}>Goal name for {goal.name}</label>
+        <label htmlFor={`goal-name-${goal.id}`}>Goal name <span className="sr">for {goal.name}</span></label>
         <input
           id={`goal-name-${goal.id}`}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <button type="submit">Rename {goal.name}</button>
+        <button type="submit">Rename <span className="sr">{goal.name}</span></button>
       </form>
 
       <form
@@ -81,17 +81,17 @@ function GoalEditor({
         }}
       >
         <label htmlFor={`goal-description-${goal.id}`}>
-          Goal description for {goal.name}
+          Goal description <span className="sr">for {goal.name}</span>
         </label>
         <input
           id={`goal-description-${goal.id}`}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
         />
-        <button type="submit">Save description for {goal.name}</button>
+        <button type="submit">Save description <span className="sr">for {goal.name}</span></button>
       </form>
 
-      <label htmlFor={`goal-target-type-${goal.id}`}>Target type for {goal.name}</label>
+      <label htmlFor={`goal-target-type-${goal.id}`}>Target type <span className="sr">for {goal.name}</span></label>
       <select
         id={`goal-target-type-${goal.id}`}
         value={goal.targetType}
@@ -115,7 +115,7 @@ function GoalEditor({
           }}
         >
           <label htmlFor={`goal-target-value-${goal.id}`}>
-            Target value for {goal.name}
+            Target value <span className="sr">for {goal.name}</span>
           </label>
           <input
             id={`goal-target-value-${goal.id}`}
@@ -125,7 +125,7 @@ function GoalEditor({
             onChange={(event) => setTargetValue(event.target.value)}
           />
           <label htmlFor={`goal-current-value-${goal.id}`}>
-            Current value for {goal.name}
+            Current value <span className="sr">for {goal.name}</span>
           </label>
           <input
             id={`goal-current-value-${goal.id}`}
@@ -134,7 +134,7 @@ function GoalEditor({
             value={currentValue}
             onChange={(event) => setCurrentValue(event.target.value)}
           />
-          <button type="submit">Save values for {goal.name}</button>
+          <button type="submit">Save values <span className="sr">for {goal.name}</span></button>
         </form>
       ) : null}
 
@@ -142,7 +142,7 @@ function GoalEditor({
         <>
           <p>Linked Tasks: {progress.currentValue} of {progress.targetValue} done</p>
           <fieldset>
-            <legend>Linked Tasks for {goal.name}</legend>
+            <legend>Linked Tasks <span className="sr">for {goal.name}</span></legend>
             {state.tasks.length === 0 ? <p>No Tasks</p> : null}
             {state.tasks.map((task) => {
               const linked = (goal.linkedTaskIds ?? []).includes(task.id)

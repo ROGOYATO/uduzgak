@@ -38,7 +38,7 @@ it('creates, summarizes, retries, deletes and reloads all relationship types', (
   const stale = commands.addTask(project.id, 'Obsolete task')
   const first = render(<WorkspaceRoot store={store} commands={commands} />)
   openTaskDetails(sourceTitle)
-  const add = () => click(`Add relationship from ${sourceTitle}`)
+  const add = () => fireEvent.click(screen.getByRole('button', { name: `Add relationship from ${sourceTitle}` }))
 
   change(targetLabel, camera.id)
   reject = true

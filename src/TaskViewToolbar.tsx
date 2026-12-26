@@ -65,11 +65,11 @@ export function TaskViewToolbar({ view, taskSearchRef, showTaskFilters, onToggle
               }
             />
 
-            <button type="button" disabled={searchQuery === ''} onClick={() => {
+            <button type="button" aria-label="Clear task search" disabled={searchQuery === ''} onClick={() => {
               updateFilterSortPreferences({ query: '' })
               taskSearchRef.current?.focus()
             }}>
-              Clear task search
+              <WorkspaceIcon name="close" />
             </button>
           </div>
         </div>
@@ -87,9 +87,10 @@ export function TaskViewToolbar({ view, taskSearchRef, showTaskFilters, onToggle
         </div>
         <div className="workspace-filter-field">
           <button type="button" className="workspace-disclosure-button" aria-controls="workspace-filters"
+            aria-label={showTaskFilters ? 'Hide task filters' : 'Show task filters'}
             aria-expanded={showTaskFilters} onClick={onToggleFilters}>
             <WorkspaceIcon name="filters" />
-            {showTaskFilters ? "Hide task filters" : "Show task filters"}
+            Filter
           </button>
           {activeFilterCount > 0 ? (
             <small>{activeFilterCount} active {activeFilterCount === 1 ? 'filter' : 'filters'}</small>

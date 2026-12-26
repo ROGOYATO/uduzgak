@@ -24,11 +24,15 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 
 ## Views and productivity
 
-Switch views with the toolbar buttons or the compact selector on narrow screens.
-Use **Show task filters** to sort, filter or save a view. Create projects in the
-project sidebar or below the mobile picker. Open **Manage project** for lists
-and project settings. Expand **Areas, custom fields, people and tags** below
-the projects to manage shared fields.
+The left rail switches between Tasks, Dashboard, Goals, Rules (Automations)
+and Sync (Data & sync). Create the first project in the center of the screen.
+Focus moves to the task name. For later projects use **New project** in the
+sidebar or the plus icon beside the project picker on narrow screens.
+
+Use the view tabs or compact selector and **Filter** to sort, filter or save a
+view. Open a task by title to edit it on the right. The three dots beside
+the project name open **Manage project** for lists and project settings.
+Open **Workspace settings** for areas, custom fields, people and tags.
 
 | Capability | Implemented behavior |
 | --- | --- |
@@ -38,7 +42,7 @@ the projects to manage shared fields.
 | Table | Single selectable row per Task with status, priority, due date and list; edit in the shared details panel |
 | Timeline | Single selectable entry per Task in due-date order, undated Tasks last; edit in the shared details panel |
 | Gantt | Date-scaled bars, duration-preserving drag within the visible range, keyboard date editor, milestones, baselines, dependencies and conflicts, critical paths, working-week and holiday calendar, resource contention and derived forecast dates |
-| Search and sort | Always-available title/description search and view selection; collapsible status/priority/due-date and custom-field filters; created/title/due-date/priority/manual/custom-field sort |
+| Search and sort | Title/description search and view selection; collapsible status/priority/due-date and custom-field filters; created/title/due-date/priority/manual/custom-field sort |
 | Preferences | Per-view filters/sort, shared project focus and List grouping; saved filter sets and saved views |
 | Bulk actions | Contextual controls after visible Task selection; status, priority, dates, tags, people, custom fields, project/list moves, archive, restore and delete |
 | Templates | Reusable Task/Subtask and Project/List structure with fresh IDs |
@@ -80,7 +84,7 @@ screens preserves in-memory editor drafts. Reloading restores saved data only.
 
 Semantic navigation, skip link, keyboard search, focus indicators, section
 disclosures, an Area-grouped project sidebar with a compact narrow-screen
-picker, on-demand reorder destinations, reduced-motion styles and narrow-screen
+picker, on-demand reorder destinations, and narrow-screen
 overflow controls are implemented. These are foundations, not a
 completed mobile or accessibility audit.
 

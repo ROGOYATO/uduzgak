@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from './WorkspaceIcon'
 import { useRef, useState } from 'react'
 import type { Task } from './domain/task'
 import type { WorkspaceTemplateCommands } from './WorkspaceTemplates'
@@ -52,7 +53,7 @@ export function TaskActionDisclosure({
       <button type="button" ref={trigger} className="task-action-trigger"
         aria-label={`Task actions for ${task.title}`} aria-expanded={open}
         aria-controls={open ? `task-actions-${task.id}` : undefined}
-        onClick={() => setOpen(value => !value)}>Actions {open ? '▴' : '▾'}</button>
+        onClick={() => setOpen(value => !value)}><WorkspaceIcon name="more" /></button>
       {open ? (
         <div className="task-action-options" id={`task-actions-${task.id}`} role="group" aria-label={`Actions for ${task.title}`}>
           {onDuplicateTask ? (

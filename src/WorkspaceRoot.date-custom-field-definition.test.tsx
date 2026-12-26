@@ -33,6 +33,7 @@ describe('WorkspaceRoot Date custom field definitions', () => {
     })
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
 
     await user.type(screen.getByLabelText('Custom field name'), 'Review date')
     await user.selectOptions(

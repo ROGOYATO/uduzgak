@@ -93,28 +93,28 @@ export function TaskRelationshipEditor({ task, editing }: { task: Task; editing:
   const additionalCounts = summary.duplicates || summary.duplicatedBy || summary.references || summary.referencedBy
   return (
     <section>
-      <h3>Relationships for {task.title}</h3>
+      <h3>Relationships <span className="sr">for {task.title}</span></h3>
       <span aria-label={`Relationship summary for ${task.title}`}>
         {`Blocks ${summary.blocks}; Blocked by ${summary.blockedBy}; Related ${summary.related}${
           additionalCounts ? `; Duplicates ${summary.duplicates}; Duplicated by ${summary.duplicatedBy}; References ${summary.references}; Referenced by ${summary.referencedBy}` : ''
         }`}
       </span>
       <form onSubmit={event => {event.preventDefault(); editing.create(task.id)}}>
-        <label htmlFor={`relationship-type-${task.id}`}>Relationship type from {task.title}</label>
+        <label htmlFor={`relationship-type-${task.id}`}>Relationship type <span className="sr">from {task.title}</span></label>
         <select id={`relationship-type-${task.id}`} value={draft.type} onChange={event => editing.changeType(task.id, event.target.value)}>
           <option value="blocks">Blocks</option>
           <option value="related">Related</option>
           <option value="duplicates">Duplicates</option>
           <option value="references">References</option>
         </select>
-        <label htmlFor={`relationship-target-${task.id}`}>Relationship target from {task.title}</label>
+        <label htmlFor={`relationship-target-${task.id}`}>Relationship target <span className="sr">from {task.title}</span></label>
         <select id={`relationship-target-${task.id}`} value={draft.targetId} onChange={event => editing.changeTarget(task.id, event.target.value)}>
           <option value="">Select task</option>
           {editing.activeTasks.map(candidate => candidate.id !== task.id ? (
             <option key={candidate.id} value={candidate.id}>Target: {candidate.title}</option>
           ) : null)}
         </select>
-        <button type="submit">Add relationship from {task.title}</button>
+        <button type="submit">Add relationship <span className="sr">from {task.title}</span></button>
       </form>
       {relationships.length > 0 ? (
         <ul>

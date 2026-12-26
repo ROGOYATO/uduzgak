@@ -1,7 +1,9 @@
+import { WorkspaceIcon } from './WorkspaceIcon'
 import type { Area } from './domain/area'
 import type { Project } from './domain/project'
 
 interface ProjectNavigationProps {
+  onSettings: () => void
   creator?: React.ReactNode
   areas: ReadonlyArray<Area>
   projects: ReadonlyArray<Project>
@@ -15,7 +17,7 @@ function projectLabel(project: Project, count: number) {
 }
 
 /** The desktop project tree and narrow-screen picker use the same selection. */
-export function WorkspaceProjectNavigation({ creator, areas, projects, selected, countTasks, onSelect }: ProjectNavigationProps) {
+export function WorkspaceProjectNavigation({ onSettings, creator, areas, projects, selected, countTasks, onSelect }: ProjectNavigationProps) {
   const knownAreas = new Set(areas.map(area => area.id))
   const groups = new Map<string | undefined, Array<Project>>()
   for (const project of projects) {
@@ -30,7 +32,8 @@ export function WorkspaceProjectNavigation({ creator, areas, projects, selected,
     return (
       <button key={project.id} type="button" className="workspace-project-choice"
         aria-label={projectLabel(project, count)} aria-pressed={selected === project.id} onClick={() => onSelect(project.id)}>
-        <span>{project.name}</span><small>({count})</small>
+        <span className="project-dot" aria-hidden="true" />
+        <span>{project.name}</span>{count > 0 ? <small>{count}</small> : null}
       </button>
     )
   }
@@ -38,10 +41,11 @@ export function WorkspaceProjectNavigation({ creator, areas, projects, selected,
   return (
     <aside className="workspace-project-sidebar" aria-label="Project navigation">
       <nav className="workspace-project-tree" aria-label="Projects">
-        <h2>Projects</h2>
+
         <button type="button" className="workspace-project-choice" aria-pressed={selected === 'all'} onClick={() => onSelect('all')}>
-          All projects
+          <WorkspaceIcon name="folder" /> All projects
         </button>
+        <h2>Projects</h2>
         {areas.map(area => {
           const group = groups.get(area.id)
           return group ? (
@@ -63,7 +67,15 @@ export function WorkspaceProjectNavigation({ creator, areas, projects, selected,
           })}
         </select>
       </div>
-      <div id="project-create">{creator}</div>
+      {projects.length > 0 && creator ? (
+        <details id="new-project">
+          <summary aria-label="New project"><WorkspaceIcon name="plus" /> New project</summary>
+          {creator}
+        </details>
+      ) : null}
+      <button className="setup-trigger" type="button" onClick={onSettings} aria-haspopup="dialog" aria-label="Workspace settings" title="Areas, custom fields, people and tags">
+        <WorkspaceIcon name="settings" /><span>Workspace settings</span>
+      </button>
     </aside>
   )
 }

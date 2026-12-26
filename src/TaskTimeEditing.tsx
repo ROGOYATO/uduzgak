@@ -56,7 +56,7 @@ export function TaskTimeEditor({ task, editing }: { task: Task; editing: Editing
     <>
       {editing.canEstimate ? (
         <>
-          <label htmlFor={`task-time-estimate-${task.id}`}>Time estimate (minutes) for {task.title}</label>
+          <label htmlFor={`task-time-estimate-${task.id}`}>Time estimate (minutes) <span className="sr">for {task.title}</span></label>
           <input id={`task-time-estimate-${task.id}`} type="number" min={1} step={1}
             value={task.estimateMinutes ?? ''} onChange={event => editing.estimate(task.id, event.target.value)} />
         </>
@@ -64,7 +64,7 @@ export function TaskTimeEditor({ task, editing }: { task: Task; editing: Editing
       {editing.canTrack ? (
         <>
           <p>Tracked time for {task.title}: {' '}{formatTrackedMinutes(getTaskTrackedMinutes(task))} minutes</p>
-          <label htmlFor={`task-tracked-minutes-${task.id}`}>Add tracked minutes for {task.title}</label>
+          <label htmlFor={`task-tracked-minutes-${task.id}`}>Add tracked minutes <span className="sr">for {task.title}</span></label>
           <input id={`task-tracked-minutes-${task.id}`} type="number" min={1} step={1}
             value={editing.value(task.id)} onChange={event => editing.change(task.id, event.target.value)} />
           <button type="button" aria-label={`Add tracked time for ${task.title}`} onClick={() => editing.add(task.id)}>Add tracked time</button>

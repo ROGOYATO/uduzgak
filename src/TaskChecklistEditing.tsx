@@ -72,13 +72,13 @@ export function TaskChecklistEditor({ task, editing }: { task: Task; editing: Ed
 
   return (
     <section>
-      <h3>Checklist for {task.title}</h3>
+      <h3>Checklist <span className="sr">for {task.title}</span></h3>
       <span aria-label={`Checklist progress for ${task.title}`}>{completed}/{checklist.length}{' '}checklist items complete</span>
       <form onSubmit={event => {event.preventDefault(); editing.add(task.id)}}>
-        <label htmlFor={`checklist-new-${task.id}`}>Checklist item for {task.title}</label>
+        <label htmlFor={`checklist-new-${task.id}`}>Checklist item <span className="sr">for {task.title}</span></label>
         <input id={`checklist-new-${task.id}`} value={editing.newText(task.id)}
           onChange={event => editing.changeNew(task.id, event.target.value)} />
-        <button type="submit">Add checklist item to {task.title}</button>
+        <button type="submit">Add checklist item <span className="sr">to {task.title}</span></button>
       </form>
       {checklist.length === 0 ? <p>No checklist items.</p> : (
         <ul>

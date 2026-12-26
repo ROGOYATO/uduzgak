@@ -49,6 +49,7 @@ describe('WorkspaceRoot', () => {
       screen.getByRole('heading', { name: 'Robotics Research' }),
     ).toBeTruthy()
     expect(store.getState().projects[0]?.name).toBe('Robotics Research')
+    expect(document.activeElement).toBe(screen.getByLabelText('Task title for Robotics Research'))
   })
   it('lets a user add a task to an existing project', async () => {
     const user = userEvent.setup()
@@ -842,6 +843,7 @@ describe('WorkspaceRoot areas', () => {
     const { store, commands } = createAreaApplication()
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
 
     await user.type(screen.getByLabelText('Area name'), 'Engineering')
     await user.click(screen.getByRole('button', { name: 'Add area' }))
@@ -1255,6 +1257,7 @@ describe('WorkspaceRoot manual ordering', () => {
     commands.changeProjectArea(second.id, engineering.id)
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
 
     await user.click(
       screen.getByRole('button', { name: 'Move area Operations up' }),
@@ -1380,6 +1383,7 @@ describe('WorkspaceRoot tags', () => {
     })
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
 
     await user.type(screen.getByLabelText('Tag name'), 'Safety')
     await user.click(screen.getByRole('button', { name: 'Add tag' }))
@@ -1446,6 +1450,7 @@ describe('WorkspaceRoot people and assignees', () => {
     })
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
 
     await user.type(screen.getByLabelText('Person name'), 'Ada Lovelace')
     await user.click(screen.getByRole('button', { name: 'Add person' }))
@@ -1514,6 +1519,7 @@ describe('WorkspaceRoot custom fields', () => {
     })
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
 
     await user.type(screen.getByLabelText('Custom field name'), 'Notes')
     await user.selectOptions(

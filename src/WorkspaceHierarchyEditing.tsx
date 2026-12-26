@@ -43,6 +43,7 @@ export function useWorkspaceHierarchyEditing(commands: WorkspaceHierarchyCommand
       if (command() === false) {return}
       clear()
       reportError(null)
+      return true
     } catch (error) {
       reportError(errorMessage(error))
     }
@@ -98,12 +99,15 @@ export function useWorkspaceHierarchyEditing(commands: WorkspaceHierarchyCommand
 
 type Editing = ReturnType<typeof useWorkspaceHierarchyEditing>
 
-export function ProjectCreator({ editing }: { editing: Editing['project'] }) {
+export function ProjectCreator({ editing, onCreated }: { editing: Editing['project']; onCreated: () => void }) {
   if (!editing.canCreate) {return null}
   return (
-    <form onSubmit={event => {event.preventDefault(); editing.create()}}>
+    <form id="project-create" onSubmit={event => {
+      event.preventDefault()
+      if (editing.create()) {onCreated()}
+    }}>
       <label htmlFor="project-name">Project name</label>
-      <input placeholder="New project" id="project-name" value={editing.newName} onChange={event => editing.changeNew(event.target.value)} />
+      <input autoComplete="off" placeholder="Project name" id="project-name" value={editing.newName} onChange={event => editing.changeNew(event.target.value)} />
       <button type="submit">Add project</button>
     </form>
   )
@@ -155,7 +159,7 @@ export function ListEditor({ list, editing }: { list: TaskList; editing: Editing
 export function TaskCreator({ project, lists, editing }: { project: Project; lists: ReadonlyArray<TaskList>; editing: Editing['task'] }) {
   if (!editing.canCreate) {return null}
   return (
-    <form onSubmit={event => {event.preventDefault(); editing.create(project.id, lists)}}>
+    <form className="task-composer" onSubmit={event => {event.preventDefault(); editing.create(project.id, lists)}}>
       {lists.length > 0 ? (
         <>
           <label htmlFor={`new-task-list-${project.id}`}>List for new task in {project.name}</label>
@@ -166,8 +170,8 @@ export function TaskCreator({ project, lists, editing }: { project: Project; lis
         </>
       ) : null}
       <label htmlFor={`task-title-${project.id}`}>Task title for {project.name}</label>
-      <input placeholder="Add a task…" id={`task-title-${project.id}`} value={editing.title(project.id)} onChange={event => editing.changeTitle(project.id, event.target.value)} />
-      <button type="submit">Add task</button>
+      <input autoComplete="off" placeholder="Task name" id={`task-title-${project.id}`} value={editing.title(project.id)} onChange={event => editing.changeTitle(project.id, event.target.value)} />
+      <button type="submit"><span aria-hidden="true">+</span> Add task</button>
     </form>
   )
 }
@@ -176,9 +180,9 @@ export function SubtaskCreator({ task, editing }: { task: Task; editing: Editing
   if (!editing.canCreateSubtask) {return null}
   return (
     <form onSubmit={event => {event.preventDefault(); editing.createSubtask(task.id)}}>
-      <label htmlFor={`subtask-title-${task.id}`}>Subtask title for {task.title}</label>
+      <label htmlFor={`subtask-title-${task.id}`}>Subtask title <span className="sr">for {task.title}</span></label>
       <input id={`subtask-title-${task.id}`} value={editing.subtaskTitle(task.id)} onChange={event => editing.changeSubtaskTitle(task.id, event.target.value)} />
-      <button type="submit">Add subtask to {task.title}</button>
+      <button type="submit">Add subtask <span className="sr">to {task.title}</span></button>
     </form>
   )
 }
