@@ -6,6 +6,7 @@ import './styles.css'
 import './workspace-theme.css'
 import './workspace-views.css'
 import './task-actions.css'
+import './overviews.css'
 import './appearance.css'
 
 const rootElement = document.getElementById('root')

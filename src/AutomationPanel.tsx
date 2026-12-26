@@ -1,3 +1,5 @@
+import { CollectionHeader } from './CollectionHeader'
+import { WorkspaceIcon } from './WorkspaceIcon'
 import { useState } from 'react'
 
 import type { FormEvent } from 'react'
@@ -231,9 +233,10 @@ function AutomationEditor({
     if (nameDraft.trim()) {onRename(nameDraft)}
   }
 
-  const [expanded, setExpanded] = useState(true)
-  const conditionOptions = valueOptions(conditionKind, state)
-  const actionOptions = valueOptions(actionKind, state)
+  const [expanded, setExpanded] = useState(false)
+  const ready = automation.actions.length > 0
+  const conditionOptions = expanded ? valueOptions(conditionKind, state) : []
+  const actionOptions = expanded ? valueOptions(actionKind, state) : []
   const pendingCondition = conditionOptions.some(option => option.value === conditionValue)
     ? buildCondition(conditionKind, conditionValue) : null
   const pendingAction = actionKind === 'task.archive' || actionOptions.some(option => option.value === actionValue)
@@ -241,14 +244,23 @@ function AutomationEditor({
 
   return (
     <article>
-      <header className="rule-head">
+      <header className="collection-item-heading">
+        <WorkspaceIcon name="workspace-automations" />
         <h3>{automation.name}</h3>
-        <span data-active={automation.enabled}>{automation.enabled ? 'Active' : 'Paused'}</span>
+        <span data-active={automation.enabled && ready}>
+          {!automation.enabled ? 'Paused' : ready ? 'Active' : 'Needs action'}
+        </span>
         <button type="button" aria-expanded={expanded} aria-label={`Toggle rule ${automation.name}`}
           onClick={() => setExpanded(!expanded)}>{expanded ? 'Collapse' : 'Edit'}</button>
       </header>
-      <p className="rule-overview">{triggerLabels[automation.trigger.kind]} · {automation.conditions.length} {automation.conditions.length === 1 ? 'condition' : 'conditions'} · {automation.actions.length} {automation.actions.length === 1 ? 'action' : 'actions'}</p>
-      <div hidden={!expanded} className="rule-editor">
+      {!expanded && (
+        <p className="rule-overview">
+          {triggerLabels[automation.trigger.kind]}
+          {automation.conditions.length > 0 && ` · ${automation.conditions.map(item => conditionLabel(item, state)).join(', ')}`}
+          {' → '}{ready ? automation.actions.map(item => actionLabel(item, state)).join(', ') : 'Add an action to finish this rule'}
+        </p>
+      )}
+      {expanded && <div className="collection-editor">
       <form onSubmit={submitRename}>
         <label htmlFor={`automation-name-${automation.id}`}>
           Name <span className="sr">for {automation.name}</span>
@@ -407,7 +419,7 @@ function AutomationEditor({
       <button type="button" onClick={onDelete}>
         Delete automation {automation.name}
       </button>
-      </div>
+      </div>}
     </article>
   )
 }
@@ -438,26 +450,27 @@ export function AutomationPanel({
   const [triggerKind, setTriggerKind] =
     useState<AutomationTrigger['kind']>('task.created')
 
-  function submitNewAutomation(event: FormEvent) {
-    event.preventDefault()
-    if (!name.trim()) {return}
+  function submitNewAutomation() {
+    if (!name.trim()) {return false}
 
     if (onAddAutomation(name, {
       enabled,
       trigger: triggerFromKind(triggerKind),
       conditions: [],
       actions: [],
-    }) === false) {return}
+    }) === false) {return false}
     setName('')
+    return true
   }
 
   return (
     <section id="workspace-automations" tabIndex={-1} aria-labelledby="automation-heading">
-      <h2 id="automation-heading">Automations</h2>
-      <form className="creation-form" onSubmit={submitNewAutomation}>
+      <CollectionHeader title="Automations" headingId="automation-heading" icon="workspace-automations"
+        count={state.automations?.length ?? 0} action="New rule" onCreate={submitNewAutomation}
+        hint="Choose a trigger, then add conditions and actions to your rule.">
         <label htmlFor="new-automation-name">New automation name</label>
         <input
-          id="new-automation-name"
+          id="new-automation-name" autoFocus placeholder="e.g. Assign new tasks"
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
@@ -487,9 +500,7 @@ export function AutomationPanel({
         <button type="submit" disabled={!name.trim()}>
           Add automation
         </button>
-      </form>
-
-      {(state.automations?.length ?? 0) === 0 ? <p>No automations yet.</p> : null}
+      </CollectionHeader>
       {state.automations?.map((automation) => (
         <AutomationEditor
           key={automation.id}

@@ -1,4 +1,5 @@
-import type { DashboardViewModel } from './domain/dashboard'
+import { WorkspaceIcon } from './WorkspaceIcon'
+import type { DashboardDistributionItem, DashboardViewModel } from './domain/dashboard'
 
 export interface DashboardPanelProps {
   dashboard: DashboardViewModel
@@ -9,10 +10,47 @@ function formatPercent(value: number): string {
   return `${rounded}%`
 }
 
+function Distribution({ title, items }: {
+  title: string
+  items: Array<DashboardDistributionItem<string>>
+}) {
+  let end = 0
+  const segments = []
+  for (const item of items) {
+    const start = end
+    end += item.percent
+    segments.push(`var(--${item.key}) ${start}% ${end}%`)
+  }
+  const total = items.reduce((sum, item) => sum + item.count, 0)
+
+  return (
+    <section aria-label={title}>
+      <h3>{title}</h3>
+      <div className="distribution">
+        <div aria-hidden="true" className="distribution-chart"
+          style={{ backgroundImage: total ? `conic-gradient(${segments.join(',')})` : undefined }}>
+          <strong>{total}</strong>
+        </div>
+        <div>
+          {items.map(item => (
+            <p key={item.key}>
+              <span aria-hidden="true" style={{ backgroundColor: `var(--${item.key})` }} />
+              {item.label}: {item.count} ({formatPercent(item.percent)})
+            </p>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export function DashboardPanel({ dashboard }: DashboardPanelProps) {
   return (
     <section id="workspace-dashboard" tabIndex={-1} aria-labelledby="dashboard-heading">
-      <h2 id="dashboard-heading">Dashboard</h2>
+      <header className="collection-heading">
+        <h2 id="dashboard-heading">Dashboard</h2>
+        <a href="#workspace-content">View tasks <WorkspaceIcon name="chevron" /></a>
+      </header>
       <div aria-label="Dashboard KPIs">
         <article aria-label="Active Tasks">
           <h3>Active Tasks</h3>
@@ -37,33 +75,12 @@ export function DashboardPanel({ dashboard }: DashboardPanelProps) {
         </article>
       </div>
 
-      <section aria-label="Task status">
-        <h3>Task status</h3>
-        <div>
-          {dashboard.taskStatus.map((item) => (
-            <p key={item.key}>
-              {item.label}: {item.count} ({formatPercent(item.percent)})
-              <progress aria-label={item.label} max={100} value={item.percent} />
-            </p>
-          ))}
-        </div>
-      </section>
+      <Distribution title="Task status" items={dashboard.taskStatus} />
+      <Distribution title="Task priority" items={dashboard.taskPriority} />
 
-      <section aria-label="Task priority">
-        <h3>Task priority</h3>
-        <div>
-          {dashboard.taskPriority.map((item) => (
-            <p key={item.key}>
-              {item.label}: {item.count} ({formatPercent(item.percent)})
-              <progress aria-label={item.label} max={100} value={item.percent} />
-            </p>
-          ))}
-        </div>
-      </section>
-
-      <section aria-label="Due-date attention">
+      <section className="attention" aria-label="Due-date attention">
         <h3>Due-date attention</h3>
-        <p>Attention now: {dashboard.attention.attentionNow}</p>
+        <p className="attention-count">Attention now: {dashboard.attention.attentionNow}</p>
         <div>
           <p>Overdue: {dashboard.attention.overdue}</p>
           <p>Due today: {dashboard.attention.dueToday}</p>
@@ -73,7 +90,7 @@ export function DashboardPanel({ dashboard }: DashboardPanelProps) {
         </div>
       </section>
 
-      <section aria-label="Project progress">
+      <section className="progress-list projects" aria-label="Project progress">
         <h3>Project progress</h3>
         {dashboard.projects.length === 0 ? <p>No active Projects</p> : null}
         <div>
@@ -86,8 +103,8 @@ export function DashboardPanel({ dashboard }: DashboardPanelProps) {
         </div>
       </section>
 
-      <section aria-label="Goal progress">
-        <h3>Goal progress</h3>
+      <section className="progress-list" aria-label="Goal progress">
+        <h3>Goal progress <a href="#workspace-goals">View goals <WorkspaceIcon name="chevron" /></a></h3>
         {dashboard.goals.length === 0 ? <p>No Goals</p> : null}
         <div>
           {dashboard.goals.map((goal) => (

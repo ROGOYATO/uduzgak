@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { selectValue } from './select-value'
 
-import type { FormEvent } from 'react'
+import { CollectionHeader } from './CollectionHeader'
+import { WorkspaceIcon } from './WorkspaceIcon'
 
 import type { Goal, GoalTargetType } from './domain/goal'
 import { summarizeGoalProgress } from './domain/goal-progress'
@@ -52,13 +53,26 @@ function GoalEditor({
   const [description, setDescription] = useState(goal.description ?? '')
   const [targetValue, setTargetValue] = useState(String(goal.targetValue))
   const [currentValue, setCurrentValue] = useState(String(goal.currentValue))
+  const [expanded, setExpanded] = useState(false)
   const progress = summarizeGoalProgress(goal, state.tasks)
 
   return (
     <article>
-      <h3>{goal.name}</h3>
-      <progress aria-label={goal.name} max={100} value={progress.percent} />
-
+      <header className="collection-item-heading">
+        <WorkspaceIcon name="workspace-goals" />
+        <h3>{goal.name}</h3>
+        <span>{goal.targetType === 'manual' ? 'Manual' : 'Linked tasks'}</span>
+        <button type="button" aria-expanded={expanded} aria-label={`Toggle goal ${goal.name}`}
+          onClick={() => setExpanded(!expanded)}>{expanded ? 'Collapse' : 'Edit'}</button>
+      </header>
+      {goal.description && <p className="goal-summary">{goal.description}</p>}
+      <div className="goal-progress">
+        <progress aria-label={goal.name} max={100} value={progress.percent} />
+        {goal.targetType === 'linkedTasks'
+          ? <p>Linked Tasks: {progress.currentValue} of {progress.targetValue} done</p>
+          : <p>Progress: {progress.currentValue} / {progress.targetValue} ({Number(progress.percent.toFixed(1))}%)</p>}
+      </div>
+      {expanded && <div className="collection-editor">
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -103,10 +117,6 @@ function GoalEditor({
         <option value="linkedTasks">Linked Tasks</option>
       </select>
 
-      <p>
-        Progress: {progress.currentValue} / {progress.targetValue} ({progress.percent}%)
-      </p>
-
       {goal.targetType === 'manual' ? (
         <form
           onSubmit={(event) => {
@@ -140,7 +150,6 @@ function GoalEditor({
 
       {goal.targetType === 'linkedTasks' ? (
         <>
-          <p>Linked Tasks: {progress.currentValue} of {progress.targetValue} done</p>
           <fieldset>
             <legend>Linked Tasks <span className="sr">for {goal.name}</span></legend>
             {state.tasks.length === 0 ? <p>No Tasks</p> : null}
@@ -168,6 +177,7 @@ function GoalEditor({
       <button type="button" onClick={onDelete}>
         Delete {goal.name}
       </button>
+      </div>}
     </article>
   )
 }
@@ -188,23 +198,24 @@ export function GoalPanel({
   const [targetValue, setTargetValue] = useState('1')
   const [currentValue, setCurrentValue] = useState('0')
 
-  function addGoal(event: FormEvent) {
-    event.preventDefault()
+  function addGoal() {
     if (onAddGoal(name, {
       targetType,
-      targetValue: Number(targetValue),
-      currentValue: Number(currentValue),
-    }) === false) {return}
+      targetValue: targetType === 'manual' ? Number(targetValue) : 0,
+      currentValue: targetType === 'manual' ? Number(currentValue) : 0,
+    }) === false) {return false}
     setName('')
+    return true
   }
 
   return (
     <section id="workspace-goals" tabIndex={-1} aria-label="Goals">
-      <h2>Goals</h2>
-      <form className="creation-form" onSubmit={addGoal}>
+      <CollectionHeader title="Goals" headingId="goals-heading" icon="workspace-goals"
+        count={state.goals?.length ?? 0} action="New goal" onCreate={addGoal}
+        hint="Track a number or measure progress as you complete linked tasks.">
         <label htmlFor="new-goal-name">New Goal name</label>
         <input
-          id="new-goal-name"
+          id="new-goal-name" autoFocus placeholder="e.g. Launch readiness"
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
@@ -217,6 +228,7 @@ export function GoalPanel({
           <option value="manual">Manual</option>
           <option value="linkedTasks">Linked Tasks</option>
         </select>
+        {targetType === 'manual' && <>
         <label htmlFor="new-goal-target-value">New Goal target value</label>
         <input
           id="new-goal-target-value"
@@ -233,10 +245,9 @@ export function GoalPanel({
           value={currentValue}
           onChange={(event) => setCurrentValue(event.target.value)}
         />
-        <button type="submit">Add Goal</button>
-      </form>
-
-      {!state.goals?.length ? <p>Add a goal to track a number or the tasks you complete.</p> : null}
+        </>}
+        <button type="submit" disabled={!name.trim()}>Add Goal</button>
+      </CollectionHeader>
       {(state.goals ?? []).map((goal) => (
         <GoalEditor
           key={goal.id}
