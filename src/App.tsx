@@ -246,7 +246,7 @@ export function App({
     : undefined
   const index = useMemo(() => deriveWorkspaceTaskIndex(state), [state])
   const { activeProjects, archivedProjects, activeTasks, archivedTaskRoots } = index
-  const relationshipEditing = useTaskRelationshipEditing(state.tasks, activeTasks, relationships, { onCreateTaskRelationship, onDeleteTaskRelationship }, setError)
+  const relationshipEditing = useTaskRelationshipEditing(index, { onCreateTaskRelationship, onDeleteTaskRelationship }, setError)
   const board = useBoardStatusInteraction(activeTasks, onChangeTaskStatus)
   const archivedTaskRootIds = archivedTaskRoots.map((task) => task.id)
   const workspaceSummary = useMemo(() => summarizeTasks(activeTasks), [activeTasks])

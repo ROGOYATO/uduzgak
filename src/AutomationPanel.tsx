@@ -1,5 +1,5 @@
 import { CollectionHeader } from './CollectionHeader'
-import { WorkspaceIcon } from './WorkspaceIcon'
+import { CollectionItemHeading } from './CollectionItemHeading'
 import { useState } from 'react'
 
 import type { FormEvent } from 'react'
@@ -244,15 +244,9 @@ function AutomationEditor({
 
   return (
     <article>
-      <header className="collection-item-heading">
-        <WorkspaceIcon name="workspace-automations" />
-        <h3>{automation.name}</h3>
-        <span data-active={automation.enabled && ready}>
-          {!automation.enabled ? 'Paused' : ready ? 'Active' : 'Needs action'}
-        </span>
-        <button type="button" aria-expanded={expanded} aria-label={`Toggle rule ${automation.name}`}
-          onClick={() => setExpanded(!expanded)}>{expanded ? 'Collapse' : 'Edit'}</button>
-      </header>
+      <CollectionItemHeading kind="rule" name={automation.name} active={automation.enabled && ready}
+        badge={!automation.enabled ? 'Paused' : ready ? 'Active' : 'Needs action'}
+        expanded={expanded} onToggle={() => setExpanded(!expanded)} />
       {!expanded && (
         <p className="rule-overview">
           {triggerLabels[automation.trigger.kind]}

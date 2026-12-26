@@ -63,3 +63,7 @@
   .hierarchy-order .workspace-native-drag { display: none }
   .hierarchy-order button, .project-lists li > button, .project-management .list-rename summary { min-width: 36px; min-height: 36px }
 }
+.target-pages { display: flex; align-items: center; gap: 6px; flex-wrap: wrap }
+.target-pages span { margin-right: auto }
+.target-pages button { font-size: 12px; padding: 5px 8px }
+.target-pages > div { display: flex; gap: 6px }

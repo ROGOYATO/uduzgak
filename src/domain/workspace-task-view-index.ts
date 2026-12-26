@@ -1,3 +1,4 @@
+import type { TaskRelationship } from './task-relationship'
 import type { Task } from './task'
 import type { WorkspaceState } from './workspace-model'
 
@@ -33,7 +34,15 @@ export function deriveWorkspaceTaskIndex(state: WorkspaceState) {
     if (task.listId !== undefined) {listCounts.set(task.listId, (listCounts.get(task.listId) ?? 0) + 1)}
     if (task.parentTaskId !== undefined) {subtaskCounts.set(task.parentTaskId, (subtaskCounts.get(task.parentTaskId) ?? 0) + 1)}
   }
+  const relationshipsByTask = new Map<string, Array<TaskRelationship>>()
+  for (const relationship of state.relationships ?? []) {
+    for (const id of new Set([relationship.sourceTaskId, relationship.targetTaskId])) {
+      const entries = relationshipsByTask.get(id)
+      if (entries) {entries.push(relationship)} else {relationshipsByTask.set(id, [relationship])}
+    }
+  }
+
   const archivedTaskRoots = archivedTasks.filter(task => task.parentTaskId === undefined || tasksById.get(task.parentTaskId)?.archivedAt === undefined)
   return { activeProjects, archivedProjects, activeProjectIds, activeTasks, archivedTaskRoots, tasksById, activeTasksById,
-    listCounts, subtaskCounts, tasksByProject: groupByProject(activeTasks), listsByProject: groupByProject(state.lists ?? []) }
+    relationshipsByTask, listCounts, subtaskCounts, tasksByProject: groupByProject(activeTasks), listsByProject: groupByProject(state.lists ?? []) }
 }
