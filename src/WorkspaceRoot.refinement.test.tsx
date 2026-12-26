@@ -5,7 +5,7 @@ import { createWorkspaceCommands } from './application/workspace-commands'
 import { createWorkspaceStore } from './application/workspace-store'
 import { WorkspaceRoot } from './WorkspaceRoot'
 
-function fixture() {
+function fixture(dated = false) {
   const data = new Map<string, string>()
   const store = createWorkspaceStore({
     getItem: key => data.get(key) ?? null,
@@ -18,7 +18,8 @@ function fixture() {
   })
   const project = commands.addProject('Studio')
   const list = commands.addTaskList(project.id, 'Launch')
-  commands.addTask(project.id, 'Review')
+  const task = commands.addTask(project.id, 'Review')
+  if (dated) {commands.changeTaskDueDate(task.id, '2026-12-28')}
   render(<WorkspaceRoot store={store} commands={commands} />)
   return { store, list }
 }
@@ -68,4 +69,48 @@ it('moves a task to a custom board stage without changing completion status', ()
   const task = store.getState().tasks[0]
   expect(task.customFieldValues?.[field.id]).toBe(field.options[0].id)
   expect(task.status).toBe('todo')
+})
+
+it('navigates calendar months across years and changes only the dropped due date', () => {
+  const { store } = fixture(true)
+  click('Calendar')
+  click('Next month')
+  expect(screen.getByDisplayValue('2027-01')).toBeTruthy()
+  click('Previous month')
+  const drag = new Map<string, string>()
+  const dataTransfer = {
+    setData: (type: string, id: string) => drag.set(type, id),
+    getData: (type: string) => drag.get(type),
+  }
+  fireEvent.dragStart(screen.getByLabelText('2026-12-28 calendar task Review'), { dataTransfer })
+  fireEvent.drop(screen.getByLabelText('2026-12-31'), { dataTransfer })
+  expect(store.getState().tasks[0].dueDate).toBe('2026-12-31')
+})
+
+it('changes timeline periods without changing the task', () => {
+  const { store } = fixture(true)
+  click('Timeline')
+  click('Week')
+  expect(screen.getByText('2026-12-28 to 2027-01-03')).toBeTruthy()
+  click('Month')
+  click('Next period')
+  expect(screen.getByText('2027-01-01 to 2027-01-31')).toBeTruthy()
+  click('Year')
+  expect(screen.getByText('2027-01-01 to 2027-12-31')).toBeTruthy()
+  click('Fit')
+  expect(store.getState().tasks[0].dueDate).toBe('2026-12-28')
+})
+
+it('saves the theme separately from workspace data', () => {
+  const key = 'workspace-app.theme'
+  try {
+    fixture()
+    click('Dark mode')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem(key)).toBe('dark')
+    click('Dark mode')
+    expect(document.documentElement.dataset.theme).toBe('light')
+  } finally {
+    localStorage.removeItem(key)
+  }
 })

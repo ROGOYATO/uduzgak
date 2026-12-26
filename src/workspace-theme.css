@@ -66,7 +66,7 @@
 .task-board-column:nth-child(3) { background: #eef9f5 }
 .task-board-heading { padding: 3px 4px 10px; font-size: 12px; color: var(--muted); flex-wrap: wrap }
 .task-board-heading h3 { font-size: 14px; color: var(--ink) }
-.task-board-card { padding: 12px; border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 2px 3px #24223e08; background: white; margin-bottom: 9px }
+.task-board-card { padding: 12px; border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 2px 3px #24223e08; background: var(--surface); margin-bottom: 9px }
 .task-board-card .task-quick-fields { flex-basis: 100% }
 .board-dates summary { padding: 3px; font-size: 12px }
 .task-board-actions { gap: 4px; flex: 1; flex-wrap: wrap }
@@ -145,11 +145,11 @@
 .inline-edit { flex: 1 1 175px }
 .inline-edit input { flex: 1 1 100px }
 .inline-edit button { padding: 5px }
-.task-action-options { padding: 6px; background: white; border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 4px 12px #25233a0d }
+.task-action-options { padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 4px 12px #25233a0d }
 .task-action-options button { border: 0 }
 .workspace-feedback p:not(:empty) { margin-block: 8px; padding: 9px 12px; background: var(--paper); border-radius: 6px }
 .workspace-filters { border: 1px solid var(--line) }
-.workspace-saved-views { padding: 14px; background: white; border-radius: 8px }
+.workspace-saved-views { padding: 14px; background: var(--surface); border-radius: 8px }
 .workspace-filter-reset { margin: 10px 0 }
 .workflow-controls { flex-wrap: wrap; margin: 0 0 10px; gap: 8px }
 .workflow-controls label { max-width: 100% }
@@ -168,7 +168,7 @@
 .task-board-column:nth-child(3n+3) h3::before { border-color: #13ae88; background: #13ae88 }
 .task-board-heading span { padding: 2px 7px; background: #ffffffc9; border-radius: 5px; font-size: 11px; font-weight: 600 }
 .task-board-card { position: relative; padding: 14px; cursor: grab; border: 1px solid #e2e4ed; box-shadow: 0 2px 4px #22244909; gap: 8px }
-.task-board-card:hover { background: white; border-color: #bcb0ef; box-shadow: 0 3px 12px #44367a12 }
+.task-board-card:hover { background: var(--surface); border-color: #bcb0ef; box-shadow: 0 3px 12px #44367a12 }
 .task-board-card .task-detail-trigger { font-size: 14px; font-weight: 600; padding: 0 22px 0 0; flex: 1 1 68% }
 .task-board-card .task-meta { flex-basis: 100%; margin-block: 2px }
 .task-board-card .task-quick-fields { gap: 4px; justify-content: start }

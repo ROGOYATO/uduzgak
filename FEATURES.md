@@ -25,7 +25,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 ## Views and productivity
 
 The left rail switches between Tasks, Dashboard, Goals, Rules (Automations)
-and Sync (Data & sync). Create the first project in the center of the screen.
+and Sync (Data & sync). The theme switch remembers light or dark mode on this device. Create the first project in the center of the screen.
 Focus moves to the task name. For later projects use **New project** in the
 sidebar or the plus icon beside the project picker on narrow screens.
 
@@ -38,15 +38,15 @@ Open **Workspace settings** for areas, custom fields, people and tags.
 | --- | --- |
 | List | Flat or grouped by status, priority or List. Pages show up to 100 tasks. Search covers all matches and bulk edits apply to the current page. |
 | Board | Group by status or a Select custom field. Create workflows and columns from the board. Drag or select a custom stage independently of task status. Pages of up to 100 tasks split into To do, Doing and Done. Search covers all pages and bulk edits apply to visible cards. Full-column drop targets, pointer and keyboard moves, filter reset and safe one-step Undo |
-| Calendar | Month grids with due-date entries, a narrow-screen agenda, undated Tasks last |
+| Calendar | Month navigation, Today and All months, drag to reschedule due dates, a narrow-screen agenda, undated Tasks last |
 | Table | Single selectable row per Task with status, priority, due date and list; edit in the shared details panel |
-| Timeline | Status-colored lanes on a shared date scale. Single selectable entry per Task in due-date order, undated Tasks last; edit in the shared details panel |
+| Timeline | Week, month, year and fit ranges with status-colored lanes. Single selectable entry per Task in due-date order, undated Tasks last; edit in the shared details panel |
 | Gantt | Date-scaled bars, duration-preserving drag within the visible range, keyboard date editor, milestones, baselines, dependencies and conflicts, critical paths, working-week and holiday calendar, resource contention and derived forecast dates |
 | Search and sort | Title/description search and view selection; collapsible status/priority/due-date and custom-field filters; created/title/due-date/priority/manual/custom-field sort |
 | Preferences | Per-view filters/sort, shared project focus and List grouping; saved filter sets and saved views |
 | Bulk actions | Contextual controls after visible Task selection; status, priority, dates, tags, people, custom fields, project/list moves, archive, restore and delete |
 | Templates | Reusable Task/Subtask and Project/List structure with fresh IDs |
-| Automations | Local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
+| Automations | Collapsible rule summaries, local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
 | Goals and dashboard | Manual or linked-Task goals, derived progress, counts, distributions, due-date attention and Project completion |
 
 All views use the same filtered and ordered active Tasks. Gantt forecasts are

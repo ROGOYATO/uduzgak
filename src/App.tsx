@@ -591,7 +591,7 @@ export function App({
                   ) : projection.mode === 'timeline' ? (
                     <TaskTimelineView projectName={project.name} items={projection.items} interaction={compactInteraction} />
                   ) : projection.mode === 'calendar' ? (
-                    <TaskCalendarView sections={projection.sections} interaction={compactInteraction} />
+                    <TaskCalendarView onDueDate={onChangeTaskDueDate} sections={projection.sections} interaction={compactInteraction} />
                   ) : projection.mode === 'gantt' ? (
                     <GanttProjectOverview projectName={project.name} tasks={tasks} relationships={relationships}
                       gantt={gantt} interaction={compactInteraction} />

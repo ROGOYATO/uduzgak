@@ -1,4 +1,5 @@
 :root {
+  --surface: white;
   --rail: 76px;
   --tree: 220px;
   --ink: #262633;
@@ -24,7 +25,7 @@ a { color: var(--accent); text-decoration: none }
 button, input, select, textarea {
   max-width: 100%;
   color: inherit;
-  background: white;
+  background: var(--surface);
   border: 1px solid #dcdce6;
   border-radius: 7px;
   font: inherit;
@@ -60,7 +61,7 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .task-work-item .task-quick-fields > div > label, [aria-label="Board visible summary"] {
   position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
-.skip-link:focus { position: fixed; z-index: 20; background: white; padding: 12px }
+.skip-link:focus { position: fixed; z-index: 20; background: var(--surface); padding: 12px }
 .workspace-section-nav:is([data-section="workspace-content"], [data-section="workspace-data-sync"]) ~ .workspace-secondary:not(#workspace-data-sync),
 .workspace-section-nav:not([data-section="workspace-content"]) ~ #workspace-content,
 .workspace-section-nav:not([data-section="workspace-data-sync"]) ~ #workspace-data-sync,
@@ -94,7 +95,7 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
   font-weight: 550;
 }
 .workspace-section-nav a svg { width: 21px; height: 21px }
-.workspace-section-nav a:last-child { margin-top: auto }
+.workspace-section-nav a:last-of-type { margin-top: auto }
 .workspace-section-nav a:hover { background: #e9e6f4 }
 .workspace-section-nav a[aria-current] { color: #5a32d4; background: #e2dbff }
 .workspace-app-header { position: fixed; top: 0; left: var(--rail); padding: 15px 20px; z-index: 3; width: calc(var(--tree) - 48px); background: var(--paper) }
@@ -187,7 +188,7 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 input[type=checkbox] { border-radius: 4px; accent-color: var(--accent) }
 @supports (appearance: none) {
   @media (forced-colors: none) {
-    input[type=checkbox] { appearance: none; background: white; border: 1.5px solid #b8bac8; padding: 0; flex: none }
+    input[type=checkbox] { appearance: none; background: var(--surface); border: 1.5px solid #b8bac8; padding: 0; flex: none }
     input[type=checkbox]:hover { border-color: var(--accent) }
     input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent) }
     input[type=checkbox]:checked::before {

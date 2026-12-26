@@ -11,7 +11,7 @@ th, .calendar-weekday { background: var(--paper); color: var(--muted); font-size
 .task-tag[data-priority=high] { color: #bf2947; background: #ffeaf0 }
 .calendar-grid { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 1px; padding: 1px; background: var(--line); margin: 12px 0 20px }
 .calendar-grid > * { padding: 6px }
-.calendar-day,.calendar-blank { min-height: 72px; background: white; color: var(--muted); font-size: 12px }
+.calendar-day,.calendar-blank { min-height: 72px; background: var(--surface); color: var(--muted); font-size: 12px }
 .calendar-blank { background: var(--paper) }
 .calendar-tasks li { background: var(--tint); border-radius: 5px; margin-top: 5px; padding-inline: 5px }
 .calendar-tasks button { font-size: 12px }
@@ -30,7 +30,7 @@ th, .calendar-weekday { background: var(--paper); color: var(--muted); font-size
   .calendar-blank,.calendar-weekday,.calendar-day:not(.calendar-day-populated) { display: none }
   .task-tag { justify-self: start }
 }
-.task-detail-panel { background: white; border-left: 1px solid var(--line) }
+.task-detail-panel { background: var(--surface); border-left: 1px solid var(--line) }
 .task-detail-heading { gap: 10px; padding-bottom: 16px }
 .task-detail-heading button { flex: none; font-size: 12px }
 .task-detail-panel form, .task-detail-panel .task-quick-fields, .task-detail-panel .task-quick-field,
@@ -51,7 +51,7 @@ th, .calendar-weekday { background: var(--paper); color: var(--muted); font-size
 .workspace-secondary li { padding: 12px 0; border-bottom: 1px solid var(--line) }
 .workspace-secondary li button { margin-right: 4px }
 .workspace-secondary :is(article,section section,.creation-form), #workspace-data-sync > :not(.workspace-secondary-heading) {
-  border: 1px solid var(--line); background: white; padding: clamp(12px,1.5vw,24px); border-radius: 12px;
+  border: 1px solid var(--line); background: var(--surface); padding: clamp(12px,1.5vw,24px); border-radius: 12px;
 }
 .workspace-data-toolbar-actions { flex-wrap: wrap; justify-content: start }
 #workspace-data-sync > * { margin-bottom: 18px }
@@ -180,7 +180,7 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
 
 /* Inspector and workspace tools */
 .task-detail-panel { padding: 0 20px 30px; scrollbar-width: thin; box-shadow: -6px 0 24px #29214b06 }
-.task-detail-heading { position: sticky; top: 0; background: white; padding: 17px 0; border-bottom: 1px solid var(--line); z-index: 1 }
+.task-detail-heading { position: sticky; top: 0; background: var(--surface); padding: 17px 0; border-bottom: 1px solid var(--line); z-index: 1 }
 .task-detail-heading h2 { font-size: 17px; max-height: 6em; overflow: auto }
 .task-detail-heading button { padding: 6px; border: none }
 .task-detail-panel h3 { font-size: 14px; margin-bottom: 6px }
@@ -229,3 +229,40 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
 }
 .task-detail-panel .check-row form input { min-width: 0 }
 .task-detail-panel fieldset label:has(select) { width: 100% }
+
+.date-actions,.rule-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px }
+.date-actions :is(input,button) { padding: 6px 10px; height: 34px }
+.date-actions button[aria-pressed=true] { background: var(--tint); color: var(--accent); border-color: transparent }
+.calendar-day[data-drop=true] { background: var(--tint); box-shadow: inset 0 0 0 2px var(--accent) }
+.calendar-tasks li[draggable=true] { cursor: grab }
+.task-detail-panel :is(.time-tools,.placement-tools) {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; align-items: center;
+}
+.time-tools :is(h3,p,ul),.placement-tools > :not(label,select,input) { grid-column: 1/-1 }
+.task-detail-panel .file-tools { display: grid; gap: 7px }
+.task-detail-panel .file-tools label { font-weight: 600; color: var(--ink) }
+.task-detail-panel input[type=file] { padding: 8px; background: var(--paper); border-style: dashed }
+.placement-tools { border-top: 1px solid var(--line); padding-top: 16px }
+.rule-head h3 { margin: 0; flex: 1 1 120px }
+.rule-head span { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 12px; background: var(--line); color: var(--ink) }
+.rule-head span[data-active=true] { color: #076147; background: #d1f7e7 }
+.rule-overview { font-size: 13px }
+.rule-editor { border-top: 1px solid var(--line); padding-top: 10px }
+.rule-editor > button:last-child { margin-top: 16px; color: #bf3b57 }
+.rule-editor > label { margin-right: 10px }
+.rule-editor h4 { margin: 20px 0 8px; color: var(--ink) }
+#workspace-dashboard article { position: relative }
+.completion-ring { position: absolute; right: 14px; bottom: 24px; width: 36px; height: 36px; border-radius: 50%; mask: radial-gradient(transparent 49%, black 52%) }
+#workspace-dashboard progress { appearance: none; display: block; width: 100%; height: 7px; margin-top: 8px; border: none; border-radius: 5px; overflow: hidden; background: var(--line) }
+#workspace-dashboard progress::-webkit-progress-bar { background: var(--line) }
+#workspace-dashboard progress::-webkit-progress-value { background: var(--bar,var(--accent)); border-radius: 5px }
+#workspace-dashboard progress::-moz-progress-bar { background: var(--bar,var(--accent)) }
+#workspace-dashboard section:nth-of-type(2) { --bar: #398ae7 }
+#workspace-dashboard section:nth-of-type(4) { --bar: #0f9d7d }
+@media (max-width: 500px) {
+  #workspace-dashboard > div { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px }
+  #workspace-dashboard article:last-child { grid-column: 1/-1; display: flex; align-items: center; justify-content: space-between }
+  #workspace-dashboard article:last-child :is(p,h3) { margin: 0 }
+  #workspace-dashboard article p { font-size: 23px }
+  .completion-ring { display: none }
+}

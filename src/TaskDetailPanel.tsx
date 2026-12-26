@@ -123,10 +123,16 @@ export function TaskDetailPanel({
 
       <SubtaskCreator task={task} editing={subtaskEditing} />
       <TaskRelationshipEditor task={task} editing={relationshipEditing} />
-      <TaskTimeEditor task={task} editing={taskTimeEditing} />
+      <section className="time-tools">
+        <h3>Time tracking</h3>
+        <TaskTimeEditor task={task} editing={taskTimeEditing} />
 
-      <TaskAttachments task={task} onAddTaskAttachment={onAddTaskAttachment} onDeleteTaskAttachment={onDeleteTaskAttachment} reportError={reportError} />
+      </section>
+      <section className="file-tools">
+        <TaskAttachments task={task} onAddTaskAttachment={onAddTaskAttachment} onDeleteTaskAttachment={onDeleteTaskAttachment} reportError={reportError} />
 
+      </section>
+      <div className="placement-tools">
       <TaskRecurrenceEditor task={task} onChangeTaskRecurrence={onChangeTaskRecurrence} reportError={reportError} />
 
       {onChangeTaskList ? (
@@ -180,6 +186,7 @@ export function TaskDetailPanel({
           </select>
         </>
       ) : null}
+      </div>
     </aside>
   )
 }

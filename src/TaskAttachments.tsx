@@ -16,7 +16,7 @@ export function TaskAttachments({ task, onAddTaskAttachment, onDeleteTaskAttachm
   return (
     <>
       <label htmlFor={`task-attachment-${task.id}`}>
-        Add attachment for {task.title}
+        Add attachment<span className="sr"> for {task.title}</span>
       </label>
       <p className="task-attachment-note" id={`task-attachment-note-${task.id}`}>Attachment metadata only. File content is not stored.</p>
       <input

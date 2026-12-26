@@ -29,6 +29,7 @@ export function DashboardPanel({ dashboard }: DashboardPanelProps) {
         <article aria-label="Completion">
           <h3>Completion</h3>
           <p>{formatPercent(dashboard.kpis.completionPercent)}</p>
+          <span aria-hidden="true" className="completion-ring" style={{ backgroundImage: `conic-gradient(var(--accent) ${dashboard.kpis.completionPercent}%, var(--line) 0)` }} />
         </article>
         <article aria-label="Overdue Tasks">
           <h3>Overdue Tasks</h3>
