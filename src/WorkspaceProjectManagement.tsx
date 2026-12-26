@@ -40,13 +40,15 @@ export function WorkspaceProjectManagement({
   return (
     <details className="project-management" tabIndex={-1} id={`project-management-${project.id}`}>
       <summary><h3>Project management</h3></summary>
+      <ProjectEditor project={project} editing={projectEditing} />
+      <div className="project-order">
       {onMoveProjectBefore ? (
         <div className="workspace-native-drag">
           <button type="button" draggable aria-label={`Drag project ${project.name}`}
             onDragStart={event => {
               event.dataTransfer.setData('application/x-uduzgak-project',project.id)
               event.dataTransfer.effectAllowed='move'
-            }}>Drag project {project.name}</button>
+            }}>Drag</button>
           {onMoveProjectAfter ? (
             <button type="button" aria-label={`Drop after project ${project.name}`}
               onDragOver={event=>event.preventDefault()}
@@ -54,7 +56,7 @@ export function WorkspaceProjectManagement({
                 event.preventDefault()
                 const source=event.dataTransfer.getData('application/x-uduzgak-project')
                 if(source && source!==project.id){onMoveProjectAfter(source,project.id)}
-              }}>Drop after project {project.name}</button>
+              }}>After</button>
           ) : null}
           <button type="button" aria-label={`Drop before project ${project.name}`}
             onDragOver={event=>event.preventDefault()}
@@ -62,7 +64,7 @@ export function WorkspaceProjectManagement({
               event.preventDefault()
               const source=event.dataTransfer.getData('application/x-uduzgak-project')
               if(source && source!==project.id){onMoveProjectBefore(source,project.id)}
-            }}>Drop before project {project.name}</button>
+            }}>Before</button>
         </div>
       ) : null}
       {onMoveProjectBefore ? (
@@ -76,16 +78,17 @@ export function WorkspaceProjectManagement({
             type="button"
             onClick={() => onMoveProject(project.id, 'up')}
           >
-            Move project {project.name} up
+            <span className="sr">Move project {project.name} up</span><span aria-hidden="true">↑</span>
           </button>
           <button
             type="button"
             onClick={() => onMoveProject(project.id, 'down')}
           >
-            Move project {project.name} down
+            <span className="sr">Move project {project.name} down</span><span aria-hidden="true">↓</span>
           </button>
         </>
       ) : null}
+      </div>
       {onChangeProjectArea ? (
         <>
           <label htmlFor={`project-area-${project.id}`}>
@@ -111,8 +114,6 @@ export function WorkspaceProjectManagement({
         </>
       ) : null}
 
-      <ProjectEditor project={project} editing={projectEditing} />
-
       {listEditing.canCreate ? (
         <section>
           <h3>Lists for {project.name}</h3>
@@ -135,7 +136,7 @@ export function WorkspaceProjectManagement({
                           onDragStart={event=>{
                             event.dataTransfer.setData('application/x-uduzgak-list',list.id)
                             event.dataTransfer.effectAllowed='move'
-                          }}>Drag list {list.name}</button>
+                          }}>Drag</button>
                         {onMoveTaskListAfter ? (
                           <button type="button" aria-label={`Drop after list ${list.name}`}
                             onDragOver={event=>event.preventDefault()}
@@ -143,7 +144,7 @@ export function WorkspaceProjectManagement({
                               event.preventDefault()
                               const source=event.dataTransfer.getData('application/x-uduzgak-list')
                               if(source && source!==list.id){onMoveTaskListAfter(source,list.id)}
-                            }}>Drop after list {list.name}</button>
+                            }}>After</button>
                         ) : null}
                         <button type="button" aria-label={`Drop before list ${list.name}`}
                           onDragOver={event=>event.preventDefault()}
@@ -151,7 +152,7 @@ export function WorkspaceProjectManagement({
                             event.preventDefault()
                             const source=event.dataTransfer.getData('application/x-uduzgak-list')
                             if(source && source!==list.id){onMoveTaskListBefore(source,list.id)}
-                          }}>Drop before list {list.name}</button>
+                          }}>Before</button>
                       </div>
                     ) : null}
                     {onMoveTaskListBefore ? (
@@ -167,7 +168,7 @@ export function WorkspaceProjectManagement({
                             onMoveTaskList(list.id, 'up')
                           }
                         >
-                          Move list {list.name} up
+                          <span className="sr">Move list {list.name} up</span><span aria-hidden="true">↑</span>
                         </button>
                         <button
                           type="button"
@@ -175,7 +176,7 @@ export function WorkspaceProjectManagement({
                             onMoveTaskList(list.id, 'down')
                           }
                         >
-                          Move list {list.name} down
+                          <span className="sr">Move list {list.name} down</span><span aria-hidden="true">↓</span>
                         </button>
                       </>
                     ) : null}
@@ -196,6 +197,7 @@ export function WorkspaceProjectManagement({
         </section>
       ) : null}
 
+      <div className="project-actions">
       {onSaveProjectTemplate ? (
         <button
           type="button"
@@ -235,6 +237,7 @@ export function WorkspaceProjectManagement({
           Delete project {project.name}
         </button>
       ) : null}
+      </div>
     </details>
   )
 }

@@ -40,7 +40,7 @@ function NamedCollection({ kind, entries, create, rename, remove, move, projectC
   if (!create) {return null}
   const { title, singular, empty } = collectionLabels[kind]
   return (
-    <section>
+    <section id={`setup-${kind}`} tabIndex={-1} className="named-collection">
       <h2>{title}</h2>
       <MetadataNameEditor id={`${kind}-name`} label={`${singular} name`} button={`Add ${kind}`}
         submit={create} setError={setError} />
@@ -51,15 +51,15 @@ function NamedCollection({ kind, entries, create, rename, remove, move, projectC
             <li key={entry.id}>
               <span>{entry.name}{projectCounts && ` (${count} ${count === 1 ? 'project' : 'projects'})`}</span>
               {move && <>
-                <button type="button" onClick={() => { commitMetadata(() => move(entry.id, 'up'), setError) }}>Move {kind} {entry.name} up</button>
-                <button type="button" onClick={() => { commitMetadata(() => move(entry.id, 'down'), setError) }}>Move {kind} {entry.name} down</button>
+                <button type="button" onClick={() => { commitMetadata(() => move(entry.id, 'up'), setError) }} aria-label={`Move ${kind} ${entry.name} up`}>↑</button>
+                <button type="button" onClick={() => { commitMetadata(() => move(entry.id, 'down'), setError) }} aria-label={`Move ${kind} ${entry.name} down`}>↓</button>
               </>}
               {rename && <MetadataNameEditor id={`${kind}-edit-${entry.id}`} label={`Name for ${kind} ${entry.name}`}
                 button={`Save ${kind} name for ${entry.name}`} value={entry.name}
                 submit={name => rename(entry.id, name)} setError={setError} />}
               {remove && <button type="button" onClick={() => {
                 commitMetadata(() => remove(entry.id), setError)
-              }}>Delete {kind} {entry.name}</button>}
+              }} aria-label={`Delete ${kind} ${entry.name}`}>Delete</button>}
             </li>
           )
         })}</ul>
@@ -91,7 +91,18 @@ export function WorkspaceMetadataPanels({
   }
   return (
     <>
-      <NamedCollection kind="area" entries={areas} create={onCreateArea} rename={onRenameArea}
+      <nav className="settings-jump" aria-label="Settings sections">
+        {([
+          ['area', 'Areas', onCreateArea], ['fields', 'Custom fields', customFieldCommands.onCreateCustomField],
+          ['person', 'People', onCreatePerson], ['tag', 'Tags', onCreateTag],
+        ] as const).map(([id, title, available]) => available ?
+          <button key={id} type="button" onClick={() => {
+            const section = document.getElementById(`setup-${id}`)
+            section?.focus({ preventScroll: true })
+            section?.scrollIntoView({ block: 'start' })
+          }}>{title}</button> : null)}
+      </nav>
+      <NamedCollection kind="area"  entries={areas} create={onCreateArea} rename={onRenameArea}
         remove={onDeleteArea} move={onMoveArea} projectCounts={projectCounts} setError={setError} />
       <CustomFieldDefinitions fields={customFields} setError={setError} clearTaskFieldDrafts={clearTaskFieldDrafts}
         {...customFieldCommands} />

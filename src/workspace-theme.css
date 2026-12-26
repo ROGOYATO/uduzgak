@@ -197,3 +197,38 @@
 }
 .task-board:not(.workflow-board) .task-quick-field:has(select[id^=task-status-]) { position: absolute; width: 1px; clip-path: inset(50%) }
 .task-board:not(.workflow-board) .task-quick-field:has(select[id^=task-status-]:focus) { position: static; width: auto; clip-path: none }
+
+/* Task entry and view controls */
+.task-composer :is(input,select) { background: var(--surface) }
+.task-composer input:focus { border-color: var(--accent); outline: 3px solid var(--tint); outline-offset: 0 }
+.task-composer select { max-width: min(150px,100%) }
+.workspace-search-input { max-width: 350px }
+.workspace-search-input kbd { position: absolute; right: 9px; pointer-events: none }
+kbd { padding: 1px 6px; background: var(--surface); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; font-size: 12px; line-height: 1.5; color: var(--muted) }
+.shortcut-help { border-radius: 50%; width: 28px; height: 28px; color: var(--muted); padding: 0 }
+.saved-picker { max-width: min(180px,100%); font-weight: 550 }
+.active-filters,.filter-heading,.workspace-saved-views li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+.active-filters { margin-bottom: 12px }
+.active-filters button { padding: 4px 8px; background: var(--tint); border: 0; color: var(--accent); font-size: 12px }
+.active-filters svg { width: 14px; height: 14px }
+.filter-heading { justify-content: space-between; margin-bottom: 12px }
+.filter-heading button { color: var(--accent) }
+.workspace-saved-views { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 8px; align-items: center; border: 1px solid var(--line) }
+.workspace-saved-views :is(label,section) { grid-column: 1/-1 }
+.workspace-saved-views h2 { margin-top: 10px; font-size: 14px }
+.workspace-saved-views li { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px }
+.workspace-saved-views li span { flex: 1 1 95px }
+.workspace-saved-views li button { padding: 4px 7px }
+.workspace-saved-views li button:last-child { border-color: transparent; color: var(--muted) }
+.workspace-filter-field:has(.workspace-disclosure-button) { display: flex; align-items: center; gap: 6px }
+@container (max-width: 660px) {
+  .workspace-search-input { max-width: none }
+  .workspace-search-field { flex-basis: 100% }
+  .workspace-saved-views { display: block }
+  .workspace-filter-field:has(.workspace-disclosure-button) small { display: none }
+  .workspace-toolbar { gap: 7px }
+}
+.workspace-saved-views { align-content: start }
+@container (max-width: 660px) {
+  .workspace-toolbar .shortcut-help { display: none }
+}

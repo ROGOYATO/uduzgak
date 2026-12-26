@@ -29,6 +29,8 @@ and Sync (Data & sync). The theme switch remembers light or dark mode on this de
 Focus moves to the task name. For later projects use **New project** in the
 sidebar or the plus icon beside the project picker on narrow screens.
 
+Use **Shift+N** for task entry, **Shift+F** to toggle filters and **?** for shortcuts. In a task description, Ctrl+Enter or Cmd+Enter saves the draft. The toolbar includes saved views and filter sets, and individual active filters can be removed directly.
+
 Use the view tabs or compact selector and **Filter** to sort, filter or save a
 view. Open a task by title to edit it on the right. The three dots beside
 the project name open **Manage project** for lists and project settings.
@@ -41,7 +43,7 @@ Open **Workspace settings** for areas, custom fields, people and tags.
 | Calendar | Month navigation, Today and All months, drag to reschedule due dates, a narrow-screen agenda, undated Tasks last |
 | Table | Single selectable row per Task with status, priority, due date and list; edit in the shared details panel |
 | Timeline | Week, month, year and fit ranges with status-colored lanes. Single selectable entry per Task in due-date order, undated Tasks last; edit in the shared details panel |
-| Gantt | Date-scaled bars, duration-preserving drag within the visible range, keyboard date editor, milestones, baselines, dependencies and conflicts, critical paths, working-week and holiday calendar, resource contention and derived forecast dates |
+| Gantt | Fit, week, month and year ranges, external duration labels for narrow bars, date-scaled bars, duration-preserving drag within the visible range, keyboard date editor, milestones, baselines, dependencies and conflicts, critical paths, working-week and holiday calendar, resource contention and derived forecast dates |
 | Search and sort | Title/description search and view selection; collapsible status/priority/due-date and custom-field filters; created/title/due-date/priority/manual/custom-field sort |
 | Preferences | Per-view filters/sort, shared project focus and List grouping; saved filter sets and saved views |
 | Bulk actions | Contextual controls after visible Task selection; status, priority, dates, tags, people, custom fields, project/list moves, archive, restore and delete |

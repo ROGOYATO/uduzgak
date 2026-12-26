@@ -168,7 +168,7 @@ export function CustomFieldDefinitions({ fields, setError, clearTaskFieldDrafts,
   const create = commands.onCreateCustomField
   if (!create) {return null}
   return (
-    <section>
+    <section id="setup-fields" tabIndex={-1}>
       <h2>Custom fields</h2>
       <form onSubmit={event => {
         event.preventDefault()

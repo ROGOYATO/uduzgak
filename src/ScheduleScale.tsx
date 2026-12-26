@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 const dayMs = 86_400_000
 export const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / dayMs
 export const dayDate = (day: number) => new Date(day * dayMs).toISOString().slice(0, 10)
@@ -29,4 +31,40 @@ export function ScheduleScale({ first, span }: { first: number; span: number }) 
       })}
     </div>
   </div>
+}
+
+type Period = 'Fit' | 'Week' | 'Month' | 'Year'
+
+function periodBounds(anchor: number, period: Period) {
+  const date = new Date(dayDate(anchor))
+  if (period === 'Week') {
+    const start = anchor - (date.getUTCDay() + 6) % 7
+    return [start, Math.min(start + 6, dayNumber("9999-12-31"))]
+  }
+  date.setUTCDate(1)
+  if (period === 'Year') {date.setUTCMonth(0)}
+  const start = date.getTime() / 86_400_000
+  date.setUTCMonth(date.getUTCMonth() + (period === 'Year' ? 12 : 1))
+  return [start, date.getTime() / 86_400_000 - 1]
+}
+
+export function useScheduleRange(earliest: number, latest: number, view: 'Gantt' | 'Timeline') {
+  const [period, setPeriod] = useState<Period>('Fit')
+  const [anchor, setAnchor] = useState<number>()
+  const hasDates = Number.isFinite(earliest)
+  const [first, last] = !hasDates || period === 'Fit' ? [earliest, latest] : periodBounds(anchor ?? earliest, period)
+  const span = last - first + 1
+  const controls = hasDates && <div className="date-actions" role="group" aria-label={`${view} range`}>
+      {(['Fit', 'Week', 'Month', 'Year'] as const).map(value =>
+        <button key={value} type="button" aria-pressed={period === value} onClick={() => {
+          setAnchor(value === 'Fit' ? undefined : anchor ?? earliest)
+          setPeriod(value)
+        }}>{value}</button>)}
+      {period !== 'Fit' && <span className="period-pager">
+        <button type="button" aria-label="Previous period" disabled={first <= dayNumber('0001-01-01')} onClick={() => setAnchor(first - 1)}>‹</button>
+        <small aria-live="polite">{dayDate(first)} to {dayDate(last)}</small>
+        <button type="button" aria-label="Next period" disabled={last >= dayNumber('9999-12-31')} onClick={() => setAnchor(last + 1)}>›</button>
+      </span>}
+    </div>
+  return { first, last, span, controls, fit: period === 'Fit' }
 }

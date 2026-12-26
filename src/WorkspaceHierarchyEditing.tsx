@@ -118,16 +118,16 @@ export function ProjectEditor({ project, editing }: { project: Project; editing:
     <>
       {editing.canRename ? (
         <form onSubmit={event => {event.preventDefault(); editing.rename(project)}}>
-          <label htmlFor={`project-edit-${project.id}`}>Name for {project.name}</label>
+          <label htmlFor={`project-edit-${project.id}`}>Name<span className="sr"> for {project.name}</span></label>
           <input id={`project-edit-${project.id}`} value={editing.name(project)} onChange={event => editing.changeName(project.id, event.target.value)} />
-          <button type="submit">Save project name for {project.name}</button>
+          <button type="submit" aria-label={`Save project name for ${project.name}`}> Save name</button>
         </form>
       ) : null}
       {editing.canDescribe ? (
         <form onSubmit={event => {event.preventDefault(); editing.describe(project)}}>
-          <label htmlFor={`project-description-${project.id}`}>Description for {project.name}</label>
+          <label htmlFor={`project-description-${project.id}`}>Description<span className="sr"> for {project.name}</span></label>
           <textarea id={`project-description-${project.id}`} value={editing.description(project)} onChange={event => editing.changeDescription(project.id, event.target.value)} />
-          <button type="submit">Save project description for {project.name}</button>
+          <button type="submit" aria-label={`Save project description for ${project.name}`}> Save description</button>
         </form>
       ) : null}
     </>
@@ -138,9 +138,9 @@ export function ListCreator({ project, editing }: { project: Project; editing: E
   if (!editing.canCreate) {return null}
   return (
     <form onSubmit={event => {event.preventDefault(); editing.create(project.id)}}>
-      <label htmlFor={`list-name-${project.id}`}>List name for {project.name}</label>
+      <label htmlFor={`list-name-${project.id}`}>List name<span className="sr"> for {project.name}</span></label>
       <input id={`list-name-${project.id}`} value={editing.newName(project.id)} onChange={event => editing.changeNew(project.id, event.target.value)} />
-      <button type="submit">Add list to {project.name}</button>
+      <button type="submit" aria-label={`Add list to ${project.name}`}> Add list</button>
     </form>
   )
 }
@@ -149,9 +149,9 @@ export function ListEditor({ list, editing }: { list: TaskList; editing: Editing
   if (!editing.canRename) {return null}
   return (
     <form onSubmit={event => {event.preventDefault(); editing.rename(list)}}>
-      <label htmlFor={`list-edit-${list.id}`}>Name for list {list.name}</label>
+      <label htmlFor={`list-edit-${list.id}`}>Name<span className="sr"> for list {list.name}</span></label>
       <input id={`list-edit-${list.id}`} value={editing.name(list)} onChange={event => editing.changeName(list.id, event.target.value)} />
-      <button type="submit">Save list name for {list.name}</button>
+      <button type="submit" aria-label={`Save list name for ${list.name}`}> Save name</button>
     </form>
   )
 }
@@ -159,7 +159,12 @@ export function ListEditor({ list, editing }: { list: TaskList; editing: Editing
 export function TaskCreator({ project, lists, editing, focusedList }: { focusedList?: TaskList; project: Project; lists: ReadonlyArray<TaskList>; editing: Editing['task'] }) {
   if (!editing.canCreate) {return null}
   return (
-    <form className="task-composer" onSubmit={event => {event.preventDefault(); editing.create(project.id, lists, focusedList)}}>
+    <form className="task-composer" onSubmit={event => {
+      event.preventDefault()
+      if (editing.create(project.id, lists, focusedList)) {
+        event.currentTarget.querySelector<HTMLInputElement>('input')?.focus()
+      }
+    }}>
       {!focusedList && lists.length > 0 ? (
         <>
           <label htmlFor={`new-task-list-${project.id}`}>List for new task in {project.name}</label>
@@ -170,7 +175,7 @@ export function TaskCreator({ project, lists, editing, focusedList }: { focusedL
         </>
       ) : null}
       <label htmlFor={`task-title-${project.id}`}>Task title for {project.name}</label>
-      <input autoComplete="off" placeholder="Task name" id={`task-title-${project.id}`} value={editing.title(project.id)} onChange={event => editing.changeTitle(project.id, event.target.value)} />
+      <input aria-keyshortcuts="Shift+N" autoComplete="off" placeholder="Task name" id={`task-title-${project.id}`} value={editing.title(project.id)} onChange={event => editing.changeTitle(project.id, event.target.value)} />
       <button type="submit"><span aria-hidden="true">+</span> Add task</button>
     </form>
   )

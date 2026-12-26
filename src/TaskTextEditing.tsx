@@ -65,18 +65,31 @@ export function TaskTextEditor({ task, editing }: { task: Task; editing: TextEdi
             value={editing.value(task, 'title')}
             onChange={event => editing.change(task.id, 'title', event.target.value)}
           />
+          {editing.value(task, 'title') !== (task.title ?? '') && (
+            <button type="button" className="discard-text" aria-label={`Discard title changes for ${task.title}`}
+              onClick={() => editing.change(task.id, 'title', task.title ?? '')}>Discard</button>
+          )}
           <button type="submit" aria-label={`Save title for ${task.title}`}>Save title</button>
         </form>
       ) : null}
       {editing.canDescribe ? (
         <form className="text-property" onSubmit={event => {event.preventDefault(); editing.save(task, 'description')}}>
           <label htmlFor={`task-description-${task.id}`}>Description</label>
-          <textarea placeholder="Add a description…"
+          <textarea aria-keyshortcuts="Control+Enter Meta+Enter" onKeyDown={event => {
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
+              event.preventDefault()
+              editing.save(task, 'description')
+            }
+          }} placeholder="Add a description…"
             aria-label={`Description for ${task.title}`}
             id={`task-description-${task.id}`}
             value={editing.value(task, 'description')}
             onChange={event => editing.change(task.id, 'description', event.target.value)}
           />
+          {editing.value(task, 'description') !== (task.description ?? '') && (
+            <button type="button" className="discard-text" aria-label={`Discard description changes for ${task.title}`}
+              onClick={() => editing.change(task.id, 'description', task.description ?? '')}>Discard</button>
+          )}
           <button type="submit" aria-label={`Save description for ${task.title}`}>Save description</button>
         </form>
       ) : null}

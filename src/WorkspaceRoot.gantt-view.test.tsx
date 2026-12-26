@@ -309,3 +309,16 @@ it('reveals optional derived Gantt working dates without changing Task schedules
   expect(screen.queryByLabelText('Gantt projected working dates for Alpha')).toBeNull()
   expect(JSON.stringify(store.getState())).toBe(before)
 })
+
+it('keeps short durations visible and preserves dates when changing Gantt periods', () => {
+  const { store } = renderCriticalGanttWorkspace()
+  const before = store.getState().tasks
+  const ranges = within(screen.getByRole('group', { name: 'Gantt range' }))
+  fireEvent.click(ranges.getByRole('button', { name: 'Year' }))
+  expect(screen.getByLabelText('Schedule bar for Side task').getAttribute('data-short')).toBe('true')
+  fireEvent.click(ranges.getByRole('button', { name: 'Next period' }))
+  expect(screen.queryByLabelText('Schedule bar for Side task')).toBeNull()
+  fireEvent.click(ranges.getByRole('button', { name: 'Fit' }))
+  expect(screen.getByLabelText('Schedule bar for Side task').textContent).toBe('1d')
+  expect(store.getState().tasks).toEqual(before)
+})

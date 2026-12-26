@@ -266,3 +266,42 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
   #workspace-dashboard article p { font-size: 23px }
   .completion-ring { display: none }
 }
+
+.task-detail-panel .text-property { grid-template-columns: minmax(0,1fr) auto auto }
+.task-detail-panel .text-property button[type=submit] { grid-column: 3 }
+.text-property .discard-text { grid-column: 2; grid-row: 1; padding: 3px 6px; font-size: 12px; color: var(--muted); border: none }
+.settings-heading,.settings-jump,.workspace-native-drag,.project-order,.project-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap }
+.settings-heading { justify-content: space-between }
+.settings-jump { position: sticky; top: -24px; background: var(--surface); padding-block: 12px; z-index: 1 }
+.settings-jump button { border: none; background: var(--paper) }
+.workspace-setup section { scroll-margin-top: 100px }
+.workspace-setup section h2 { font-size: 16px }
+.workspace-setup .named-collection li,.project-management li { border: 1px solid var(--line); border-radius: 9px; padding: 12px; margin-top: 10px; background: var(--surface) }
+.workspace-setup .named-collection li > span,.project-management li > span { font-weight: 600; margin-right: 12px }
+.workspace-setup .named-collection li > button,.project-management li > button { padding: 4px 8px }
+.workspace-setup .named-collection li > button:last-child,.project-actions button:last-child { color: #c13a54 }
+[data-theme=dark] :is(.workspace-setup .named-collection li > button:last-child,.project-actions button:last-child) { color: #ff90a4 }
+.project-management { scroll-margin-top: 16px }
+.project-management summary { padding-left: 0 }
+.project-management summary h3 { margin-left: 5px }
+.project-order,.project-actions { padding-block: 12px; border-top: 1px solid var(--line) }
+.workspace-native-drag button { font-size: 12px; color: var(--muted); border-style: dashed; padding: 5px 8px }
+.workspace-native-drag button[draggable] { cursor: grab }
+.project-management li .workspace-native-drag,.project-management li .relative-reorder { display: inline-flex; flex-wrap: wrap; margin: 6px 6px 0 0 }
+.workspace-setup.shortcut-guide { width: min(435px,92vw) }
+.shortcut-guide dl { display: grid; grid-template-columns: 1fr auto; gap: 16px; margin: 20px 0 0; font-size: 13px }
+.shortcut-guide dd { text-align: right; margin: 0 }
+@media (min-width: 640px) {
+  .workspace-setup .named-collection form { grid-template-columns: minmax(0,1fr) auto; align-items: center }
+  .workspace-setup .named-collection label { grid-column: 1/-1 }
+}
+@container (min-width: 600px) {
+  .project-management form { grid-template-columns: 115px minmax(0,1fr) auto; align-items: center }
+}
+.gantt-bar[data-short=true] { overflow: visible }
+.gantt-bar[data-short=true] > span { position: absolute; left: 100%; color: var(--ink); padding: 0 6px; pointer-events: none }
+.gantt-bar[data-short=true][data-end=true] > span { left: auto; right: 100% }
+#workspace-setup .settings-heading { position: sticky; z-index: 2; top: -24px; background: var(--surface); height: 50px }
+#workspace-setup .settings-jump { top: 26px }
+#workspace-setup section { scroll-margin-top: 135px }
+.period-pager { display: inline-flex; gap: 5px; align-items: center; font-variant-numeric: tabular-nums }

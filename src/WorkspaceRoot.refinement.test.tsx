@@ -114,3 +114,29 @@ it('saves the theme separately from workspace data', () => {
     localStorage.removeItem(key)
   }
 })
+
+it('reapplies a saved view from the toolbar and removes just the status filter', () => {
+  fixture()
+  fireEvent.keyDown(document.body, { key: 'F', shiftKey: true })
+  fill('Filter by status', 'doing')
+  fill('Filter by priority', 'high')
+  fill('Saved view name', 'Urgent work')
+  fireEvent.keyDown(screen.getByLabelText('Saved view name'), { key: 'Enter' })
+  click('Clear task filters')
+  click('Hide task filters')
+  fill('Quick access to saved views and filters', 'view:Urgent work')
+  click('Remove status filter')
+  expect(screen.getByLabelText('Filter by status')).toHaveProperty('value', 'all')
+  expect(screen.getByLabelText('Filter by priority')).toHaveProperty('value', 'high')
+})
+
+it('saves a description with Ctrl+Enter and discards a later draft', () => {
+  const { store } = fixture()
+  click('Open details for Review')
+  fill('Description for Review', 'First')
+  fireEvent.keyDown(screen.getByLabelText('Description for Review'), { key: 'Enter', ctrlKey: true })
+  expect(store.getState().tasks[0].description).toBe('First')
+  fill('Description for Review', 'Second')
+  click('Discard description changes for Review')
+  expect(screen.getByLabelText('Description for Review')).toHaveProperty('value', 'First')
+})
