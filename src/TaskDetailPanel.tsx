@@ -52,6 +52,8 @@ export function TaskDetailPanel({
   onChangeTaskAssignee, onChangeTaskTag, onChangeTaskList, onChangeTaskProject,
   onAddTaskAttachment, onDeleteTaskAttachment, onChangeTaskRecurrence,
 }: TaskDetailPanelProps) {
+  const project = activeProjects.find(item => item.id === task.projectId)
+  const list = lists.find(item => item.id === task.listId)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -63,7 +65,10 @@ export function TaskDetailPanel({
       if (event.key === "Escape" && !event.defaultPrevented && !document.activeElement?.matches("input,select,textarea")) {onClose()}
     }} aria-label="Task details">
       <div className="task-detail-heading">
-        <h2 tabIndex={-1} ref={headingRef}>Task details: {task.title}</h2>
+        <div>
+          {project && <p className="detail-path">{[project.name, list?.name ?? 'Tasks'].join(' / ')}</p>}
+          <h2 tabIndex={-1} ref={headingRef}>Task details: {task.title}</h2>
+        </div>
         <button type="button" onClick={onClose} aria-label="Close task details"><WorkspaceIcon name="close" /></button>
       </div>
       {children}

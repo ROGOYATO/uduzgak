@@ -1,3 +1,4 @@
+import type { ProjectColor } from './project-color'
 import type { CustomFieldTaskFilter, TaskDueDateFilter } from './task-filter'
 import { createTaskFilterSet } from './task-filter-set'
 
@@ -31,6 +32,7 @@ export interface ViewPreferences {
   projectView: string
   listView?: string
   boardFieldId?: string
+  projectColors?: Record<string, ProjectColor>
   query: string
   status: TaskStatus | 'all'
   priority: TaskPriority | 'all'

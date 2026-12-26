@@ -47,8 +47,6 @@
 .task-detail-trigger:hover { color: var(--accent) }
 [data-status=done] .task-detail-trigger { text-decoration: line-through; color: var(--muted) }
 .task-action-trigger { padding: 6px }
-.task-action-disclosure:has(.task-action-options) { width: 100%; text-align: right }
-.task-action-options { display: flex; gap: 6px; flex-wrap: wrap; justify-content: end }
 .task-quick-fields { gap: 8px; flex-wrap: wrap }
 .task-work-item :where(select,input[type=date]) { font-size: 12px; border-color: transparent; padding: 4px; background: transparent; color: var(--muted) }
 .task-work-item [id^=task-status-] { background: #eeeef3; color: #565768; font-weight: 600; width: 82px }
@@ -145,8 +143,6 @@
 .inline-edit { flex: 1 1 175px }
 .inline-edit input { flex: 1 1 100px }
 .inline-edit button { padding: 5px }
-.task-action-options { padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 4px 12px #25233a0d }
-.task-action-options button { border: 0 }
 .workspace-feedback p:not(:empty) { margin-block: 8px; padding: 9px 12px; background: var(--paper); border-radius: 6px }
 .workspace-filters { border: 1px solid var(--line) }
 .workspace-saved-views { padding: 14px; background: var(--surface); border-radius: 8px }
@@ -174,8 +170,6 @@
 .task-board-card .task-quick-fields { gap: 4px; justify-content: start }
 .task-board-card .task-quick-fields > div { flex-shrink: 0 }
 .task-board-card .task-action-trigger { position: absolute; top: 10px; right: 8px }
-.task-board-card .task-action-options { box-shadow: none; padding: 0; border: none; justify-content: start }
-.task-board-card .task-action-options button { background: var(--paper); font-size: 12px }
 .task-board-card .task-board-actions { flex: 1 1 100%; border-top: 1px solid var(--line); padding-top: 6px }
 .task-board-actions button { background: transparent; border: 0; padding: 3px; color: var(--muted) }
 .task-board-actions button::before { content: "→" / ""; color: var(--accent) }

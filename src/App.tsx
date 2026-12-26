@@ -1,3 +1,4 @@
+import { projectColorValue } from './domain/project-color'
 import { WorkflowBoard, WorkflowControls } from './WorkflowBoard'
 import { FirstStep } from './FirstStep'
 import { WorkspaceIcon } from './WorkspaceIcon'
@@ -30,7 +31,7 @@ import type { TaskStatusTransition } from './application/task-status-transition'
 import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import type { WorkspaceMetadataCommands } from './WorkspaceMetadataPanels'
 import { useTaskTextEditing } from './TaskTextEditing'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { GanttViewControls } from './GanttViewControls'
 import { WorkspaceProjectNavigation } from './WorkspaceProjectNavigation'
 import { useGanttInteraction } from './GanttInteraction'
@@ -214,7 +215,7 @@ export function App({
     return () => document.removeEventListener('keydown', handleWorkspaceShortcut)
   }, [])
   const [error, setError] = useState<string | null>(null)
-  const customFields = state.customFields ?? []
+  const customFields = useMemo(() => state.customFields ?? [], [state.customFields])
   const view = useTaskViewPreferences(initialViewPreferences, customFields, onViewPreferencesChange, setError)
   const { preferences: viewPreferences, update: updatePreferences, group: taskGroup, mode: taskViewMode } = view
   const { projectView, query: searchQuery, status: statusFilter, priority: priorityFilter, dueDate: dueDateFilter, sort: taskSort } = viewPreferences
@@ -232,23 +233,23 @@ export function App({
   }, setError)
 
   const relationships = state.relationships ?? []
-  const people = state.people ?? []
-  const tags = state.tags ?? []
+  const people = useMemo(() => state.people ?? [], [state.people])
+  const tags = useMemo(() => state.tags ?? [], [state.tags])
   const areas = state.areas ?? []
   const lists = state.lists ?? []
-  const directory = {
+  const directory = useMemo(() => ({
     tags: new Map(tags.map(tag => [tag.id, tag.name])),
     people: new Map(people.map(person => [person.id, person.name])),
-  }
+  }), [tags, people])
   const boardField = taskViewMode === 'board'
     ? customFields.find(field => field.type === 'select' && field.id === viewPreferences.boardFieldId)
     : undefined
-  const index = deriveWorkspaceTaskIndex(state)
+  const index = useMemo(() => deriveWorkspaceTaskIndex(state), [state])
   const { activeProjects, archivedProjects, activeTasks, archivedTaskRoots } = index
   const relationshipEditing = useTaskRelationshipEditing(state.tasks, activeTasks, relationships, { onCreateTaskRelationship, onDeleteTaskRelationship }, setError)
   const board = useBoardStatusInteraction(activeTasks, onChangeTaskStatus)
   const archivedTaskRootIds = archivedTaskRoots.map((task) => task.id)
-  const workspaceSummary = summarizeTasks(activeTasks)
+  const workspaceSummary = useMemo(() => summarizeTasks(activeTasks), [activeTasks])
   const projectLabel = activeProjects.length === 1 ? 'project' : 'projects'
   const taskLabel = workspaceSummary.total === 1 ? 'task' : 'tasks'
 
@@ -263,19 +264,23 @@ export function App({
       effectiveProjectView === 'all' || project.id === effectiveProjectView,
   )
   const visibleProjectIds = new Set(visibleProjects.map((project) => project.id))
-  const matches = selectVisibleTasks(
-    activeTasks.filter(task => visibleProjectIds.has(task.projectId) && (!focusedList || task.listId === focusedList.id)),
-    {
-      query: searchQuery,
-      status: statusFilter,
-      priority: priorityFilter,
-      dueDate: dueDateFilter,
-      customField: effectiveCustomFieldFilter,
-    },
-    taskSort,
-    customFields,
-    effectiveCustomFieldSort,
-  )
+  const matches = useMemo(() => {
+    const scoped = effectiveProjectView === 'all' ? activeTasks : index.tasksByProject.get(effectiveProjectView) ?? []
+    return selectVisibleTasks(
+      focusedList ? scoped.filter(task => task.listId === focusedList.id) : scoped,
+      {
+        query: searchQuery,
+        status: statusFilter,
+        priority: priorityFilter,
+        dueDate: dueDateFilter,
+        customField: effectiveCustomFieldFilter,
+      },
+      taskSort,
+      customFields,
+      effectiveCustomFieldSort,
+    )
+  }, [effectiveProjectView, activeTasks, index, focusedList, searchQuery, statusFilter, priorityFilter,
+    dueDateFilter, effectiveCustomFieldFilter, taskSort, customFields, effectiveCustomFieldSort])
   const pageLabel = taskViewMode === 'board' ? 'Board page' : 'Task list page'
   const [requestedPage, setRequestedPage] = useState({ preferences: viewPreferences, number: 1 })
   const { page, pageCount, sections, visibleTasks } = createTaskPage({
@@ -383,13 +388,15 @@ export function App({
       <main data-view={taskViewMode} id="workspace-content" tabIndex={-1}
         data-empty={firstProject ? 'workspace' : noTasks ? 'tasks' : undefined}
         className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
-      <WorkspaceProjectNavigation onSettings={() => settings.current?.showModal()} creator={creator} areas={areas} projects={activeProjects} selected={effectiveProjectView}
+      <WorkspaceProjectNavigation colors={viewPreferences.projectColors} onSettings={() => settings.current?.showModal()} creator={creator} areas={areas} projects={activeProjects} selected={effectiveProjectView}
         listsByProject={index.listsByProject} counts={index.listCounts} listId={focusedList?.id}
         countTasks={projectId => index.tasksByProject.get(projectId)?.length ?? 0}
         onSelect={(projectId, listView) => {setShowProjects(true); setDetailTaskId(null); updatePreferences({ projectView: projectId, listView })}} />
       <div className="workspace-main-content">
       <div className="workspace-overview">
-        <div className="view-heading"><WorkspaceIcon name="folder" />{currentProject?.name ?? 'All projects'}{focusedList ? <><WorkspaceIcon name="chevron" />{focusedList.name}</> : null}</div>
+        <div className="view-heading">{currentProject
+          ? <span className="project-dot" aria-hidden="true" style={{ backgroundColor: projectColorValue(currentProject.id, viewPreferences.projectColors) }} />
+          : <WorkspaceIcon name="folder" />}{currentProject?.name ?? 'All projects'}{focusedList ? <><WorkspaceIcon name="chevron" />{focusedList.name}</> : null}</div>
         <nav aria-label="Workspace navigation" className="workspace-navigation">
           <a href="#workspace-filters" onClick={() => setShowTaskFilters(true)}>Task filters</a>
           <a href="#workspace-projects" onClick={() => setShowProjects(true)}>Projects</a>
@@ -587,7 +594,7 @@ export function App({
           return (
             <section key={project.id} className="workspace-project" data-vacant={!projectTasks.length}>
               <div className="project-headline">
-                <h2>{project.name}</h2>
+                <h2><span className="project-dot" aria-hidden="true" style={{ backgroundColor: projectColorValue(project.id, viewPreferences.projectColors) }} />{project.name}</h2>
                 <p className="project-summary">
                   {projectSummary.done} of {projectSummary.total} tasks done
                 </p>
@@ -666,6 +673,13 @@ export function App({
                 </>
               )}
               <WorkspaceProjectManagement project={project} activeProjects={activeProjects}
+                color={viewPreferences.projectColors?.[project.id]}
+                onColorChange={color => {
+                  const next = { ...viewPreferences.projectColors }
+                  if (color) {next[project.id] = color}
+                  else {delete next[project.id]}
+                  updatePreferences({ projectColors: next })
+                }}
                 areas={areas} projectLists={projectLists} listCounts={index.listCounts}
                 projectEditing={hierarchy.project} listEditing={hierarchy.list}
                 onChangeProjectArea={onChangeProjectArea} onDeleteTaskList={onDeleteTaskList}

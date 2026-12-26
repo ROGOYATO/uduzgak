@@ -119,12 +119,10 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .workspace-project-choice[aria-pressed=true] { color: #5b34cb; background: var(--tint); font-weight: 600 }
 .workspace-project-choice small { margin-left: auto; font-size: 12px }
 .workspace-project-choice span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
-.project-dot, .project-headline h2::before {
-  content: ""; display: inline-block; width: 10px; height: 10px; background: #8468ee; border-radius: 3px; flex: none;
+.project-dot {
+  display: inline-block; width: 10px; height: 10px; background: #8468ee; border-radius: 3px; flex: none;
 }
 .project-dot { margin-inline: 4px }
-.workspace-project-choice:nth-of-type(3n) .project-dot, .workspace-project:nth-child(3n+2) h2::before { background: #13ac95 }
-.workspace-project-choice:nth-of-type(3n+4) .project-dot, .workspace-project:nth-child(3n+3) h2::before { background: #ed8955 }
 .workspace-project-tree h2 { color: var(--muted); text-transform: uppercase; font-size: 11px; letter-spacing: .07em; margin: 26px 10px 7px }
 .workspace-project-group h3 { margin: 12px 10px 3px; font-size: 13px }
 .setup-trigger { margin-top: auto; flex: none }
@@ -180,8 +178,6 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .tree-node details[open] summary svg { transform: rotate(90deg) }
 .tree-list { margin-left: 32px; width: calc(100% - 32px); padding: 7px 9px; color: var(--muted) }
 .tree-list svg { width: 14px }
-.tree-node:nth-of-type(3n+2) .project-dot { background: #13ac95 }
-.tree-node:nth-of-type(3n+3) .project-dot { background: #ed8955 }
 .workspace-project-picker select + select { margin-top: 4px }
 .workspace-project-choice small { font-variant-numeric: tabular-nums }
 .workspace-project-sidebar { scrollbar-width: thin }

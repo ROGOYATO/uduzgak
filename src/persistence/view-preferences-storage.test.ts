@@ -33,6 +33,7 @@ describe('view preference storage', () => {
     const storage = new MemoryStore()
     const preferences: ViewPreferences = {
       projectView: 'project-2',
+      projectColors: { 'project-2': 'Rose' },
       query: 'calibration',
       status: 'doing',
       priority: 'high',

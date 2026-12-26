@@ -1,3 +1,5 @@
+import { ProjectColorPicker } from './ProjectColorPicker'
+import type { ProjectColor } from './domain/project-color'
 import { ProjectEditor, ListCreator, ListEditor } from './WorkspaceHierarchyEditing'
 import type { useWorkspaceHierarchyEditing } from './WorkspaceHierarchyEditing'
 import { RelativeReorder } from './RelativeReorder'
@@ -20,6 +22,8 @@ export interface ProjectManagementCommands {
 }
 
 interface WorkspaceProjectManagementProps extends ProjectManagementCommands {
+  color?: ProjectColor
+  onColorChange?: (color?: ProjectColor) => void
   project: WorkspaceState['projects'][number]
   activeProjects: WorkspaceState['projects']
   areas: NonNullable<WorkspaceState['areas']>
@@ -32,7 +36,7 @@ interface WorkspaceProjectManagementProps extends ProjectManagementCommands {
 }
 
 export function WorkspaceProjectManagement({
-  project, activeProjects, areas, projectLists, listCounts, projectEditing, listEditing,
+  project, color, onColorChange, activeProjects, areas, projectLists, listCounts, projectEditing, listEditing,
   reportError, onProjectRemoved, onChangeProjectArea, onDeleteTaskList, onMoveTaskList,
   onMoveTaskListBefore, onMoveTaskListAfter, onMoveProject, onMoveProjectBefore,
   onMoveProjectAfter, onArchiveProject, onDeleteProject, onSaveProjectTemplate,
@@ -40,6 +44,7 @@ export function WorkspaceProjectManagement({
   return (
     <details className="project-management" tabIndex={-1} id={`project-management-${project.id}`}>
       <summary><h3>Project management</h3></summary>
+      {onColorChange && <ProjectColorPicker id={project.id} color={color} onChange={onColorChange} />}
       <ProjectEditor project={project} editing={projectEditing} />
       <div className="project-order">
       {onMoveProjectBefore ? (

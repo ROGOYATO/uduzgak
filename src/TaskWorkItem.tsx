@@ -1,5 +1,5 @@
 import { sameScope } from './domain/workspace-task-lifecycle-reducer'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { TaskMetadata } from './TaskMetadata'
 import type { TaskDirectory } from './TaskMetadata'
@@ -10,7 +10,7 @@ import { BoardStatusActions, boardStatusLabel } from './BoardStatusInteraction'
 import type { useBoardStatusInteraction } from './BoardStatusInteraction'
 import { RelativeReorder } from './RelativeReorder'
 import { TaskActionDisclosure } from './TaskActionDisclosure'
-import type { TaskActionCommands } from './TaskActionDisclosure'
+import type { QuickActions, TaskActionCommands, TaskMenuHandle } from './TaskActionDisclosure'
 import { selectValue, taskStatuses, taskPriorities } from './select-value'
 import type { MoveDirection } from './domain/manual-order'
 import type { Task, TaskPriority } from './domain/task'
@@ -68,6 +68,7 @@ export function TaskOpenButton({ taskId, title, detailsOpen, onOpenDetails }: {
 
 export function TaskWorkItem(props: TaskWorkItemProps) {
   const { task, viewMode, detailsOpen, selected, onOpenDetails, onSelect, textEditing, boardField } = props
+  const menuRef = useRef<TaskMenuHandle>(null)
   const [original, setOriginal] = useState<string | null>(null)
   const manual = props.manualSort && viewMode === 'list' && !!props.onMoveTaskBefore
   const source = props.draggedRow
@@ -79,6 +80,13 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
   }
   return (
     <li
+      onContextMenu={event => {
+        const target = event.target
+        // oxlint-disable-next-line @nkzw/no-instanceof -- Narrow the DOM target before checking editable controls.
+        if (!(target instanceof Element) || target.closest('input, textarea, select, a') || window.getSelection()?.toString()) {return}
+        event.preventDefault()
+        menuRef.current?.openAt(event.clientX, event.clientY)
+      }}
       data-moving={manual && source?.id === task.id}
       data-status={task.status}
       data-priority={task.priority}
@@ -144,6 +152,7 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
           }}><WorkspaceIcon name="close" /></button>
         </form>
       )}
+      {viewMode === 'board' && task.description && <p className="card-preview">{task.description}</p>}
       <TaskMetadata directory={props.directory} task={task} />
       {boardField && props.onChangeTaskCustomFieldValue ? (
         <select className="stage-select" aria-label={`Move ${task.title} to column`} value={typeof current === 'string' ? current : ''}
@@ -167,18 +176,19 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
         />
         <span className="task-selection-text">Select</span>
       </label>
-      <TaskWorkItemControls {...props} />
+      <TaskWorkItemControls {...props} menuRef={menuRef} onInspect={onOpenDetails}
+        onRename={textEditing.canRename ? () => setOriginal(textEditing.value(task, 'title')) : undefined} />
     </li>
   )
 }
 
 export function TaskWorkItemControls({
-  task, parentTask, immediateSubtaskCount, viewMode, manualSort,
+  task, parentTask, immediateSubtaskCount, viewMode, manualSort, menuRef, onInspect, onRename,
   canChangeStatus, projectTasks, board, onReordered,
   onTaskRemoved, reportError, onMoveTask, onMoveTaskBefore, onMoveTaskAfter,
   onChangeTaskPriority, onChangeTaskStartDate, onChangeTaskDueDate,
   onDuplicateTask, onSaveTaskTemplate, onArchiveTask, onDeleteTask,
-}: Omit<TaskWorkItemProps, 'detailsOpen' | 'selected' | 'onOpenDetails' | 'onSelect'>) {
+}: Omit<TaskWorkItemProps, 'detailsOpen' | 'selected' | 'onOpenDetails' | 'onSelect'> & QuickActions) {
   const dates = (
     <>
       {onChangeTaskStartDate ? (
@@ -318,7 +328,7 @@ export function TaskWorkItemControls({
       {viewMode === 'board' && canChangeStatus ? (
         <BoardStatusActions task={task} interaction={board} />
       ) : null}
-      <TaskActionDisclosure task={task} onDuplicateTask={onDuplicateTask}
+      <TaskActionDisclosure menuRef={menuRef} onInspect={onInspect} onRename={onRename} task={task} onDuplicateTask={onDuplicateTask}
         onSaveTaskTemplate={onSaveTaskTemplate} onArchiveTask={onArchiveTask}
         onDeleteTask={onDeleteTask} reportError={reportError}
         onTaskRemoved={onTaskRemoved} />

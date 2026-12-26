@@ -34,6 +34,10 @@ Use **Shift+N** for task entry, **Shift+F** to toggle filters and **?** for shor
 Use the view tabs or compact selector and **Filter** to sort, filter or save a
 view. Open a task by title to edit it on the right. The three dots beside
 the project name open **Manage project** for lists and project settings.
+Choose one of eight project colors there or reset to the stable default.
+Right-click a List row or Board card or use its three-dot button to open
+details, rename, duplicate, save as a template, archive or delete. Escape
+returns focus to the button. Cards preview two lines of the description.
 Open **Workspace settings** for areas, custom fields, people and tags.
 
 | Capability | Implemented behavior |
