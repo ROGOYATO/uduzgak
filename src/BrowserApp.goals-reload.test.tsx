@@ -56,6 +56,7 @@ describe('Browser Goal progress and reload', () => {
     const storage = new MemoryStore()
     const first = render(<BrowserApp storage={storage} runtime={runtime} />)
 
+    await user.click(screen.getByRole('button', { name: 'New goal' }))
     await user.type(screen.getByLabelText('New Goal name'), 'Reload Goal')
     await user.clear(screen.getByLabelText('New Goal target value'))
     await user.type(screen.getByLabelText('New Goal target value'), '10')
@@ -67,6 +68,7 @@ describe('Browser Goal progress and reload', () => {
     render(<BrowserApp storage={storage} runtime={runtime} />)
 
     expect(screen.getByRole('heading', { name: 'Reload Goal' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Toggle goal Reload Goal' }))
     expect(
       (screen.getByLabelText<HTMLInputElement>('Target value for Reload Goal')).value,
     ).toBe('10')

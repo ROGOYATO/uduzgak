@@ -35,11 +35,26 @@ function setup() {
 afterEach(() => cleanup())
 
 describe('WorkspaceRoot Goals CRUD', () => {
+  it('preserves a goal draft and returns focus when the creator closes', async () => {
+    const user = userEvent.setup()
+    setup()
+    const trigger = screen.getByRole('button', { name: 'New goal' })
+    expect(screen.queryByLabelText('New Goal name')).toBeNull()
+    await user.click(trigger)
+    await user.keyboard('Launch{Escape}')
+    expect(document.activeElement).toBe(trigger)
+    await user.click(trigger)
+    expect(screen.getByLabelText<HTMLInputElement>('New Goal name').value).toBe('Launch')
+    await user.selectOptions(screen.getByLabelText('New Goal target type'), 'linkedTasks')
+    expect(screen.queryByLabelText('New Goal target value')).toBeNull()
+  })
+
   it('creates and edits a manual Goal from the Goals panel', async () => {
     const user = userEvent.setup()
     const { store } = setup()
 
     expect(screen.getByRole('heading', { name: 'Goals' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'New goal' }))
     await user.type(screen.getByLabelText('New Goal name'), 'Adoption')
     await user.clear(screen.getByLabelText('New Goal target value'))
     await user.type(screen.getByLabelText('New Goal target value'), '100')
@@ -47,6 +62,7 @@ describe('WorkspaceRoot Goals CRUD', () => {
     await user.type(screen.getByLabelText('New Goal current value'), '25')
     await user.click(screen.getByRole('button', { name: 'Add Goal' }))
 
+    await user.click(screen.getByRole('button', { name: 'Toggle goal Adoption' }))
     await user.clear(screen.getByLabelText('Goal name for Adoption'))
     await user.type(screen.getByLabelText('Goal name for Adoption'), 'Launch adoption')
     await user.click(screen.getByRole('button', { name: 'Rename Adoption' }))
@@ -79,8 +95,10 @@ describe('WorkspaceRoot Goals CRUD', () => {
     const user = userEvent.setup()
     const { store } = setup()
 
+    await user.click(screen.getByRole('button', { name: 'New goal' }))
     await user.type(screen.getByLabelText('New Goal name'), 'Temporary Goal')
     await user.click(screen.getByRole('button', { name: 'Add Goal' }))
+    await user.click(screen.getByRole('button', { name: 'Toggle goal Temporary Goal' }))
     await user.click(screen.getByRole('button', { name: 'Delete Temporary Goal' }))
 
     expect(store.getState()).not.toHaveProperty('goals')

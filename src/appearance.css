@@ -25,7 +25,7 @@
 [data-theme=dark] .task-work-item [id^=task-status-] { background: #37394c; color: #dbdcef }
 [data-theme=dark] [data-status=doing] [id^=task-status-] { background: #203d61; color: #99d2ff }
 [data-theme=dark] [data-status=done] [id^=task-status-] { background: #173e37; color: #89efd0 }
-[data-theme=dark] :is([data-priority=high] [id^=task-priority-],.rule-editor > button:last-child) { color: #ff90a4 }
+[data-theme=dark] :is([data-priority=high] [id^=task-priority-],.collection-editor > button:last-child) { color: #ff90a4 }
 [data-theme=dark] .calendar-tasks li { background: #373153; color: #d4c7ff }
 [data-theme=dark] .calendar-tasks [data-status=doing] { background: #203d61; color: #99d2ff }
 [data-theme=dark] .calendar-tasks [data-status=done] { background: #173e37; color: #89efd0 }

@@ -69,12 +69,16 @@ describe('Browser Automation editor', () => {
     render(<BrowserApp storage={storage} runtime={runtime} />)
 
     expect(screen.getByRole('heading', { name: 'Automations' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'New rule' }))
     await user.type(screen.getByLabelText('New automation name'), 'Active triage')
     await user.selectOptions(
       screen.getByLabelText('New automation trigger'),
       'task.statusChanged',
     )
     await user.click(screen.getByRole('button', { name: 'Add automation' }))
+    expect(screen.getByText('Needs action')).toBeTruthy()
+    expect(screen.queryByLabelText('Action type for Active triage')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Toggle rule Active triage' }))
 
     await user.selectOptions(
       screen.getByLabelText('Condition type for Active triage'),
@@ -122,8 +126,10 @@ describe('Browser Automation editor', () => {
     const storage = storageWithReferences()
 
     const first = render(<BrowserApp storage={storage} runtime={runtime} />)
+    await user.click(screen.getByRole('button', { name: 'New rule' }))
     await user.type(screen.getByLabelText('New automation name'), 'Reload me')
     await user.click(screen.getByRole('button', { name: 'Add automation' }))
+    await user.click(screen.getByRole('button', { name: 'Toggle rule Reload me' }))
     await user.selectOptions(
       screen.getByLabelText('Action type for Reload me'),
       'task.archive',
@@ -136,6 +142,7 @@ describe('Browser Automation editor', () => {
     render(<BrowserApp storage={storage} runtime={runtime} />)
 
     expect(screen.getByRole('heading', { name: 'Reload me' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Toggle rule Reload me' }))
     expect(screen.getByText('Archive Task')).toBeTruthy()
     expect(
       (screen.getByLabelText<HTMLInputElement>('Enabled for Reload me')).checked,
