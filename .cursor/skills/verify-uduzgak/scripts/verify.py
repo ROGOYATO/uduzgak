@@ -159,6 +159,28 @@ def verify_remote_preview(page, url, evidence):
     (evidence / 'remote-preview-storage.json').write_text(json.dumps(observed, indent=2), encoding='utf-8')
 
 
+def verify_task_menu_scroll(page):
+    page.set_viewport_size({'width': 320, 'height': 480})
+    trigger = page.get_by_role('button', name=f'Task actions for {TASK}', exact=True)
+    menu = page.get_by_role('group', name=f'Actions for {TASK}', exact=True)
+    switch = page.get_by_role('button', name='Dark mode', exact=True)
+    for theme in ('light', 'dark'):
+        expect(page.locator('html')).to_have_attribute('data-theme', theme)
+        trigger.click()
+        expect(menu).to_be_visible()
+        # Simulate a delayed notification after scrolling the trigger into view.
+        page.evaluate("document.dispatchEvent(new Event('scroll'))")
+        expect(menu).to_be_in_viewport(ratio=1)
+        page.keyboard.press('Escape')
+        expect(trigger).to_be_focused()
+        expect(menu).to_be_hidden()
+        trigger.click()
+        expect(menu).to_be_visible()
+        page.evaluate('window.scrollBy(0, window.scrollY > 0 ? -50 : 50)')
+        expect(menu).to_be_hidden()
+        switch.click()
+
+
 def run_feature(feature, browser, url, evidence):
     context = browser.new_context(accept_downloads=True, viewport={'width': 1440, 'height': 1000})
     requests = []
@@ -201,6 +223,8 @@ def run_feature(feature, browser, url, evidence):
             page.set_viewport_size({'width': 1440, 'height': 1000})
             page.get_by_role('link', name='Manage project', exact=True).click()
             expect(page.get_by_role('heading', name='Project management', exact=True)).to_be_in_viewport()
+            verify_task_menu_scroll(page)
+            page.set_viewport_size({'width': 1440, 'height': 1000})
             task_actions = page.get_by_role('button', name=f'Task actions for {TASK}', exact=True)
             expect(task_actions).to_have_attribute('aria-expanded', 'false')
             task_actions.click()
