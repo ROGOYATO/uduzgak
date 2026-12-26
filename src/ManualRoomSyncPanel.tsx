@@ -56,7 +56,7 @@ export function ManualRoomSyncPanel({ onPreview }: ManualRoomSyncPanelProps) {
 
   return (
     <section aria-label="Encrypted room preview" className="manual-room-sync-panel">
-      <h2>Encrypted room preview</h2>
+      <h2 className="sr">Encrypted room preview</h2>
       <p>Manual, preview only. No changes are applied to your Workspace.</p>
       <form onSubmit={event => {
         event.preventDefault()

@@ -8,6 +8,7 @@ import './workspace-views.css'
 import './task-actions.css'
 import './overviews.css'
 import './inspector.css'
+import './settings-data.css'
 import './appearance.css'
 
 const rootElement = document.getElementById('root')

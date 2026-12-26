@@ -31,7 +31,7 @@ export function ManualEncryptedUploadPanel({ onUpload }: ManualEncryptedUploadPa
   }
   return (
     <section aria-label="Manual encrypted queue upload">
-      <h2>Upload encrypted changes</h2>
+      <h2 className="sr">Upload encrypted changes</h2>
       <p>Only an explicit click uploads pending encrypted ciphertext. No automatic synchronization is enabled.</p>
       <form onSubmit={event => {
         event.preventDefault()

@@ -39,7 +39,7 @@ Use the pencil on a list to rename it. Move offers before and after destinations
 Right-click a List row or Board card or use its three-dot button to open
 details, rename, duplicate, save as a template, archive or delete. Escape
 returns focus to the button. Cards preview two lines of the description.
-Open **Workspace settings** for areas, custom fields, people and tags.
+**Workspace settings** shows one category at a time. Areas, custom fields, people and tags show counts. Switch categories without losing drafts. Use the pencil to rename an entry or expand a custom field to edit its definition.
 
 | Capability | Implemented behavior |
 | --- | --- |
@@ -66,6 +66,8 @@ sort and grouping. Neither changes the active view mode or copies Workspace
 data. View-specific filters and sort restore when returning to a layout.
 
 ## Persistence and optional sharing
+
+**Data & sync** keeps backup and connection controls separate from manual Room operations. **Prepare changes** stages selected fields on this device. Choose the remote storage before using **Upload changes** or **Preview changes**. Opening a section does not initiate a transfer.
 
 | Capability | Implemented behavior |
 | --- | --- |

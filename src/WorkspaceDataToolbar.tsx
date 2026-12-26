@@ -1,3 +1,5 @@
+import { WorkspaceIcon } from './WorkspaceIcon'
+
 export interface WorkspaceDataToolbarProps {
   onExport: () => void
   onImport: (file: File) => void
@@ -7,12 +9,13 @@ export interface WorkspaceDataToolbarProps {
 export function WorkspaceDataToolbar({ onExport, onImport, error }: WorkspaceDataToolbarProps) {
   return (
     <section aria-label="Workspace data" className="workspace-data-toolbar">
-      <span className="workspace-data-toolbar-title">Workspace data</span>
+      <h2><WorkspaceIcon name="download" />Backups</h2>
+      <p>Export your workspace and view preferences as JSON. Importing a backup replaces the current workspace.</p>
       <div className="workspace-data-toolbar-actions">
         <button type="button" onClick={onExport}>Export backup</button>
-        <label htmlFor="backup-import-file">Import backup</label>
+        <label htmlFor="backup-import-file" className="import-backup"><WorkspaceIcon name="upload" />Import backup</label>
         <input
-          id="backup-import-file"
+          className="sr" id="backup-import-file"
           type="file"
           accept=".json,application/json"
           onChange={event => {

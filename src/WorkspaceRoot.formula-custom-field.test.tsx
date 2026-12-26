@@ -48,6 +48,7 @@ describe('WorkspaceRoot Formula custom fields', () => {
     render(<WorkspaceRoot store={store} commands={commands} />)
     openTaskDetails('Score task')
     await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
+    await user.click(screen.getByRole('button', { name: 'Custom fields' }))
 
     await user.type(screen.getByLabelText('Custom field name'), 'Total')
     await user.selectOptions(
@@ -65,6 +66,7 @@ describe('WorkspaceRoot Formula custom fields', () => {
     })
     expect(total).not.toHaveProperty('formula')
 
+    await user.click(screen.getByLabelText('Edit custom field Total'))
     const leftOperand = screen.getByLabelText<HTMLSelectElement>(
       'Left operand for formula Total',
     )

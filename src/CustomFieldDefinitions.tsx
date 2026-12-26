@@ -131,29 +131,31 @@ function CustomFieldRow({ field, fields, commands, setError, clearTaskFieldDraft
   const { onRenameCustomField, onChangeCustomFieldType, onConfigureCustomFieldFormula, onDeleteCustomField } = commands
   return (
     <li>
-      <span>{field.name} ({field.type})</span>
-      {onRenameCustomField && <MetadataNameEditor
-        id={`custom-field-edit-${field.id}`} label={`Name for custom field ${field.name}`}
-        button={`Save custom field name for ${field.name}`} value={field.name}
-        submit={name => onRenameCustomField(field.id, name)} setError={setError}
-      />}
-      {onChangeCustomFieldType && <>
-        <label htmlFor={`custom-field-type-migrate-${field.id}`}>Type for custom field {field.name}</label>
-        <FieldTypeSelect id={`custom-field-type-migrate-${field.id}`} value={nextType} change={setTypeDraft} />
-        <button type="button" disabled={nextType === field.type} onClick={() => {
-          if (nextType !== field.type && commitMetadata(() => onChangeCustomFieldType(field.id, nextType), setError)) {
-            setTypeDraft(undefined)
-            clearTaskFieldDrafts(field.id)
-          }
-        }}>Change type for {field.name} and clear Task values</button>
-      </>}
-      {field.type === 'select' && <SelectOptions field={field} commands={commands} setError={setError} />}
-      {field.type === 'formula' && onConfigureCustomFieldFormula && <FormulaEditor
-        field={field} fields={fields} configure={onConfigureCustomFieldFormula} setError={setError}
-      />}
-      {onDeleteCustomField && <button type="button" onClick={() => {
-        commitMetadata(() => onDeleteCustomField(field.id), setError)
-      }}>Delete custom field {field.name}</button>}
+      <details>
+        <summary aria-label={`Edit custom field ${field.name}`}>{field.name} ({field.type})</summary>
+        {onRenameCustomField && <MetadataNameEditor
+          id={`custom-field-edit-${field.id}`} label={`Name for custom field ${field.name}`}
+          button={`Save custom field name for ${field.name}`} value={field.name}
+          submit={name => onRenameCustomField(field.id, name)} setError={setError}
+        />}
+        {onChangeCustomFieldType && <>
+          <label htmlFor={`custom-field-type-migrate-${field.id}`}>Type for custom field {field.name}</label>
+          <FieldTypeSelect id={`custom-field-type-migrate-${field.id}`} value={nextType} change={setTypeDraft} />
+          <button type="button" disabled={nextType === field.type} onClick={() => {
+            if (nextType !== field.type && commitMetadata(() => onChangeCustomFieldType(field.id, nextType), setError)) {
+              setTypeDraft(undefined)
+              clearTaskFieldDrafts(field.id)
+            }
+          }}>Change type for {field.name} and clear Task values</button>
+        </>}
+        {field.type === 'select' && <SelectOptions field={field} commands={commands} setError={setError} />}
+        {field.type === 'formula' && onConfigureCustomFieldFormula && <FormulaEditor
+          field={field} fields={fields} configure={onConfigureCustomFieldFormula} setError={setError}
+        />}
+        {onDeleteCustomField && <button type="button" onClick={() => {
+          commitMetadata(() => onDeleteCustomField(field.id), setError)
+        }}>Delete custom field {field.name}</button>}
+      </details>
     </li>
   )
 }
@@ -170,6 +172,7 @@ export function CustomFieldDefinitions({ fields, setError, clearTaskFieldDrafts,
   return (
     <section id="setup-fields" tabIndex={-1}>
       <h2>Custom fields</h2>
+      <p>Add structured task information such as a budget, date or workflow stage.</p>
       <form onSubmit={event => {
         event.preventDefault()
         if (commitMetadata(() => create(name, type), setError)) {setName('')}

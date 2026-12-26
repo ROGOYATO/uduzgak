@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from './WorkspaceIcon'
 import { useState } from 'react'
 
 export interface StorageConnectionPanelProps {
@@ -12,9 +13,9 @@ export function StorageConnectionPanel({ onCheck }: StorageConnectionPanelProps)
   const [checking, setChecking] = useState(false)
   return (
     <section aria-label="Storage connection" className="storage-connection-panel">
-      <h2>Storage</h2>
+      <h2><WorkspaceIcon name="storage" />Storage</h2>
       <fieldset>
-        <legend>Where to keep your workspace</legend>
+        <legend className="sr">Storage connection options</legend>
         <label><input type="radio" name="storage-mode" checked={mode === 'local'}
           onChange={() => { setMode('local'); setToken(''); setStatus('') }} />This device only</label>
         <label><input type="radio" name="storage-mode" checked={mode === 'server'}
