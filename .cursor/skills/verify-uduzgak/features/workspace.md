@@ -10,6 +10,7 @@
 - Confirm the navigation rail remains to the left of the workspace at every width and clears the focused task heading. Reject duplicate React keys during the browser journeys.
 - Create a Project and Task through the normal forms.
 - Open the task Actions disclosure and press Escape to close it; low-frequency actions are not displayed by default.
+- At 320 px in both themes, a delayed scroll notification leaves the menu visible. Moving the trigger by scrolling closes the menu.
 - Open one Task details panel from its title, and close it to return to the working view.
 - Keep checklist and tracked-time drafts when switching views; save both through the ordinary UI. Verify one entry per task in Table and Timeline, editing in the details panel, and no page-wide horizontal overflow at 390 px.
 - Create a text custom field, save its value on blur and reload.
