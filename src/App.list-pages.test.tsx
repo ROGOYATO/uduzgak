@@ -26,6 +26,6 @@ it.each([
   fireEvent.click(screen.getByLabelText('Select all visible tasks'))
   fireEvent.change(screen.getByLabelText(label), { target: { value: '2' } })
   fireEvent.click(screen.getByLabelText('Select all visible tasks'))
-  fireEvent.click(screen.getByText('Apply bulk status'))
+  fireEvent.click(screen.getByRole('button', { name: 'Apply bulk status' }))
   expect(apply).toHaveBeenCalledWith(['100'], 'todo')
 })

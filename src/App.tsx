@@ -49,6 +49,7 @@ import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
 export interface AppProps extends TaskWorkItemCommands, ProjectManagementCommands, TaskDetailCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
+  onUndoOrder?: () => boolean
   state?: WorkspaceState
   onRestoreProject?: (projectId: string) => void | boolean
   onRestoreTask?: (taskId: string) => void | boolean
@@ -65,6 +66,7 @@ export interface AppProps extends TaskWorkItemCommands, ProjectManagementCommand
 
 export function App({
   state = emptyWorkspace,
+  onUndoOrder,
   onCreateTaskRelationship,
   onDeleteTaskRelationship,
   onCreateCustomField,
@@ -221,6 +223,7 @@ export function App({
   const taskTimeEditing = useTaskTimeEditing({ onChangeTaskTimeEstimate, onAddTaskTrackedMinutes, onStartTaskTimer, onStopTaskTimer, onDeleteTaskTimeEntry }, setError)
   const customFieldEditing = useTaskCustomFieldEditing({ onChangeTaskCustomFieldValue })
   const taskChecklistEditing = useTaskChecklistEditing({ onAddChecklistItem, onRenameChecklistItem, onChangeChecklistItemCompleted, onDeleteChecklistItem, onMoveChecklistItem }, setError)
+  const [draggedRow, setDraggedRow] = useState<Task | null>(null)
   const [taskReorderResult, setTaskReorderResult] = useState('')
 
   const hierarchy = useWorkspaceHierarchyEditing({
@@ -331,10 +334,11 @@ export function App({
       directory, textEditing, boardField, onChangeTaskCustomFieldValue,
       task, parentTask: task.parentTaskId === undefined ? undefined : index.tasksById.get(task.parentTaskId),
       immediateSubtaskCount: index.subtaskCounts.get(task.id) ?? 0,
-      viewMode: taskViewMode, manualSort: taskSort === 'manual',
+      viewMode: taskViewMode, manualSort: taskSort === 'manual' && !effectiveCustomFieldSort,
+      draggedRow, setDraggedRow,
       canChangeStatus: !!onChangeTaskStatus,
       projectTasks: index.tasksByProject.get(task.projectId) ?? [],
-      activeTasksById: index.activeTasksById, board,
+      board,
       onReordered: setTaskReorderResult, onTaskRemoved: handleTaskRemoved, reportError: setError,
       onMoveTask, onMoveTaskBefore, onMoveTaskAfter, onChangeTaskPriority, onChangeTaskStartDate,
       onChangeTaskDueDate, onDuplicateTask, onSaveTaskTemplate, onArchiveTask, onDeleteTask,
@@ -430,9 +434,13 @@ export function App({
         <WorkflowControls fields={customFields} field={boardField} select={boardFieldId => updatePreferences({ boardFieldId })}
           onCreateCustomField={onCreateCustomField} onAddCustomFieldOption={onAddCustomFieldOption} />
       ) : null}
-      <div className="workspace-feedback">
+      <div className="workspace-feedback" aria-label="Task updates" role="group">
         {error ? <p role="alert">{error}</p> : null}
         <p role="status" aria-label="Task reorder result" aria-live="polite">{taskReorderResult}</p>
+        {taskReorderResult && <button type="button" aria-label="Dismiss reorder message" onClick={() => setTaskReorderResult('')}>×</button>}
+        {onUndoOrder && taskReorderResult && <button type="button" aria-label="Undo task reorder" onClick={() => {
+          if (onUndoOrder()) {setTaskReorderResult('Task order restored')}
+        }}>Undo reorder</button>}
         <BoardStatusFeedback interaction={board} showUndo={taskViewMode === 'board'} />
       </div>
       {pageCount > 1 ? (
@@ -457,6 +465,9 @@ export function App({
             type="checkbox"
             id="select-visible-tasks"
             aria-label="Select all visible tasks"
+            ref={input => {
+              if (input) {input.indeterminate = selectedVisibleTaskIds.length > 0 && !allVisibleTasksSelected}
+            }}
             checked={allVisibleTasksSelected}
             onChange={(event) =>
               changeAllVisibleTaskSelection(event.target.checked)
@@ -540,10 +551,11 @@ export function App({
           const renderTask = (task: Task) => {
             if (bulkSelectionMode && taskViewMode === 'list') {
               return (
-                <li key={`task:${task.id}`}>
+                <li className="bulk-row" key={`task:${task.id}`}>
                   <label>
                     <input
                       type="checkbox"
+                      id={`bulk-row-${task.id}`}
                       aria-label={`Select task ${task.title}`}
                       checked={selectedVisibleTaskIdSet.has(task.id)}
                       onChange={(event) =>
@@ -553,9 +565,9 @@ export function App({
                         )
                       }
                     />
-                    Select task {task.title}
+                    <span>{task.title}</span>
                   </label>
-                  <span>{task.title}</span>
+                  <span className="task-tag" data-status={task.status}>{task.status === 'todo' ? 'To do' : task.status}</span>
                 </li>
               )
             }
@@ -564,7 +576,12 @@ export function App({
               detailsOpen={selectedTaskId === task.id}
               selected={selectedVisibleTaskIdSet.has(task.id)}
               onOpenDetails={() => setDetailTaskId(task.id)}
-              onSelect={selected => changeVisibleTaskSelection(task.id, selected)} />
+              onSelect={selected => {
+                changeVisibleTaskSelection(task.id, selected)
+                if (selected && taskViewMode === 'list') {
+                  requestAnimationFrame(() => document.getElementById(`bulk-row-${task.id}`)?.focus({ preventScroll: true }))
+                }
+              }} />
           }
 
           return (

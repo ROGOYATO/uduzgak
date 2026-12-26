@@ -38,7 +38,7 @@ Open **Workspace settings** for areas, custom fields, people and tags.
 
 | Capability | Implemented behavior |
 | --- | --- |
-| List | Flat or grouped by status, priority or List. Pages show up to 100 tasks. Search covers all matches and bulk edits apply to the current page. |
+| List | Manual ordering by drag handle, move menu or arrows within sibling groups. Undo the latest reorder until the next workspace edit. Flat or grouped by status, priority or List. Pages show up to 100 tasks. Search covers all matches and bulk edits apply to the current page. |
 | Board | Group by status or a Select custom field. Create workflows and columns from the board. Drag or select a custom stage independently of task status. Pages of up to 100 tasks split into To do, Doing and Done. Search covers all pages and bulk edits apply to visible cards. Full-column drop targets, pointer and keyboard moves, filter reset and safe one-step Undo |
 | Calendar | Month navigation, Today and All months, drag to reschedule due dates, a narrow-screen agenda, undated Tasks last |
 | Table | Single selectable row per Task with status, priority, due date and list; edit in the shared details panel |
@@ -46,15 +46,15 @@ Open **Workspace settings** for areas, custom fields, people and tags.
 | Gantt | Fit, week, month and year ranges, external duration labels for narrow bars, date-scaled bars, duration-preserving drag within the visible range, keyboard date editor, milestones, baselines, dependencies and conflicts, critical paths, working-week and holiday calendar, resource contention and derived forecast dates |
 | Search and sort | Title/description search and view selection; collapsible status/priority/due-date and custom-field filters; created/title/due-date/priority/manual/custom-field sort |
 | Preferences | Per-view filters/sort, shared project focus and List grouping; saved filter sets and saved views |
-| Bulk actions | Contextual controls after visible Task selection; status, priority, dates, tags, people, custom fields, project/list moves, archive, restore and delete |
+| Bulk actions | Edit status and priority directly. On narrow screens, More fields reveals dates, tags, people, custom fields and project/list moves. Selection changes cancel pending delete confirmation. Archive, restore and delete apply to the selected visible tasks. |
 | Templates | Reusable Task/Subtask and Project/List structure with fresh IDs |
 | Automations | Collapsible rule summaries, local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
 | Goals and dashboard | Manual or linked-Task goals, derived progress, counts, distributions, due-date attention and Project completion |
 
 All views use the same filtered and ordered active Tasks. Gantt forecasts are
-derived, not saved schedule changes. Board Undo is a new tracked edit, not a
-historical rollback; it expires after another Workspace mutation and is not
-offered for recurrence or automation effects in either direction.
+derived, not saved schedule changes. Undo records a new edit and expires after the next workspace change.
+Board and inline status changes support Undo when neither direction triggers
+recurrence or automation effects.
 
 Saved filter sets capture filters only; saved views also capture Project focus,
 sort and grouping. Neither changes the active view mode or copies Workspace

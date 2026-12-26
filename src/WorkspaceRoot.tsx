@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react'
 
+import { sameScope } from './domain/workspace-task-lifecycle-reducer'
 import { App } from './App'
 import { WorkspaceSectionNavigation } from './WorkspaceSectionNavigation'
 import { WorkspaceSupplementalPanels } from './WorkspaceSupplementalPanels'
@@ -39,6 +40,7 @@ export function WorkspaceRoot({
     store.getState,
     store.getState,
   )
+  const [orderUndo, setOrderUndo] = useState<{ available: () => boolean; restore: () => boolean }>()
   const [commandError, setCommandError] = useState<string | null>(null)
   const dashboard = deriveDashboardViewModel(
     deriveWorkspaceReportingSnapshot(
@@ -51,12 +53,39 @@ export function WorkspaceRoot({
     return executeWorkspaceCommand(action, setCommandError).ok
   }
 
+  function reorder(id: string, action: () => void) {
+    const before = store.getState()
+    const source = before.tasks.find(task => task.id === id)
+    if (!source) {return false}
+    const siblings = before.tasks.filter(task => sameScope(task, source))
+    const position = siblings.indexOf(source)
+    const next = siblings[position + 1]
+    const previous = siblings[position - 1]
+    if (!runAction(action)) {return false}
+    const after = store.getState()
+    if (after.tasks.findIndex(task => task.id === id) === before.tasks.indexOf(source)) {
+      setOrderUndo(undefined)
+      return true
+    }
+    const available = () => store.getState() === after
+    setOrderUndo({
+      available,
+      restore() {
+        if (!available()) {return false}
+        if (next) {return runAction(() => commands.moveTaskBefore(id, next.id))}
+        return !!previous && runAction(() => commands.moveTaskAfter(id, previous.id))
+      },
+    })
+    return true
+  }
+
   return (
     <>
       {commandError ? <p role="alert">{commandError}</p> : null}
       <WorkspaceSectionNavigation hasDataSettings={hasDataSettings} />
       <App
         state={state}
+        onUndoOrder={orderUndo?.available() ? orderUndo.restore : undefined}
         initialViewPreferences={initialViewPreferences}
         onViewPreferencesChange={onViewPreferencesChange}
         onCreateTaskRelationship={(type, sourceTaskId, targetTaskId) => runAction(() => commands.addTaskRelationship(type, sourceTaskId, targetTaskId))}
@@ -124,9 +153,9 @@ export function WorkspaceRoot({
         onRenameTask={(taskId, title) => runAction(() => commands.renameTask(taskId, title))}
         onDeleteTask={(taskId) => runAction(() => commands.deleteTask(taskId))}
         onDeleteTasks={(taskIds) => runAction(() => commands.deleteTasks(taskIds))}
-        onMoveTask={(taskId, direction) => runAction(() => commands.moveTask(taskId, direction))}
-        onMoveTaskBefore={(taskId, targetTaskId) => runAction(() => commands.moveTaskBefore(taskId, targetTaskId))}
-        onMoveTaskAfter={(taskId, targetTaskId) => runAction(() => commands.moveTaskAfter(taskId, targetTaskId))}
+        onMoveTask={(taskId, direction) => reorder(taskId, () => commands.moveTask(taskId, direction))}
+        onMoveTaskBefore={(taskId, targetTaskId) => reorder(taskId, () => commands.moveTaskBefore(taskId, targetTaskId))}
+        onMoveTaskAfter={(taskId, targetTaskId) => reorder(taskId, () => commands.moveTaskAfter(taskId, targetTaskId))}
         onChangeTaskStatus={(taskId, status) => {
           const result = executeWorkspaceCommand(() => commands.changeTaskStatus(taskId, status), setCommandError)
           return result.ok ? result.value : undefined

@@ -6,6 +6,7 @@ interface ReorderCandidate {
 }
 
 interface RelativeReorderProps {
+  compact?: boolean
   label: string
   getCandidates: () => Array<ReorderCandidate>
   onMoveBefore?: (candidate: ReorderCandidate) => boolean | void
@@ -13,7 +14,7 @@ interface RelativeReorderProps {
 }
 
 /** Render destinations only on request, not every possible pair in the workspace. */
-export function RelativeReorder({ label, getCandidates, onMoveBefore, onMoveAfter }: RelativeReorderProps) {
+export function RelativeReorder({ compact, label, getCandidates, onMoveBefore, onMoveAfter }: RelativeReorderProps) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -27,19 +28,20 @@ export function RelativeReorder({ label, getCandidates, onMoveBefore, onMoveAfte
 
   return (
     <div className="relative-reorder">
-      <button ref={trigger} type="button" aria-controls={id} aria-expanded={open}
+      <button ref={trigger} aria-label={`Reorder ${label}`} type="button" aria-controls={id} aria-expanded={open}
         onClick={() => setOpen(value => !value)}>
-        Reorder {label}
+        {compact ? 'Move' : `Reorder ${label}`}
       </button>
       <div id={id} hidden={!open} className="relative-reorder-destinations">
         {open && candidates.length === 0 ? <p>No other items in this group.</p> : null}
         {candidates.map(candidate => (
           <div key={candidate.id}>
-            {onMoveBefore ? <button type="button" onClick={() => move(onMoveBefore, candidate)}>
-              Move {label} before {candidate.label}
+            {compact && <span>{candidate.label}</span>}
+            {onMoveBefore ? <button type="button" aria-label={`Move ${label} before ${candidate.label}`} onClick={() => move(onMoveBefore, candidate)}>
+              {compact ? 'Before' : `Move ${label} before ${candidate.label}`}
             </button> : null}
-            {onMoveAfter ? <button type="button" onClick={() => move(onMoveAfter, candidate)}>
-              Move {label} after {candidate.label}
+            {onMoveAfter ? <button type="button" aria-label={`Move ${label} after ${candidate.label}`} onClick={() => move(onMoveAfter, candidate)}>
+              {compact ? 'After' : `Move ${label} after ${candidate.label}`}
             </button> : null}
           </div>
         ))}

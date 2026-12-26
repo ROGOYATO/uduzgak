@@ -1,3 +1,4 @@
+import { sameScope } from './domain/workspace-task-lifecycle-reducer'
 import { useState } from 'react'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { TaskMetadata } from './TaskMetadata'
@@ -33,11 +34,12 @@ interface TaskWorkItemProps extends TaskWorkItemCommands, TaskCustomFieldCommand
   immediateSubtaskCount: number
   viewMode: TaskViewMode
   manualSort: boolean
+  draggedRow: Task | null
+  setDraggedRow: (task: Task | null) => void
   detailsOpen: boolean
   selected: boolean
   canChangeStatus: boolean
   projectTasks: ReadonlyArray<Task>
-  activeTasksById: ReadonlyMap<string, Task>
   board: ReturnType<typeof useBoardStatusInteraction>
   onOpenDetails: () => void
   onSelect: (selected: boolean) => void
@@ -67,6 +69,9 @@ export function TaskOpenButton({ taskId, title, detailsOpen, onOpenDetails }: {
 export function TaskWorkItem(props: TaskWorkItemProps) {
   const { task, viewMode, detailsOpen, selected, onOpenDetails, onSelect, textEditing, boardField } = props
   const [original, setOriginal] = useState<string | null>(null)
+  const manual = props.manualSort && viewMode === 'list' && !!props.onMoveTaskBefore
+  const source = props.draggedRow
+  const accepts = manual && source && source.id !== task.id && sameScope(source, task)
   const current = boardField && task.customFieldValues?.[boardField.id]
   function finish() {
     setOriginal(null)
@@ -74,6 +79,7 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
   }
   return (
     <li
+      data-moving={manual && source?.id === task.id}
       data-status={task.status}
       data-priority={task.priority}
       draggable={original === null && viewMode === 'board'}
@@ -82,6 +88,39 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
       className={viewMode === 'board' ? 'task-work-item task-board-card' : 'task-work-item'}
       aria-label={viewMode === 'board' ? `${boardStatusLabel(task.status)} board task ${task.title}` : undefined}
     >
+      {manual && <>
+        <button type="button" draggable className="task-grip" aria-label={`Drag task ${task.title}`}
+          title="Drag to reorder or click for destinations"
+          onClick={event => event.currentTarget.closest('li')?.querySelector<HTMLButtonElement>('.relative-reorder > button')?.click()}
+          onDragStart={event => {
+            event.dataTransfer.setData('application/x-uduzgak-list-task', task.id)
+            event.dataTransfer.effectAllowed = 'move'
+            props.setDraggedRow(task)
+          }}
+          onDragEnd={() => props.setDraggedRow(null)}>
+          <svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor" aria-hidden="true">
+            {[4, 10].map(x => [4, 9, 14].map(y => <circle key={x * 20 + y} cx={x} cy={y} r="1.5" />))}
+          </svg>
+        </button>
+        {(['before', 'after'] as const).map(side => {
+          const move = side === 'before' ? props.onMoveTaskBefore : props.onMoveTaskAfter
+          return move && <span key={side} className={`row-drop ${side}`} hidden={!accepts}
+            aria-label={`Drop ${side} task ${task.title}`}
+            onDragOver={event => {
+              if (!accepts) {return}
+              event.preventDefault()
+              event.currentTarget.classList.add('over')
+            }}
+            onDragLeave={event => event.currentTarget.classList.remove('over')}
+            onDrop={event => {
+              event.preventDefault()
+              event.currentTarget.classList.remove('over')
+              props.setDraggedRow(null)
+              if (!accepts || event.dataTransfer.getData('application/x-uduzgak-list-task') !== source.id) {return}
+              if (move(source.id, task.id) !== false) {props.onReordered(`Moved ${source.title} ${side} ${task.title}`)}
+            }} />
+        })}
+      </>}
       {original === null ? <>
         <TaskOpenButton taskId={task.id} title={task.title} detailsOpen={detailsOpen} onOpenDetails={onOpenDetails} />
         {textEditing.canRename && viewMode === 'list' ? (
@@ -135,7 +174,7 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
 
 export function TaskWorkItemControls({
   task, parentTask, immediateSubtaskCount, viewMode, manualSort,
-  canChangeStatus, projectTasks, activeTasksById, board, onReordered,
+  canChangeStatus, projectTasks, board, onReordered,
   onTaskRemoved, reportError, onMoveTask, onMoveTaskBefore, onMoveTaskAfter,
   onChangeTaskPriority, onChangeTaskStartDate, onChangeTaskDueDate,
   onDuplicateTask, onSaveTaskTemplate, onArchiveTask, onDeleteTask,
@@ -195,39 +234,10 @@ export function TaskWorkItemControls({
           ? 'subtask'
           : 'subtasks'}
       </span>
-      {manualSort && onMoveTaskBefore && viewMode === 'list' ? (
-        <>
-          <button type="button" draggable aria-label={`Drag task ${task.title}`}
-            onDragStart={(event) => {
-              event.dataTransfer.setData('text/plain', task.id)
-              event.dataTransfer.effectAllowed = 'move'
-            }}>Drag {task.title}</button>
-          {onMoveTaskAfter ? (
-            <button type="button" aria-label={`Drop after task ${task.title}`}
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => {
-                event.preventDefault()
-                const draggedTaskId = event.dataTransfer.getData('text/plain')
-                if (draggedTaskId && draggedTaskId !== task.id) {
-                  if (onMoveTaskAfter(draggedTaskId, task.id) === false) {return}
-                  const draggedTask = activeTasksById.get(draggedTaskId)
-                  if (draggedTask) {onReordered(`Moved ${draggedTask.title} after ${task.title}`)}
-                }
-              }}>Drop after {task.title}</button>
-          ) : null}
-          <button type="button" aria-label={`Drop before task ${task.title}`}
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault()
-              const draggedTaskId = event.dataTransfer.getData('text/plain')
-              if (draggedTaskId && draggedTaskId !== task.id) {onMoveTaskBefore(draggedTaskId, task.id)}
-            }}>Drop before {task.title}</button>
-        </>
-      ) : null}
       {manualSort && viewMode === 'list' && (onMoveTaskBefore || onMoveTaskAfter) ? (
-        <RelativeReorder label={`task ${task.title}`}
+        <RelativeReorder compact label={`task ${task.title}`}
           getCandidates={() => projectTasks.filter(candidate => candidate.id !== task.id &&
-            candidate.listId === task.listId && candidate.parentTaskId === task.parentTaskId)
+            sameScope(candidate, task))
             .map(candidate => ({ id: candidate.id, label: candidate.title }))}
           onMoveBefore={onMoveTaskBefore ? candidate => {
             if (onMoveTaskBefore(task.id, candidate.id) === false) {return false}
@@ -238,22 +248,19 @@ export function TaskWorkItemControls({
             onReordered(`Moved ${task.title} after ${candidate.label}`)
           } : undefined} />
       ) : null}
-      {manualSort && onMoveTask ? (
-        <>
-          <button
-            type="button"
-            onClick={() => onMoveTask(task.id, 'up')}
-          >
-            Move task {task.title} up
-          </button>
-          <button
-            type="button"
-            onClick={() => onMoveTask(task.id, 'down')}
-          >
-            Move task {task.title} down
-          </button>
-        </>
-      ) : null}
+      {manualSort && onMoveTask && (['up', 'down'] as const).map(direction => (
+        <button key={direction} type="button" className="row-step" aria-label={`Move task ${task.title} ${direction}`}
+          onClick={() => {
+            const peers = projectTasks.filter(item => sameScope(item, task))
+            const neighbor = peers[peers.indexOf(task) + (direction === 'up' ? -1 : 1)]
+            if (!neighbor) {return}
+            const move = direction === 'up' ? onMoveTaskBefore : onMoveTaskAfter
+            const result = move ? move(task.id, neighbor.id) : onMoveTask(task.id, direction)
+            if (result !== false) {onReordered(`Moved ${task.title} ${direction}`)}
+          }}>
+          {direction === 'up' ? '↑' : '↓'}
+        </button>
+      ))}
       {parentTask ? (
         <span>Subtask of {parentTask.title}</span>
       ) : null}

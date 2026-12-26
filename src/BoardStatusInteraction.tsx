@@ -18,6 +18,7 @@ export function isNode(target: EventTarget | null): target is Node {
 type ChangeStatus = (taskId: string, status: TaskStatus) => TaskStatusTransition | undefined
 
 interface PendingUndo {
+  fromSelector?: boolean
   taskId: string
   title: string
   previousStatus: TaskStatus
@@ -135,15 +136,18 @@ export function useBoardStatusInteraction(tasks: Array<Task>, changeStatus?: Cha
   }
 
   function select(taskId: string, status: TaskStatus, restoreFocus = false) {
+    const task = tasks.find(item => item.id === taskId)
     const result = changeStatus?.(taskId, status)
     if (restoreFocus && result) {pendingFocus.current = taskId}
     if (result) {
       setMessage('')
-      setPendingUndo(null)
+      setPendingUndo(task && result.undo ? {
+        taskId, title: task.title, previousStatus: task.status, reversal: result.undo, fromSelector: true,
+      } : null)
     }
   }
 
-  return { message, setMessage, undo, move, startDrag, dragOver, dragLeave, endDrag, drop, restore, select }
+  return { message, setMessage, undo, clearUndo: () => setPendingUndo(null), move, startDrag, dragOver, dragLeave, endDrag, drop, restore, select }
 }
 
 type Interaction = ReturnType<typeof useBoardStatusInteraction>
@@ -157,14 +161,19 @@ export function BoardStatusFeedback({ interaction, showUndo }: {
     <>
       <p role="status" aria-label="Board drag result" aria-live="polite" aria-atomic="true">{message}</p>
       {message ? (
-        <button type="button" onClick={() => setMessage('')}>Dismiss Board status message</button>
+        <button type="button" aria-label="Dismiss Board status message" onClick={() => setMessage('')}>×</button>
       ) : null}
-      {showUndo && undo ? (
+      {undo?.fromSelector && <>
+        <span role="status">Status changed · {undo.title}</span>
+        <button type="button" aria-label="Dismiss status change" onClick={interaction.clearUndo}>×</button>
+      </>}
+      {undo && (showUndo || undo.fromSelector) ? (
         <button
           type="button"
+          aria-label={undo.fromSelector ? 'Undo task status change' : 'Undo Board status change'}
           title={`Undo status change for ${undo.title} to ${labels[undo.previousStatus]}`}
           onClick={event => restore(event.detail === 0)}
-        >Undo Board status change</button>
+        >Undo</button>
       ) : null}
     </>
   )

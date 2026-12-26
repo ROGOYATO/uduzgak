@@ -5,6 +5,7 @@ import { BrowserApp } from './BrowserApp'
 import './styles.css'
 import './workspace-theme.css'
 import './workspace-views.css'
+import './task-actions.css'
 import './appearance.css'
 
 const rootElement = document.getElementById('root')

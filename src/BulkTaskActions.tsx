@@ -34,6 +34,7 @@ interface BulkTaskActionsProps {
 /** Bulk edit drafts live with their controls; selection remains shared by all views. */
 export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects, lists, customFields, tags, people }: BulkTaskActionsProps) {
   const { onChangeTasksStatus, onChangeTasksPriority, onChangeTasksTag, onChangeTasksAssignee, onChangeTasksStartDate, onChangeTasksDueDate, onChangeTasksCustomFieldValue, onChangeTasksProject, onChangeTasksList, onArchiveTasks, onDeleteTasks } = commands
+  const [expanded, setExpanded] = useState(false)
   const [bulkStatus, setBulkStatus] = useState<TaskStatus>('todo')
   const [bulkPriority, setBulkPriority] = useState<TaskPriority>('normal')
   const [bulkStartDate, setBulkStartDate] = useState('')
@@ -76,13 +77,16 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
 
   return (
     <>
-      <button type="button" className="bulk-exit" onClick={onExit}>
-        Exit bulk selection mode
-      </button>
+      <header className="bulk-head">
+        <strong>Bulk edit</strong>
+        <small role="status" aria-label="Bulk operation result">{bulk.notice}</small>
+        <button type="button" className="bulk-exit" aria-label="Exit bulk selection mode" onClick={onExit}>Exit selection</button>
+      </header>
+      <div className={expanded ? "bulk-fields expanded" : "bulk-fields"}>
 
       {onChangeTasksStatus ? (
         <div className="bulk-action-field">
-          <label htmlFor="bulk-task-status">Bulk status</label>
+          <label htmlFor="bulk-task-status"><span className="sr">Bulk </span>status</label>
           <select
             id="bulk-task-status"
             value={bulkStatus}
@@ -94,7 +98,7 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
             <option value="doing">Doing</option>
             <option value="done">Done</option>
           </select>
-          <button
+          <button aria-label="Apply bulk status"
             type="button"
             disabled={selectedVisibleTaskIds.length === 0}
             onClick={() =>
@@ -103,14 +107,14 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               )
             }
           >
-            Apply bulk status
+            Apply
           </button>
         </div>
       ) : null}
 
       {onChangeTasksPriority ? (
         <div className="bulk-action-field">
-          <label htmlFor="bulk-task-priority">Bulk priority</label>
+          <label htmlFor="bulk-task-priority"><span className="sr">Bulk </span>priority</label>
           <select
             id="bulk-task-priority"
             value={bulkPriority}
@@ -122,7 +126,7 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
             <option value="normal">Normal</option>
             <option value="high">High</option>
           </select>
-          <button
+          <button aria-label="Apply bulk priority"
             type="button"
             disabled={selectedVisibleTaskIds.length === 0}
             onClick={() =>
@@ -131,14 +135,14 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               )
             }
           >
-            Apply bulk priority
+            Apply
           </button>
         </div>
       ) : null}
 
       {onChangeTasksTag && tags.length > 0 ? (
         <div className="bulk-action-field">
-          <label htmlFor="bulk-task-tag">Bulk tag</label>
+          <label htmlFor="bulk-task-tag"><span className="sr">Bulk </span>tag</label>
           <select
             id="bulk-task-tag"
             value={bulkTagId}
@@ -151,7 +155,7 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               </option>
             ))}
           </select>
-          <button
+          <button aria-label="Add bulk tag"
             type="button"
             disabled={selectedVisibleTaskIds.length === 0 || bulkTagId === ''}
             onClick={() =>
@@ -160,9 +164,9 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               )
             }
           >
-            Add bulk tag
+            Add
           </button>
-          <button
+          <button aria-label="Remove bulk tag"
             type="button"
             disabled={selectedVisibleTaskIds.length === 0 || bulkTagId === ''}
             onClick={() =>
@@ -171,14 +175,14 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               )
             }
           >
-            Remove bulk tag
+            Remove
           </button>
         </div>
       ) : null}
 
       {onChangeTasksAssignee && people.length > 0 ? (
         <div className="bulk-action-field">
-          <label htmlFor="bulk-task-assignee">Bulk assignee</label>
+          <label htmlFor="bulk-task-assignee"><span className="sr">Bulk </span>assignee</label>
           <select
             id="bulk-task-assignee"
             value={bulkPersonId}
@@ -191,7 +195,7 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               </option>
             ))}
           </select>
-          <button
+          <button aria-label="Assign bulk person"
             type="button"
             disabled={selectedVisibleTaskIds.length === 0 || bulkPersonId === ''}
             onClick={() =>
@@ -204,9 +208,9 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               )
             }
           >
-            Assign bulk person
+            Assign
           </button>
-          <button
+          <button aria-label="Unassign bulk person"
             type="button"
             disabled={selectedVisibleTaskIds.length === 0 || bulkPersonId === ''}
             onClick={() =>
@@ -219,21 +223,21 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               )
             }
           >
-            Unassign bulk person
+            Unassign
           </button>
         </div>
       ) : null}
 
       {onChangeTasksStartDate ? (
         <div className="bulk-action-field">
-          <label htmlFor="bulk-task-start-date">Bulk start date</label>
+          <label htmlFor="bulk-task-start-date"><span className="sr">Bulk </span>start date</label>
           <input
             id="bulk-task-start-date"
             type="date"
             value={bulkStartDate}
             onChange={(event) => setBulkStartDate(event.target.value)}
           />
-          <button
+          <button aria-label="Apply bulk start date"
             type="button"
             disabled={
               selectedVisibleTaskIds.length === 0 || bulkStartDate === ''
@@ -247,9 +251,9 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               )
             }
           >
-            Apply bulk start date
+            Apply
           </button>
-          <button
+          <button aria-label="Clear bulk start date"
             type="button"
             disabled={selectedVisibleTaskIds.length === 0}
             onClick={() =>
@@ -258,21 +262,21 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               )
             }
           >
-            Clear bulk start date
+            Clear
           </button>
         </div>
       ) : null}
 
       {onChangeTasksDueDate ? (
         <div className="bulk-action-field">
-          <label htmlFor="bulk-task-due-date">Bulk due date</label>
+          <label htmlFor="bulk-task-due-date"><span className="sr">Bulk </span>due date</label>
           <input
             id="bulk-task-due-date"
             type="date"
             value={bulkDueDate}
             onChange={(event) => setBulkDueDate(event.target.value)}
           />
-          <button
+          <button aria-label="Apply bulk due date"
             type="button"
             disabled={
               selectedVisibleTaskIds.length === 0 || bulkDueDate === ''
@@ -286,9 +290,9 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               )
             }
           >
-            Apply bulk due date
+            Apply
           </button>
-          <button
+          <button aria-label="Clear bulk due date"
             type="button"
             disabled={selectedVisibleTaskIds.length === 0}
             onClick={() =>
@@ -297,14 +301,14 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               )
             }
           >
-            Clear bulk due date
+            Clear
           </button>
         </div>
       ) : null}
 
       {onChangeTasksCustomFieldValue && editableBulkCustomFields.length > 0 ? (
         <div className="bulk-action-field">
-          <label htmlFor="bulk-task-custom-field">Bulk custom field</label>
+          <label htmlFor="bulk-task-custom-field"><span className="sr">Bulk </span>custom field</label>
           <select
             id="bulk-task-custom-field"
             value={bulkCustomField?.id ?? ''}
@@ -374,7 +378,7 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
             </>
           ) : null}
 
-          <button
+          <button aria-label="Apply bulk custom field"
             type="button"
             disabled={
               selectedVisibleTaskIds.length === 0 ||
@@ -405,9 +409,9 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               )
             }}
           >
-            Apply bulk custom field
+            Apply
           </button>
-          <button
+          <button aria-label="Clear bulk custom field"
             type="button"
             disabled={
               selectedVisibleTaskIds.length === 0 || bulkCustomField === null
@@ -426,14 +430,14 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               )
             }}
           >
-            Clear bulk custom field
+            Clear
           </button>
         </div>
       ) : null}
 
       {onChangeTasksProject ? (
         <div className="bulk-action-field">
-          <label htmlFor="bulk-task-project">Bulk project</label>
+          <label htmlFor="bulk-task-project"><span className="sr">Bulk </span>project</label>
           <select
             id="bulk-task-project"
             value={bulkProjectId}
@@ -446,7 +450,7 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               </option>
             ))}
           </select>
-          <button
+          <button aria-label="Move selected tasks to project"
             type="button"
             disabled={
               selectedVisibleTaskIds.length === 0 || bulkProjectId === ''
@@ -457,14 +461,14 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               )
             }
           >
-            Move selected tasks to project
+            Move
           </button>
         </div>
       ) : null}
 
       {onChangeTasksList ? (
         <div className="bulk-action-field">
-          <label htmlFor="bulk-task-list">Bulk list</label>
+          <label htmlFor="bulk-task-list"><span className="sr">Bulk </span>list</label>
           <select
             id="bulk-task-list"
             value={bulkListValue}
@@ -477,7 +481,7 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               </option>
             ))}
           </select>
-          <button
+          <button aria-label="Apply bulk list"
             type="button"
             disabled={selectedVisibleTaskIds.length === 0}
             onClick={() =>
@@ -489,7 +493,7 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
               )
             }
           >
-            Apply bulk list
+            Move
           </button>
           {selectedVisibleTaskIds.length > 0 &&
           selectedVisibleProjectId === null ? (
@@ -498,49 +502,53 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
         </div>
       ) : null}
 
+      </div>
+      <footer className="bulk-footer">
+        <button type="button" className="bulk-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Fewer fields" : "More fields"}</button>
       {onArchiveTasks ? (
-        <button
+        <button aria-label="Archive selected tasks"
           type="button"
           disabled={selectedVisibleTaskIds.length === 0}
           onClick={() =>
-            runBulkAction(() => onArchiveTasks(selectedVisibleTaskIds))
+            runBulkAction(() => onArchiveTasks(selectedVisibleTaskIds), 'Archived')
           }
         >
-          Archive selected tasks
+          Archive
         </button>
       ) : null}
 
       {onDeleteTasks ? (
         <div className="bulk-action-field">
-          <button
+          <button aria-label="Delete selected tasks"
             type="button"
             disabled={selectedVisibleTaskIds.length === 0}
             onClick={() => setBulkDeletePending(true)}
           >
-            Delete selected tasks
+            Delete
           </button>
           {bulkDeletePending && selectedVisibleTaskIds.length > 0 ? (
             <div role="group" aria-label="Confirm bulk task delete">
               <p>Delete {selectedVisibleTaskIds.length} selected tasks?</p>
-              <button
+              <button aria-label="Confirm delete selected tasks"
                 type="button"
                 onClick={() =>
-                  runBulkAction(() => onDeleteTasks(selectedVisibleTaskIds))
+                  runBulkAction(() => onDeleteTasks(selectedVisibleTaskIds), 'Deleted')
                 }
               >
-                Confirm delete selected tasks
+                Confirm delete
               </button>
-              <button
+              <button aria-label="Cancel bulk delete"
                 type="button"
                 onClick={() => setBulkDeletePending(false)}
               >
-                Cancel bulk delete
+                Cancel
               </button>
             </div>
           ) : null}
         </div>
       ) : null}
 
+      </footer>
     </>
   )
 }
