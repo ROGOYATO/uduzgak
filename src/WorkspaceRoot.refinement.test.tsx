@@ -140,3 +140,28 @@ it('saves a description with Ctrl+Enter and discards a later draft', () => {
   click('Discard description changes for Review')
   expect(screen.getByLabelText('Description for Review')).toHaveProperty('value', 'First')
 })
+
+it('renames from a board context menu and dismisses the row menu outside', () => {
+  const { store } = fixture()
+  click('Task actions for Review')
+  fireEvent.pointerDown(document.body)
+  expect(screen.queryByRole('group', { name: 'Actions for Review' })).toBeNull()
+  click('Board')
+  fireEvent.contextMenu(screen.getByLabelText('Open details for Review'), { clientX: 230, clientY: 400 })
+  click('Rename')
+  fill('Quick title for Review', 'Reviewed')
+  click('Save quick title')
+  expect(store.getState().tasks[0].title).toBe('Reviewed')
+})
+
+it('shows the same chosen color in the tree and project heading and restores the default', () => {
+  fixture()
+  const tree = document.querySelector('.tree-node .project-dot')
+  const previous = tree?.getAttribute('style')
+  fireEvent.click(screen.getByRole('link', { name: 'Manage project' }))
+  click('Rose')
+  expect(tree?.getAttribute('style')).toContain('rgb(228, 89, 134)')
+  expect(document.querySelector('.project-headline .project-dot')?.getAttribute('style')).toBe(tree?.getAttribute('style'))
+  click('Reset color')
+  expect(tree?.getAttribute('style')).toBe(previous)
+})

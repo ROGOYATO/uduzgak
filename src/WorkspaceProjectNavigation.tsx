@@ -1,3 +1,5 @@
+import type { ProjectColor } from './domain/project-color'
+import { projectColorValue } from './domain/project-color'
 import { useState } from 'react'
 import type { TaskList } from './domain/task-list'
 import { WorkspaceIcon } from './WorkspaceIcon'
@@ -5,6 +7,7 @@ import type { Area } from './domain/area'
 import type { Project } from './domain/project'
 
 interface ProjectNavigationProps {
+  colors?: Record<string, ProjectColor>
   onSettings: () => void
   creator?: React.ReactNode
   areas: ReadonlyArray<Area>
@@ -22,7 +25,7 @@ function projectLabel(project: Project, count: number) {
 }
 
 /** The desktop project tree and narrow-screen picker use the same selection. */
-export function WorkspaceProjectNavigation({ onSettings, creator, areas, projects, selected, listId, listsByProject, counts, countTasks, onSelect }: ProjectNavigationProps) {
+export function WorkspaceProjectNavigation({ colors, onSettings, creator, areas, projects, selected, listId, listsByProject, counts, countTasks, onSelect }: ProjectNavigationProps) {
   const [collapsed, setCollapsed] = useState(false)
   const knownAreas = new Set(areas.map(area => area.id))
   const groups = new Map<string | undefined, Array<Project>>()
@@ -40,7 +43,7 @@ export function WorkspaceProjectNavigation({ onSettings, creator, areas, project
       <button type="button" className="workspace-project-choice" title={project.name}
         aria-label={projectLabel(project, count)} aria-pressed={selected === project.id && !listId}
         onClick={() => onSelect(project.id)}>
-        <span className="project-dot" aria-hidden="true" />
+        <span className="project-dot" style={{ backgroundColor: projectColorValue(project.id, colors) }} aria-hidden="true" />
         <span>{project.name}</span>{count > 0 ? <small>{count}</small> : null}
       </button>
     )

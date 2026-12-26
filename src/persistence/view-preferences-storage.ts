@@ -1,3 +1,4 @@
+import { isProjectColor } from '../domain/project-color'
 import { isRecord } from './raw-document'
 import { normalizeDateCustomFieldValue } from '../domain/custom-field'
 import { normalizeTaskGanttNonWorkingDates } from '../domain/task-gantt'
@@ -275,6 +276,7 @@ function isValidPreferences(value: unknown): value is ViewPreferences {
     isValidOptionalCustomFieldFilter(value.customFieldFilter) &&
     isValidOptionalCustomFieldSortFieldId(value.customFieldSortFieldId) &&
     (value.listView === undefined || typeof value.listView === 'string') &&
+    (value.projectColors === undefined || (isRecord(value.projectColors) && !Array.isArray(value.projectColors) && Object.values(value.projectColors).every(isProjectColor))) &&
     (value.boardFieldId === undefined || typeof value.boardFieldId === 'string') &&
     (value.ganttWorkingWeek === undefined || value.ganttWorkingWeek === 'mon-fri' || value.ganttWorkingWeek === 'sun-thu') &&
     isValidGanttExcludedDates(value.ganttNonWorkingDates) &&
