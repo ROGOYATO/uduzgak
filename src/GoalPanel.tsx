@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { selectValue } from './select-value'
 
 import { CollectionHeader } from './CollectionHeader'
-import { WorkspaceIcon } from './WorkspaceIcon'
+import { CollectionItemHeading } from './CollectionItemHeading'
 
 import type { Goal, GoalTargetType } from './domain/goal'
 import { summarizeGoalProgress } from './domain/goal-progress'
@@ -58,13 +58,9 @@ function GoalEditor({
 
   return (
     <article>
-      <header className="collection-item-heading">
-        <WorkspaceIcon name="workspace-goals" />
-        <h3>{goal.name}</h3>
-        <span>{goal.targetType === 'manual' ? 'Manual' : 'Linked tasks'}</span>
-        <button type="button" aria-expanded={expanded} aria-label={`Toggle goal ${goal.name}`}
-          onClick={() => setExpanded(!expanded)}>{expanded ? 'Collapse' : 'Edit'}</button>
-      </header>
+      <CollectionItemHeading kind="goal" name={goal.name}
+        badge={goal.targetType === 'manual' ? 'Manual' : 'Linked tasks'}
+        expanded={expanded} onToggle={() => setExpanded(!expanded)} />
       {goal.description && <p className="goal-summary">{goal.description}</p>}
       <div className="goal-progress">
         <progress aria-label={goal.name} max={100} value={progress.percent} />

@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import type { deriveWorkspaceTaskIndex } from './domain/workspace-task-view-index'
+import { taskPageSize } from './domain/task-view-projections'
+import { useMemo, useState } from 'react'
 import type { Task } from './domain/task'
 import { isTaskRelationshipType } from './domain/task-relationship'
 import type { TaskRelationship, TaskRelationshipType } from './domain/task-relationship'
@@ -29,28 +31,18 @@ function relationshipLabel(relationship: TaskRelationship, taskId: string, tasks
 }
 
 export function useTaskRelationshipEditing(
-  tasks: ReadonlyArray<Task>, activeTasks: ReadonlyArray<Task>,
-  relationships: ReadonlyArray<TaskRelationship>, commands: TaskRelationshipCommands,
+  { activeTasks, tasksById, activeTasksById, relationshipsByTask }: ReturnType<typeof deriveWorkspaceTaskIndex>,
+  commands: TaskRelationshipCommands,
   reportError: (message: string | null) => void,
 ) {
   const [drafts, setDrafts] = useState(new Map<string, RelationshipDraft>())
-  const tasksById = new Map(tasks.map(task => [task.id, task]))
-  const activeIds = new Set(activeTasks.map(task => task.id))
-  const byTask = new Map<string, Array<TaskRelationship>>()
-  for (const relationship of relationships) {
-    for (const id of new Set([relationship.sourceTaskId, relationship.targetTaskId])) {
-      const entries = byTask.get(id)
-      if (entries) {entries.push(relationship)} else {byTask.set(id, [relationship])}
-    }
-  }
-
   function changeDraft(id: string, patch: Partial<RelationshipDraft>) {
     setDrafts(current => new Map(current).set(id, { ...(current.get(id) ?? defaultDraft), ...patch }))
   }
 
   function draftFor(id: string): RelationshipDraft {
     const draft = drafts.get(id) ?? defaultDraft
-    return activeIds.has(draft.targetId) && draft.targetId !== id ? draft : { ...draft, targetId: '' }
+    return activeTasksById.has(draft.targetId) && draft.targetId !== id ? draft : { ...draft, targetId: '' }
   }
 
   function run(command: () => boolean | void, after?: () => void) {
@@ -67,8 +59,9 @@ export function useTaskRelationshipEditing(
     canCreate: commands.onCreateTaskRelationship !== undefined && activeTasks.length > 1,
     canDelete: commands.onDeleteTaskRelationship !== undefined,
     activeTasks,
+    activeTasksById,
     draftFor,
-    relationshipsFor: (id: string) => byTask.get(id) ?? [],
+    relationshipsFor: (id: string) => relationshipsByTask.get(id) ?? [],
     label: (relationship: TaskRelationship, id: string) => relationshipLabel(relationship, id, tasksById),
     changeType: (id: string, type: string) => {
       if (isTaskRelationshipType(type)) {changeDraft(id, { type })}
@@ -107,13 +100,7 @@ export function TaskRelationshipEditor({ task, editing }: { task: Task; editing:
           <option value="duplicates">Duplicates</option>
           <option value="references">References</option>
         </select>
-        <label htmlFor={`relationship-target-${task.id}`}>Relationship target <span className="sr">from {task.title}</span></label>
-        <select id={`relationship-target-${task.id}`} value={draft.targetId} onChange={event => editing.changeTarget(task.id, event.target.value)}>
-          <option value="">Select task</option>
-          {editing.activeTasks.map(candidate => candidate.id !== task.id ? (
-            <option key={candidate.id} value={candidate.id}>Target: {candidate.title}</option>
-          ) : null)}
-        </select>
+        <RelationshipTarget key={task.id} task={task} editing={editing} targetId={draft.targetId} />
         <button type="submit">Add relationship <span className="sr">from {task.title}</span></button>
       </form>
       {relationships.length > 0 ? (
@@ -129,5 +116,45 @@ export function TaskRelationshipEditor({ task, editing }: { task: Task; editing:
         </ul>
       ) : null}
     </section>
+  )
+}
+
+function RelationshipTarget({ task, editing, targetId }: { task: Task; editing: Editing; targetId: string }) {
+  const [query, setQuery] = useState('')
+  const [requestedPage, setPage] = useState(1)
+  const { activeTasks, activeTasksById } = editing
+  const searchable = activeTasks.length - 1 > taskPageSize
+  const term = searchable ? query.trim().toLowerCase() : ''
+  const matches = useMemo(() => activeTasks.filter(candidate =>
+    candidate.id !== task.id && (!term || candidate.title.toLowerCase().includes(term))),
+  [activeTasks, task.id, term])
+  const pages = Math.max(1, Math.ceil(matches.length / taskPageSize))
+  const page = Math.min(requestedPage, pages)
+  const options = matches.slice((page - 1) * taskPageSize, page * taskPageSize)
+  const selected = activeTasksById.get(targetId)
+  if (selected && !options.includes(selected)) {options.unshift(selected)}
+
+  return (
+    <>
+      <label htmlFor={`relationship-target-${task.id}`}>Relationship target <span className="sr">from {task.title}</span></label>
+      {searchable && (
+        <input type="search" placeholder="Search tasks…" aria-label={`Search relationship targets for ${task.title}`}
+          value={query} onChange={event => {setQuery(event.target.value); setPage(1)}}
+          onKeyDown={event => {if (event.key === 'Enter') {event.preventDefault()}}} />
+      )}
+      <select id={`relationship-target-${task.id}`} value={targetId} onChange={event => editing.changeTarget(task.id, event.target.value)}>
+        <option value="">Select task</option>
+        {options.map(candidate => <option key={candidate.id} value={candidate.id}>Target: {candidate.title}</option>)}
+      </select>
+      {searchable && (
+        <div className="target-pages">
+          <span role="status">{matches.length} {matches.length === 1 ? 'match' : 'matches'}{pages > 1 && ` · ${page} / ${pages}`}</span>
+          {pages > 1 && <div>
+            <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+            <button type="button" disabled={page === pages} onClick={() => setPage(page + 1)}>Next</button>
+          </div>}
+        </div>
+      )}
+    </>
   )
 }
