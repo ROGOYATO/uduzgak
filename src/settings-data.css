@@ -11,7 +11,7 @@
 #workspace-setup > p { padding: 8px 20px; color: var(--ink); background: var(--tint) }
 .settings-layout {
   display: grid; grid-template-columns: 192px minmax(0,1fr);
-  min-height: 0; height: min(540px,70dvh);
+  min-height: 0; height: min(400px,70dvh);
 }
 .settings-jump {
   flex-direction: column; flex-wrap: nowrap; align-items: stretch;
@@ -21,7 +21,7 @@
   border: none; background: transparent; justify-content: flex-start; padding: 10px; gap: 8px;
 }
 .settings-jump button[aria-pressed=true] { background: var(--tint); color: var(--accent); font-weight: 600 }
-.settings-jump small { margin-left: auto; color: inherit; font-size: 12px }
+.settings-jump small { margin-left: auto; color: inherit; font-size: 12px; font-variant-numeric: tabular-nums }
 .settings-layout > div { overflow: auto; padding: 22px; scrollbar-width: thin }
 .settings-layout section { border: none; padding: 0 }
 .settings-layout h2 + p { margin: 5px 0 16px }
@@ -87,7 +87,7 @@
 }
 @media (max-width: 640px) {
   #workspace-setup .settings-heading { padding: 12px }
-  .settings-layout { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) }
+  .settings-layout { height: 70dvh; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) }
   .settings-jump { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 8px; border: none; gap: 3px }
   .settings-jump button { padding: 8px 5px; gap: 5px; font-size: 12px }
   .settings-layout > div { padding: 14px }

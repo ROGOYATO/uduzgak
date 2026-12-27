@@ -91,6 +91,7 @@
   .first-step form > * { width: 100% }
 }
 .list-labels { display: none }
+.task-work-item:not(.task-board-card) input[type=date] { width: 132px }
 @container (min-width: 781px) {
   .list-labels {
     display: grid;
@@ -103,16 +104,30 @@
     border-radius: 6px 6px 0 0;
   }
   .task-work-item:not(.task-board-card) .task-quick-field select { width: 82px }
-  .task-work-item:not(.task-board-card) input[type=date] { width: 132px }
 }
 @container (max-width: 480px) {
   .workspace-search-field { flex-basis: 100% }
   .workspace-toolbar { justify-content: space-between }
-  .task-work-item:not(.task-board-card) .task-quick-fields { padding-left: 0; gap: 4px }
-  .task-work-item:not(.task-board-card) .task-quick-fields > div { flex: 1 1 46% }
-  .task-work-item:not(.task-board-card) .task-quick-fields label {
-    position: static; clip-path: none; width: auto; height: auto; display: block; font-size: 11px;
+}
+@container (max-width: 560px) {
+  .task-work-item:not(.task-board-card) { row-gap: 3px }
+  .task-work-item:not(.task-board-card) .task-quick-fields {
+    display: grid; padding-left: 0; grid-template-columns: 82px minmax(0,230px); gap: 3px 8px;
   }
+  .task-work-item:not(.task-board-card) .task-quick-field:has(select) { grid-column: 1 }
+  .task-work-item:not(.task-board-card) .task-date {
+    grid-column: 2; display: flex; align-items: center; justify-content: space-between;
+  }
+  .task-work-item:not(.task-board-card) .task-quick-field:has([id^=task-start-date]) { grid-row: 1 }
+  .task-work-item:not(.task-board-card) .task-quick-field:has([id^=task-due-date]) { grid-row: 2 }
+  .task-work-item:not(.task-board-card) .task-date label {
+    position: static; clip-path: none; width: auto; height: auto; font-size: 11px;
+  }
+  .task-work-item:not(.task-board-card) input[type=date] { width: 130px; flex-shrink: 0; margin-left: auto }
+}
+@container (max-width: 290px) {
+  .task-work-item:not(.task-board-card) .task-date { flex-direction: column; align-items: end }
+  .task-work-item:not(.task-board-card) .task-date label { width: min(130px,100%) }
 }
 
 /* Shared task metadata */
@@ -141,10 +156,23 @@
 .task-work-item [id^=task-priority-] { padding-left: 23px; appearance: none; font-weight: 500; width: 82px }
 [data-priority=high] .task-quick-field > svg { color: #ea4669 }
 [data-priority=normal] .task-quick-field > svg { color: #4191ed }
-.task-work-item [id^=task-status-] { text-align: center; appearance: none; border-radius: 6px }
+.task-work-item [id^=task-status-] { text-align: center; border-radius: 6px }
+.task-board-card [id^=task-status-] { appearance: none }
 .task-work-item input[type=date] { font-variant-numeric: tabular-nums }
 .task-work-item input[type=date]::-webkit-calendar-picker-indicator { opacity: .6; cursor: pointer }
-.task-work-item input[type=date][value=""]:not(:focus) { color: #9494a6 }
+@media (forced-colors: none) {
+  .task-work-item:not(.task-board-card) .task-date[data-placeholder] input:not(:focus) { color: transparent }
+  .task-work-item:not(.task-board-card) .task-date[data-placeholder]:not(:focus-within) {
+    position: relative;
+  }
+  .task-work-item:not(.task-board-card) .task-date[data-placeholder]:not(:focus-within)::after {
+    content: attr(data-placeholder); position: absolute; right: 30px; width: 94px; bottom: 6px;
+    pointer-events: none; color: var(--muted); font-size: 12px;
+  }
+  @container (max-width: 560px) {
+    .task-work-item:not(.task-board-card) .task-date[data-placeholder]:not(:focus-within)::after { content: "Set date" }
+  }
+}
 .rename-inline { background: transparent; border: 0; padding: 4px; color: var(--muted) }
 .rename-inline svg { width: 14px }
 .inline-edit { flex: 1 1 175px }
@@ -193,6 +221,7 @@
   .task-work-item:not(.task-board-card) .task-meta { max-width: 100%; flex-basis: 100%; order: 3; padding-left: 23px }
 }
 @container (max-width: 780px) {
+  .task-work-item:not(.task-board-card) .task-quick-fields { order: 2; width: 100%; padding-left: 23px }
   .task-board:not(.workflow-board) { grid-template-columns: 1fr }
   .task-board-column { min-height: 120px }
 }
