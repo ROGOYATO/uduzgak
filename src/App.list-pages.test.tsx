@@ -50,3 +50,22 @@ it('limits calendar bulk edits to the focused month per project and visible unda
   fireEvent.click(screen.getByRole('button', { name: 'Apply bulk status' }))
   expect(apply).toHaveBeenLastCalledWith(tasks.map(task => task.id), 'todo')
 })
+
+it('keeps the page while drafting and resets it when a filter changes', () => {
+  const now = '2026-12-15T00:00:00.000Z'
+  const project = createProject({ id: 'demo', name: 'Release', now })
+  const tasks = Array.from({ length: 101 }, (_, i) =>
+    createTask({ id: String(i), title: `Review ${i}`, projectId: project.id, now }))
+  render(<App state={{ projects: [project], tasks }} onCreateTask={vi.fn()} />)
+  fireEvent.change(screen.getByLabelText('Task list page'), { target: { value: '2' } })
+  const draft = screen.getByLabelText<HTMLInputElement>('Task title for Release')
+  fireEvent.change(draft, { target: { value: 'Prepare release' } })
+  expect(screen.getAllByLabelText(/^Select task Review/)).toHaveLength(1)
+  const search = screen.getByLabelText('Search tasks')
+  fireEvent.change(search, { target: { value: 'Review 42' } })
+  expect(screen.getByLabelText('Select task Review 42')).toBeTruthy()
+  expect(screen.getByText('0 of 101 tasks done')).toBeTruthy()
+  fireEvent.change(search, { target: { value: '' } })
+  expect(screen.getByLabelText<HTMLSelectElement>('Task list page').value).toBe('1')
+  expect(draft.value).toBe('Prepare release')
+})

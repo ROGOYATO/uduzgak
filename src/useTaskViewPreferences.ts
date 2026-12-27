@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { createCustomFieldTaskFilter } from './domain/task-filter'
 import type { CustomFieldTaskFilter } from './domain/task-filter'
 import type { CustomFieldDefinition } from './domain/custom-field'
@@ -63,11 +63,13 @@ export function useTaskViewPreferences(
     commit(switchTaskViewMode(current.current, mode), true)
   }
 
-  const fields = customFields.filter(field => field.type !== 'formula')
-  const effectiveFilter = resolveFilter(preferences.customFieldFilter, fields)
+  const fields = useMemo(() => customFields.filter(field => field.type !== 'formula'), [customFields])
+  const effectiveFilter = useMemo(() => resolveFilter(preferences.customFieldFilter, fields), [preferences.customFieldFilter, fields])
   const filterIsStale = preferences.customFieldFilter !== undefined && effectiveFilter === undefined
   const controlField = filterIsStale ? undefined : fields.find(field => field.id === fieldId)
   const sortField = fields.find(field => field.id === preferences.customFieldSortFieldId)
+
+  const effectiveSort = useMemo(() => sortField ? createCustomFieldTaskSort(sortField.id) : undefined, [sortField])
 
   function clearCustomFilter() {
     updateFilters({ customFieldFilter: undefined })
@@ -122,7 +124,7 @@ export function useTaskViewPreferences(
         ? drafts[controlField.id] ?? (effectiveFilter?.fieldId === controlField.id ? String(effectiveFilter.value) : '')
         : '',
       sortField,
-      effectiveSort: sortField ? createCustomFieldTaskSort(sortField.id) : undefined,
+      effectiveSort,
     },
     saveFilterSet: (name: string) => savedAction(value => saveTaskFilterSet(value, name)),
     applyFilterSet: (name: string) => savedAction(value => applyTaskFilterSet(value, name), true),
