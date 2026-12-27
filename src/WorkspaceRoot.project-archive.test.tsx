@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { openProjectManagement } from './openProjectManagement.test-helper'
 
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -37,6 +38,7 @@ describe('WorkspaceRoot project archive lifecycle', () => {
     expect(screen.getByText('Draft experiment plan')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Archived tasks' })).toBeTruthy()
 
+    await openProjectManagement('Robotics Research')
     await user.click(
       screen.getByRole('button', { name: 'Archive project Robotics Research' }),
     )

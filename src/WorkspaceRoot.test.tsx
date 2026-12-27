@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { openProjectManagement } from './openProjectManagement.test-helper'
 
 import { openTaskDetails, openTaskActions } from './openTaskDetails.test-helper'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
@@ -141,6 +142,7 @@ describe('WorkspaceRoot project deletion', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    await openProjectManagement('Robotics Research')
     await user.click(
       screen.getByRole('button', {
         name: 'Delete project Robotics Research',
@@ -205,6 +207,7 @@ describe('WorkspaceRoot project rename', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    await openProjectManagement('Robotics Research')
     const input = screen.getByLabelText('Name for Robotics Research')
     await user.clear(input)
     await user.type(input, 'Autonomy Lab')
@@ -227,6 +230,7 @@ describe('WorkspaceRoot project rename', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    await openProjectManagement('Robotics Research')
     const input = screen.getByLabelText('Name for Robotics Research')
     await user.clear(input)
     await user.click(
@@ -566,6 +570,7 @@ describe('WorkspaceRoot project focus deletion', () => {
     render(<WorkspaceRoot store={store} commands={commands} />)
 
     await user.selectOptions(screen.getByLabelText('View project'), field.id)
+    await openProjectManagement('Field Tests')
     await user.click(
       screen.getByRole('button', { name: 'Delete project Field Tests' }),
     )
@@ -782,6 +787,7 @@ describe('WorkspaceRoot project description', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    await openProjectManagement('Robotics Research')
     const input = screen.getByLabelText('Description for Robotics Research')
     await user.type(input, 'Camera-guided robotics experiments.')
     await user.click(
@@ -863,6 +869,7 @@ describe('WorkspaceRoot areas', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    await openProjectManagement('Robotics Research')
     const select = screen.getByLabelText('Area for Robotics Research')
 
     await user.selectOptions(select, area.id)
@@ -911,6 +918,7 @@ describe('WorkspaceRoot lists', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    await openProjectManagement('Robotics Research')
     await user.type(
       screen.getByLabelText('List name for Robotics Research'),
       'Backlog',
@@ -978,7 +986,7 @@ describe('WorkspaceRoot lists', () => {
 
 
 describe('WorkspaceRoot list summaries', () => {
-  it('shows how many tasks belong to each list', () => {
+  it('shows how many tasks belong to each list', async () => {
     const storage = new MemoryStore()
     const store = createWorkspaceStore(storage)
     const ids = ['project-1', 'list-1', 'list-2', 'task-1']
@@ -994,6 +1002,7 @@ describe('WorkspaceRoot list summaries', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    await openProjectManagement('Robotics Research')
     expect(screen.getByText('Backlog (1 task)')).toBeTruthy()
     expect(screen.getByText('Sprint 1 (0 tasks)')).toBeTruthy()
   })
@@ -1251,6 +1260,7 @@ describe('WorkspaceRoot manual ordering', () => {
     await user.click(
       screen.getByRole('button', { name: 'Move area Operations up' }),
     )
+    await openProjectManagement('Controls')
     await user.click(
       screen.getByRole('button', { name: 'Move project Controls up' }),
     )
@@ -1300,6 +1310,7 @@ describe('WorkspaceRoot manual ordering', () => {
     render(<WorkspaceRoot store={store} commands={commands} />)
 
     await user.selectOptions(screen.getByLabelText('Sort tasks'), 'manual')
+    await openProjectManagement('Robotics Research')
     await user.click(
       screen.getByRole('button', { name: 'Move list Sprint 1 up' }),
     )

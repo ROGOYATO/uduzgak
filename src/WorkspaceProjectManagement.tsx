@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ProjectColorPicker } from './ProjectColorPicker'
 import type { ProjectColor } from './domain/project-color'
 import { ProjectEditor, ListCreator, ListEditor } from './WorkspaceHierarchyEditing'
@@ -36,15 +37,25 @@ interface WorkspaceProjectManagementProps extends ProjectManagementCommands {
   onProjectRemoved: (projectId: string) => void
 }
 
-export function WorkspaceProjectManagement({
+export function WorkspaceProjectManagement(props: WorkspaceProjectManagementProps) {
+  const [visited, setVisited] = useState(false)
+  return (
+    <details className="project-management" tabIndex={-1} id={`project-management-${props.project.id}`}
+      onToggle={event => {if (event.currentTarget.open) {setVisited(true)}}}>
+      <summary><h3>Project management</h3></summary>
+      {visited && <ProjectControls {...props} />}
+    </details>
+  )
+}
+
+function ProjectControls({
   project, color, onColorChange, activeProjects, areas, projectLists, listCounts, projectEditing, listEditing,
   reportError, onProjectRemoved, onChangeProjectArea, onDeleteTaskList, onMoveTaskList,
   onMoveTaskListBefore, onMoveTaskListAfter, onMoveProject, onMoveProjectBefore,
   onMoveProjectAfter, onArchiveProject, onDeleteProject, onSaveProjectTemplate,
 }: WorkspaceProjectManagementProps) {
   return (
-    <details className="project-management" tabIndex={-1} id={`project-management-${project.id}`}>
-      <summary><h3>Project management</h3></summary>
+    <>
       {onColorChange && <ProjectColorPicker id={project.id} color={color} onChange={onColorChange} />}
       <ProjectEditor project={project} editing={projectEditing} />
       <div className="project-options">
@@ -154,6 +165,6 @@ export function WorkspaceProjectManagement({
           </button>
         ) : null}
       </div>
-    </details>
+    </>
   )
 }

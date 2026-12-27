@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { openProjectManagement } from './openProjectManagement.test-helper'
 import { openTaskDetails, openTaskActions } from './openTaskDetails.test-helper'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
@@ -136,8 +137,9 @@ it('keeps checklist and tracked-time drafts across view changes and rejected wri
   expect(store.getState().tasks.find(item => item.id === task.id)?.timeEntries?.[0]?.durationMs).toBe(900_000)
 })
 
-it('preserves hierarchy drafts on rejection and never submits a deleted list ID', () => {
+it('preserves hierarchy drafts on rejection and never submits a deleted list ID', async () => {
   const { store, setFailure } = fixture()
+  await openProjectManagement('Project')
   input('List name for Project', 'Research')
   click('Add list to Project')
   const list = store.getState().lists?.[0]
