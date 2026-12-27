@@ -31,7 +31,8 @@ import type { TaskStatusTransition } from './application/task-status-transition'
 import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import type { WorkspaceMetadataCommands } from './WorkspaceMetadataPanels'
 import { useTaskTextEditing } from './TaskTextEditing'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ShortcutGuide, useWorkspaceShortcuts, WorkspaceDialog } from './WorkspaceShortcuts'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { GanttViewControls } from './GanttViewControls'
 import { WorkspaceProjectNavigation } from './WorkspaceProjectNavigation'
 import { useGanttInteraction } from './GanttInteraction'
@@ -163,57 +164,8 @@ export function App({
 }: AppProps) {
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null)
   const [activityHistoryOpen, setActivityHistoryOpen] = useState(false)
-  const [showTaskFilters, setShowTaskFilters] = useState(false)
-  const [showProjects, setShowProjects] = useState(true)
-  const help = useRef<HTMLDialogElement>(null)
+  const { help, taskSearchRef, showTaskFilters, setShowTaskFilters, showProjects, setShowProjects } = useWorkspaceShortcuts()
   const settings = useRef<HTMLDialogElement>(null)
-  const taskSearchRef = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    function handleWorkspaceShortcut(event: KeyboardEvent) {
-      const target = event.target
-      const appMain = document.getElementById('workspace-content')
-      const appHeader = document.querySelector('.workspace-app-header')
-      // oxlint-disable-next-line @nkzw/no-instanceof -- Same-document DOM event target must be narrowed before accessing DOM properties.
-      if (target instanceof Node && target !== document.body &&
-        target !== document.documentElement &&
-        !appMain?.contains(target) && !appHeader?.contains(target)) {return}
-      const slash = event.key === '/' && !event.ctrlKey && !event.metaKey
-      const controlSearch = event.key.toLowerCase() === 'k' && (event.ctrlKey !== event.metaKey)
-      // oxlint-disable-next-line @nkzw/no-instanceof -- Same-document event target must be a DOM element.
-      const editable = target instanceof HTMLElement &&
-        (target.matches('input, textarea, select') || target.isContentEditable)
-      if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || (editable && !controlSearch) || document.querySelector('dialog[open]')) {return}
-      if (appMain && getComputedStyle(appMain).display === 'none') {return}
-      if (!event.ctrlKey && !event.metaKey) {
-        if (event.key === '?') {
-          event.preventDefault()
-          help.current?.showModal()
-          return
-        }
-        if (event.shiftKey && event.key.toLowerCase() === 'f') {
-          event.preventDefault()
-          setShowTaskFilters(current => !current)
-          return
-        }
-        if (event.shiftKey && event.key.toLowerCase() === 'n') {
-          const input = document.activeElement?.closest('.workspace-project')?.querySelector<HTMLInputElement>('.task-composer input')
-            ?? appMain?.querySelector<HTMLInputElement>('.task-composer input')
-            ?? appMain?.querySelector<HTMLInputElement>('#project-name')
-          if (!input) {return}
-          event.preventDefault()
-          setShowProjects(true)
-          requestAnimationFrame(() => input.focus())
-          return
-        }
-      }
-      if (!slash && !controlSearch) {return}
-      event.preventDefault()
-      taskSearchRef.current?.focus()
-      taskSearchRef.current?.select()
-    }
-    document.addEventListener('keydown', handleWorkspaceShortcut)
-    return () => document.removeEventListener('keydown', handleWorkspaceShortcut)
-  }, [])
   const [error, setError] = useState<string | null>(null)
   const customFields = useMemo(() => state.customFields ?? [], [state.customFields])
   const view = useTaskViewPreferences(initialViewPreferences, customFields, onViewPreferencesChange, setError)
@@ -747,25 +699,8 @@ export function App({
       ) : null}
       </div>
       </div>
-      <dialog ref={help} className="workspace-setup shortcut-guide" aria-label="Keyboard shortcuts">
-        <div className="settings-heading">
-          <h2>Keyboard shortcuts</h2>
-          <button type="button" aria-label="Close shortcuts" onClick={() => help.current?.close()}><WorkspaceIcon name="close" /></button>
-        </div>
-        <dl>
-          <dt>Search tasks</dt><dd><kbd>/</kbd> or <kbd>Ctrl / ⌘ K</kbd></dd>
-          <dt>New task</dt><dd><kbd>Shift N</kbd></dd>
-          <dt>Toggle filters</dt><dd><kbd>Shift F</kbd></dd>
-          <dt>Save description</dt><dd><kbd>Ctrl / ⌘ Enter</kbd></dd>
-          <dt>Clear search or cancel rename</dt><dd><kbd>Esc</kbd></dd>
-          <dt>Show shortcuts</dt><dd><kbd>?</kbd></dd>
-        </dl>
-      </dialog>
-      <dialog ref={settings} id="workspace-setup" className="workspace-setup" aria-label="Workspace settings">
-        <div className="settings-heading">
-          <h2>Workspace settings</h2>
-          <button type="button" aria-label="Close settings" onClick={() => settings.current?.close()}><WorkspaceIcon name="close" /></button>
-        </div>
+      <ShortcutGuide dialog={help} />
+      <WorkspaceDialog dialog={settings} id="workspace-setup" title="Workspace settings" closeLabel="Close settings">
         {error ? <p>{error}</p> : null}
         <WorkspaceMetadataPanels
           areas={areas}
@@ -794,7 +729,7 @@ export function App({
           onRenamePerson={onRenamePerson}
           onRenameTag={onRenameTag}
         />
-      </dialog>
+      </WorkspaceDialog>
       {selectedTask ? (
         <TaskDetailPanel task={selectedTask} people={people} tags={tags} customFields={customFields}
           lists={index.listsByProject.get(selectedTask.projectId) ?? []} activeProjects={activeProjects}

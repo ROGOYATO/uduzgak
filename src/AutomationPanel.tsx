@@ -185,20 +185,83 @@ const ruleLabels: Record<ConditionKind | ActionKind, string> = {
   'list.move': 'Move to list', 'task.archive': 'Archive task',
 }
 
-function ValueSelect({ id, label, options, value, onChange }: {
+function TriggerSelect({ id, value, onChange }: {
   id: string
-  label: string
-  options: Array<ValueOption>
-  value: string
-  onChange: (value: string) => void
+  value: AutomationTrigger['kind']
+  onChange: (kind: AutomationTrigger['kind']) => void
 }) {
-  if (options.length === 0) {return null}
+  return (
+    <select id={id} value={value} onChange={event => {
+      const kind = triggerKinds.find(candidate => candidate === event.target.value)
+      if (kind) {onChange(kind)}
+    }}>
+      {triggerKinds.map(kind => <option key={kind} value={kind}>{triggerLabels[kind]}</option>)}
+    </select>
+  )
+}
+
+type RuleDraft<K> = { kind: K; value: string }
+
+function RuleFields<K extends ConditionKind | ActionKind, T>({ type, automation, state, kinds, draft, setDraft,
+  items, describe, build, onChange }: {
+  type: 'condition' | 'action'
+  automation: Automation
+  state: WorkspaceState
+  kinds: Array<K>
+  draft: RuleDraft<K>
+  setDraft: (draft: RuleDraft<K>) => void
+  items: Array<T>
+  describe: (item: T, state: WorkspaceState) => string
+  build: (kind: K, value: string) => T | null
+  onChange: (items: Array<T>) => void
+}) {
+  const title = type === 'condition' ? 'Condition' : 'Action'
+  const kindId = `automation-${type}-kind-${automation.id}`
+  const options = valueOptions(draft.kind, state)
+  const missing = options.length > 0 && !options.some(option => option.value === draft.value)
+  const pending = missing ? null : build(draft.kind, draft.value)
+
+  function changeKind(value: string) {
+    const kind = kinds.find(candidate => candidate === value)
+    if (!kind) {return}
+    const priority = kind === 'priority' || kind === 'priority.set'
+    setDraft({ kind, value: priority ? 'normal' : valueOptions(kind, state)[0]?.value ?? '' })
+  }
+
   return (
     <>
-      <label className="sr" htmlFor={id}>{label}</label>
-      <select id={id} value={value} onChange={event => onChange(event.target.value)}>
-        {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </select>
+      <h4>{title}s</h4>
+      {items.length === 0 ? <p>No {type}s</p> : (
+        <ul className="rule-entries">
+          {items.map((item, index) => (
+            <li key={index}>
+              <span>{describe(item, state)}</span>
+              <button type="button" aria-label={`Remove ${type} ${index + 1} from ${automation.name}`}
+                onClick={() => onChange(items.filter((_, candidate) => candidate !== index))}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="rule-fields">
+        <label htmlFor={kindId}>{title} type <span className="sr">for {automation.name}</span></label>
+        <select id={kindId} value={draft.kind} onChange={event => changeKind(event.target.value)}>
+          {kinds.map(kind => <option key={kind} value={kind}>{ruleLabels[kind]}</option>)}
+        </select>
+        {options.length > 0 && (
+          <select id={`automation-${type}-value-${automation.id}`} aria-label={`${title} value for ${automation.name}`}
+            value={missing ? '' : draft.value} onChange={event => setDraft({ ...draft, value: event.target.value })}>
+            {missing && !options.some(option => !option.value) && <option value="" disabled>Choose a value</option>}
+            {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        )}
+        <button type="button" disabled={!pending} onClick={() => {
+          if (pending) {onChange([...items, pending])}
+        }}>
+          Add {type} <span className="sr">to {automation.name}</span>
+        </button>
+      </div>
     </>
   )
 }
@@ -223,10 +286,8 @@ function AutomationEditor({
   onDelete: () => void
 }) {
   const [nameDraft, setNameDraft] = useState(automation.name)
-  const [conditionKind, setConditionKind] = useState<ConditionKind>('status')
-  const [conditionValue, setConditionValue] = useState('todo')
-  const [actionKind, setActionKind] = useState<ActionKind>('status.set')
-  const [actionValue, setActionValue] = useState('todo')
+  const [condition, setCondition] = useState<RuleDraft<ConditionKind>>({ kind: 'status', value: 'todo' })
+  const [action, setAction] = useState<RuleDraft<ActionKind>>({ kind: 'status.set', value: 'todo' })
 
   function submitRename(event: FormEvent) {
     event.preventDefault()
@@ -235,12 +296,6 @@ function AutomationEditor({
 
   const [expanded, setExpanded] = useState(false)
   const ready = automation.actions.length > 0
-  const conditionOptions = expanded ? valueOptions(conditionKind, state) : []
-  const actionOptions = expanded ? valueOptions(actionKind, state) : []
-  const pendingCondition = conditionOptions.some(option => option.value === conditionValue)
-    ? buildCondition(conditionKind, conditionValue) : null
-  const pendingAction = actionKind === 'task.archive' || actionOptions.some(option => option.value === actionValue)
-    ? buildAction(actionKind, actionValue) : null
 
   return (
     <article>
@@ -255,164 +310,40 @@ function AutomationEditor({
         </p>
       )}
       {expanded && <div className="collection-editor">
-      <form onSubmit={submitRename}>
-        <label htmlFor={`automation-name-${automation.id}`}>
-          Name <span className="sr">for {automation.name}</span>
-        </label>
-        <input
-          id={`automation-name-${automation.id}`}
-          value={nameDraft}
-          onChange={(event) => setNameDraft(event.target.value)}
-        />
-        <button type="submit">Save name <span className="sr">for {automation.name}</span></button>
-      </form>
+        <form onSubmit={submitRename}>
+          <label htmlFor={`automation-name-${automation.id}`}>
+            Name <span className="sr">for {automation.name}</span>
+          </label>
+          <input
+            id={`automation-name-${automation.id}`}
+            value={nameDraft}
+            onChange={(event) => setNameDraft(event.target.value)}
+          />
+          <button type="submit">Save name <span className="sr">for {automation.name}</span></button>
+        </form>
 
-      <label>
-        <input
-          type="checkbox"
-          checked={automation.enabled}
-          onChange={(event) => onEnabledChange(event.target.checked)}
-        />
-        Enabled <span className="sr">for {automation.name}</span>
-      </label>
+        <div className="rule-trigger">
+          <label>
+            <input type="checkbox" checked={automation.enabled}
+              onChange={event => onEnabledChange(event.target.checked)} />
+            Enabled <span className="sr">for {automation.name}</span>
+          </label>
+          <label htmlFor={`automation-trigger-${automation.id}`}>
+            Trigger <span className="sr">for {automation.name}</span>
+          </label>
+          <TriggerSelect id={`automation-trigger-${automation.id}`} value={automation.trigger.kind}
+            onChange={kind => onTriggerChange(triggerFromKind(kind))} />
+        </div>
+        <RuleFields type="condition" automation={automation} state={state} kinds={conditionKinds}
+          draft={condition} setDraft={setCondition} items={automation.conditions}
+          describe={conditionLabel} build={buildCondition} onChange={onConditionsChange} />
+        <RuleFields type="action" automation={automation} state={state} kinds={actionKinds}
+          draft={action} setDraft={setAction} items={automation.actions}
+          describe={actionLabel} build={buildAction} onChange={onActionsChange} />
 
-      <label htmlFor={`automation-trigger-${automation.id}`}>
-        Trigger <span className="sr">for {automation.name}</span>
-      </label>
-      <select
-        id={`automation-trigger-${automation.id}`}
-        value={automation.trigger.kind}
-        onChange={event => {
-          const kind = triggerKinds.find(candidate => candidate === event.target.value)
-          if (kind) {onTriggerChange(triggerFromKind(kind))}
-        }}
-      >
-        {triggerKinds.map((kind) => (
-          <option key={kind} value={kind}>
-            {triggerLabels[kind]}
-          </option>
-        ))}
-      </select>
-
-      <h4>Conditions</h4>
-      {automation.conditions.length === 0 ? <p>No conditions</p> : null}
-      <ul>
-        {automation.conditions.map((condition, index) => (
-          <li key={`${automation.id}-condition-${index}`}>
-            {conditionLabel(condition, state)}{' '}
-            <button
-              type="button"
-              onClick={() =>
-                onConditionsChange(
-                  automation.conditions.filter((_, candidate) => candidate !== index),
-                )
-              }
-            >
-              Remove condition {index + 1} from {automation.name}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="rule-fields">
-        <label htmlFor={`automation-condition-kind-${automation.id}`}>
-          Condition type <span className="sr">for {automation.name}</span>
-        </label>
-        <select
-          id={`automation-condition-kind-${automation.id}`}
-          value={conditionKind}
-          onChange={(event) => {
-            const nextKind = conditionKinds.find(candidate => candidate === event.target.value)
-            if (!nextKind) {return}
-            setConditionKind(nextKind)
-            setConditionValue(nextKind === 'priority' ? 'normal' : valueOptions(nextKind, state)[0]?.value ?? '')
-          }}
-        >
-          {conditionKinds.map((kind) => (
-            <option key={kind} value={kind}>
-              {ruleLabels[kind]}
-            </option>
-          ))}
-        </select>
-        <ValueSelect
-          id={`automation-condition-value-${automation.id}`}
-          label={`Condition value for ${automation.name}`}
-          options={conditionOptions}
-          value={conditionValue}
-          onChange={setConditionValue}
-        />
-        <button
-          type="button"
-          disabled={!pendingCondition}
-          onClick={() => {
-            if (pendingCondition) {
-              onConditionsChange([...automation.conditions, pendingCondition])
-            }
-          }}
-        >
-          Add condition <span className="sr">to {automation.name}</span>
+        <button type="button" onClick={onDelete}>
+          Delete automation <span className="sr">{automation.name}</span>
         </button>
-      </div>
-
-      <h4>Actions</h4>
-      {automation.actions.length === 0 ? <p>No actions</p> : null}
-      <ul>
-        {automation.actions.map((action, index) => (
-          <li key={`${automation.id}-action-${index}`}>
-            {actionLabel(action, state)}{' '}
-            <button
-              type="button"
-              onClick={() =>
-                onActionsChange(
-                  automation.actions.filter((_, candidate) => candidate !== index),
-                )
-              }
-            >
-              Remove action {index + 1} from {automation.name}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="rule-fields">
-        <label htmlFor={`automation-action-kind-${automation.id}`}>
-          Action type <span className="sr">for {automation.name}</span>
-        </label>
-        <select
-          id={`automation-action-kind-${automation.id}`}
-          value={actionKind}
-          onChange={(event) => {
-            const nextKind = actionKinds.find(candidate => candidate === event.target.value)
-            if (!nextKind) {return}
-            setActionKind(nextKind)
-            setActionValue(nextKind === 'priority.set' ? 'normal' : valueOptions(nextKind, state)[0]?.value ?? '')
-          }}
-        >
-          {actionKinds.map((kind) => (
-            <option key={kind} value={kind}>
-              {ruleLabels[kind]}
-            </option>
-          ))}
-        </select>
-        <ValueSelect
-          id={`automation-action-value-${automation.id}`}
-          label={`Action value for ${automation.name}`}
-          options={actionOptions}
-          value={actionValue}
-          onChange={setActionValue}
-        />
-        <button
-          type="button"
-          disabled={!pendingAction}
-          onClick={() => {
-            if (pendingAction) {onActionsChange([...automation.actions, pendingAction])}
-          }}
-        >
-          Add action <span className="sr">to {automation.name}</span>
-        </button>
-      </div>
-
-      <button type="button" onClick={onDelete}>
-        Delete automation {automation.name}
-      </button>
       </div>}
     </article>
   )
@@ -469,20 +400,7 @@ export function AutomationPanel({
           onChange={(event) => setName(event.target.value)}
         />
         <label htmlFor="new-automation-trigger">New automation trigger</label>
-        <select
-          id="new-automation-trigger"
-          value={triggerKind}
-          onChange={event => {
-            const kind = triggerKinds.find(candidate => candidate === event.target.value)
-            if (kind) {setTriggerKind(kind)}
-          }}
-        >
-          {triggerKinds.map((kind) => (
-            <option key={kind} value={kind}>
-              {triggerLabels[kind]}
-            </option>
-          ))}
-        </select>
+        <TriggerSelect id="new-automation-trigger" value={triggerKind} onChange={setTriggerKind} />
         <label>
           <input
             type="checkbox"
