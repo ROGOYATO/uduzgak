@@ -99,7 +99,7 @@ describe('WorkspaceRoot linked-Task Goals', () => {
     const { storage } = setup(undefined, tasks, 'Review 101')
     fireEvent.click(screen.getByLabelText('Toggle goal Launch goal'))
     expect(screen.getAllByLabelText(/^Link Review /)).toHaveLength(100)
-    fireEvent.click(screen.getByText('Next', { selector: 'button' }))
+    fireEvent.click(screen.getByLabelText('Next page'))
     fireEvent.click(screen.getByLabelText('Link Review 100 to Launch goal'))
     fireEvent.change(screen.getByLabelText('Search tasks for Launch goal'), { target: { value: 'review 204' } })
     expect(screen.getAllByLabelText(/^Link Review /)).toHaveLength(1)

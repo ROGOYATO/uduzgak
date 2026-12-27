@@ -25,7 +25,7 @@
 .collection-editor fieldset { margin-top: 12px; min-width: 0 }
 .collection-editor fieldset:not(.goal-links), .goal-link-options { max-height: 280px; overflow: auto }
 .goal-links input[type=search] { width: 100%; margin-block: 6px }
-.goal-links .target-pages { margin-bottom: 6px; color: var(--muted); font-size: 12px }
+.goal-links .task-pager { margin-bottom: 6px }
 .workspace-secondary .goal-link-options label { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; cursor: pointer }
 .goal-summary { white-space: pre-line }
 .goal-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 12px 0 }

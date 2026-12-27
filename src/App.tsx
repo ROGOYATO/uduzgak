@@ -36,7 +36,7 @@ import { GanttViewControls } from './GanttViewControls'
 import { WorkspaceProjectNavigation } from './WorkspaceProjectNavigation'
 import { useGanttInteraction } from './GanttInteraction'
 import { GanttProjectOverview } from './GanttProjectOverview'
-import { taskPageSize } from './domain/task-view-projections'
+import { TaskPager } from './TaskPager'
 import { useTaskPage } from './useTaskPage'
 import { deriveWorkspaceTaskIndex } from './domain/workspace-task-view-index'
 import { summarizeTasks } from './domain/task-summary'
@@ -420,22 +420,10 @@ export function App({
         }}>Undo reorder</button>}
         <BoardStatusFeedback interaction={board} showUndo={taskViewMode === 'board'} />
       </div>
-      {pageCount > 1 ? (
-        <label>
-          {pageLabel}
-          <select aria-label={pageLabel} value={page}
-            onChange={event => {
-              setDetailTaskId(null)
-              changePage(Number(event.target.value))
-            }}>
-            {Array.from({ length: pageCount }, (_, i) => (
-              <option key={i} value={i + 1}>
-                {i + 1} ({i * taskPageSize + 1} to {Math.min((i + 1) * taskPageSize, matchCount)} of {matchCount})
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
+      {pageCount > 1 && (
+        <TaskPager label={pageLabel} count={matchCount} page={page} pageCount={pageCount}
+          onChange={number => {setDetailTaskId(null); changePage(number)}} />
+      )}
       <div className="workspace-selection" data-bulk={bulkSelectionMode} role="region" aria-label="Task selection">
         <label>
           <input

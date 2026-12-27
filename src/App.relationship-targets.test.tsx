@@ -19,7 +19,7 @@ it('keeps a selected relationship target across pages and searches', () => {
   const target = screen.getByLabelText<HTMLSelectElement>('Relationship target from Source')
   expect(target.options).toHaveLength(101)
   expect(screen.queryByText('Target: Source')).toBeNull()
-  fireEvent.click(screen.getByText('Next', { selector: 'button' }))
+  fireEvent.click(screen.getByLabelText('Next page'))
   fireEvent.change(target, { target: { value: '150' } })
   const search = screen.getByLabelText('Search relationship targets for Source')
   fireEvent.change(search, { target: { value: 'REVIEW 204' } })
