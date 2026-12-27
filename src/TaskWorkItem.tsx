@@ -193,7 +193,7 @@ export function TaskWorkItemControls({
   const dates = (
     <>
       {onChangeTaskStartDate ? (
-        <div className="task-quick-field">
+        <div className="task-quick-field task-date" data-placeholder={task.startDate ? undefined : 'Set start date'}>
           <label htmlFor={`task-start-date-${task.id}`}>
             Start date
           </label>
@@ -214,7 +214,7 @@ export function TaskWorkItemControls({
       ) : null}
 
       {onChangeTaskDueDate ? (
-        <div className="task-quick-field">
+        <div className="task-quick-field task-date" data-placeholder={task.dueDate ? undefined : 'Set due date'}>
           <label htmlFor={`task-due-date-${task.id}`}>
             Due date
           </label>
