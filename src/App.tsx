@@ -1,13 +1,12 @@
 import { projectColorValue } from './domain/project-color'
-import { WorkflowBoard, WorkflowControls } from './WorkflowBoard'
+import { WorkflowControls } from './WorkflowBoard'
 import { FirstStep } from './FirstStep'
 import { WorkspaceIcon } from './WorkspaceIcon'
-import { TaskCalendarView } from './TaskCalendarView'
+import { ProjectHeading, ProjectTaskView } from './ProjectTaskView'
 import { GanttScheduleEditor } from './GanttScheduleEditor'
 import { TaskViewToolbar } from './TaskViewToolbar'
-import { TaskWorkItem, TaskWorkItemControls } from './TaskWorkItem'
+import { TaskWorkItemControls } from './TaskWorkItem'
 import type { TaskWorkItemCommands } from './TaskWorkItem'
-import { TaskTableView, TaskTimelineView } from './TaskCompactViews'
 import { WorkspaceProjectManagement } from './WorkspaceProjectManagement'
 import type { ProjectManagementCommands } from './WorkspaceProjectManagement'
 import { TaskDetailPanel } from './TaskDetailPanel'
@@ -26,7 +25,7 @@ import { BulkTaskActions } from './BulkTaskActions'
 import type { BulkTaskCommands } from './BulkTaskActions'
 import { useTaskViewPreferences } from './useTaskViewPreferences'
 import { useTaskBulkSelection } from './useTaskBulkSelection'
-import { BoardColumn, BoardStatusFeedback, useBoardStatusInteraction } from './BoardStatusInteraction'
+import { BoardStatusFeedback, useBoardStatusInteraction } from './BoardStatusInteraction'
 import type { TaskStatusTransition } from './application/task-status-transition'
 import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import type { WorkspaceMetadataCommands } from './WorkspaceMetadataPanels'
@@ -36,7 +35,6 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { GanttViewControls } from './GanttViewControls'
 import { WorkspaceProjectNavigation } from './WorkspaceProjectNavigation'
 import { useGanttInteraction } from './GanttInteraction'
-import { GanttProjectOverview } from './GanttProjectOverview'
 import { TaskPager } from './TaskPager'
 import { useTaskPage } from './useTaskPage'
 import { deriveWorkspaceTaskIndex } from './domain/workspace-task-view-index'
@@ -210,7 +208,14 @@ export function App({
     page, pageCount, sections, visibleTasks, visibleTaskIds, changePage,
     calendarMonths, changeCalendarMonth,
   } = useTaskPage(index, view, customFields)
-  const pageLabel = taskViewMode === 'board' ? 'Board page' : 'Task list page'
+  const pageLabel = taskViewMode === 'board' ? 'Board page' : taskViewMode === 'table' ? 'Table page' : 'Task list page'
+  const filtersActive = searchQuery !== '' || statusFilter !== 'all' || priorityFilter !== 'all' ||
+    dueDateFilter !== 'all' || effectiveCustomFieldFilter !== undefined
+  function resetBoardFilters() {
+    view.clearFilters()
+    board.setMessage('Board filters cleared')
+    taskSearchRef.current?.focus()
+  }
   const detailTask = detailTaskId === null ? undefined : index.activeTasksById.get(detailTaskId)
   const selectedTask = detailTask && (effectiveProjectView === 'all' || effectiveProjectView === detailTask.projectId) ? detailTask : undefined
   const selectedTaskId = selectedTask?.id
@@ -461,126 +466,19 @@ export function App({
       {activeProjects.length === 0 ? (
         <p className="no-projects">No projects yet.</p>
       ) : (
-        sections.map(({ project, projectLists, tasks, onOtherPage, projection, projectSummary }) => {
-          const renderTask = (task: Task) => {
-            if (bulkSelectionMode && taskViewMode === 'list') {
-              return (
-                <li className="bulk-row" key={`task:${task.id}`}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      id={`bulk-row-${task.id}`}
-                      aria-label={`Select task ${task.title}`}
-                      checked={selectedVisibleTaskIdSet.has(task.id)}
-                      onChange={(event) =>
-                        changeVisibleTaskSelection(
-                          task.id,
-                          event.target.checked,
-                        )
-                      }
-                    />
-                    <span>{task.title}</span>
-                  </label>
-                  <span className="task-tag" data-status={task.status}>{task.status === 'todo' ? 'To do' : task.status}</span>
-                </li>
-              )
-            }
-
-            return <TaskWorkItem key={`task:${task.id}`} {...taskWorkItemProps(task)}
-              detailsOpen={selectedTaskId === task.id}
-              selected={selectedVisibleTaskIdSet.has(task.id)}
-              onOpenDetails={() => setDetailTaskId(task.id)}
-              onSelect={selected => {
-                changeVisibleTaskSelection(task.id, selected)
-                if (selected && taskViewMode === 'list') {
-                  requestAnimationFrame(() => document.getElementById(`bulk-row-${task.id}`)?.focus({ preventScroll: true }))
-                }
-              }} />
-          }
-
+        sections.map(section => {
+          const { project, projectLists, projectSummary } = section
+          const composer = <TaskCreator focusedList={focusedList} project={project} lists={projectLists} editing={hierarchy.task} />
           return (
             <section key={project.id} className="workspace-project" data-vacant={!projectSummary.total}>
-              <div className="project-headline">
-                <h2><span className="project-dot" aria-hidden="true" style={{ backgroundColor: projectColorValue(project.id, viewPreferences.projectColors) }} />{project.name}</h2>
-                <p className="project-summary">
-                  {projectSummary.done} of {projectSummary.total} tasks done
-                </p>
-
-                <p className="project-visible-count">
-                  Showing {tasks.length} of {projectSummary.total} tasks
-                </p>
-                <a className="project-management-link" aria-label="Manage project" title="Manage project" onClick={() => {
-                  const panel = document.getElementById(`project-management-${project.id}`)
-                  panel?.setAttribute('open', '')
-                }} href={`#project-management-${encodeURIComponent(project.id)}`}>
-                  <WorkspaceIcon name="more" />
-                </a>
-              </div>
-              {noTasks && visibleProjects.length === 1 && taskViewMode !== 'board' ? (
-                <FirstStep><TaskCreator focusedList={focusedList} project={project} lists={projectLists} editing={hierarchy.task} /></FirstStep>
-              ) : <TaskCreator focusedList={focusedList} project={project} lists={projectLists} editing={hierarchy.task} />}
-
-              {tasks.length === 0 && taskViewMode !== 'board' ? (
-                <p className="project-empty">{onOtherPage ? 'Matching tasks are on another page.' :
-                  projectSummary.total === 0 ? 'No tasks yet.' : 'No matching tasks.'}</p>
-              ) : (
-                <>
-                  {taskViewMode === 'board' ? (
-                    <>
-                      {searchQuery !== '' || statusFilter !== 'all' || priorityFilter !== 'all' || dueDateFilter !== 'all' || effectiveCustomFieldFilter !== undefined ? (
-                        <button type="button" data-testid="board-reset-filters" title="Clear active Board task filters" aria-description="Clear filters while keeping the current view" onClick={() => {
-                          view.clearFilters()
-                          board.setMessage('Board filters cleared')
-                          taskSearchRef.current?.focus()
-                        }}>Show all Board tasks</button>
-                      ) : null}
-                      <p role="status" aria-label="Board visible summary">
-                        {tasks.length} of {projectSummary.total} tasks visible
-                      </p>
-                      {onOtherPage ? <p>Matching tasks are on another page.</p> : null}
-                      <p id={`board-keyboard-help-${project.id}`}>Use status buttons or the status selector to move tasks without dragging.</p>
-                    </>
-                  ) : null}
-                  {projection.mode === 'table' ? (
-                    <TaskTableView projectName={project.name} rows={projection.rows} interaction={compactInteraction} />
-                  ) : projection.mode === 'timeline' ? (
-                    <TaskTimelineView projectName={project.name} items={projection.items} interaction={compactInteraction} />
-                  ) : projection.mode === 'calendar' ? (
-                    <TaskCalendarView focus={calendarMonths.get(project.id) ?? ''}
-                      setFocus={month => changeCalendarMonth(project.id, month)}
-                      onDueDate={onChangeTaskDueDate} sections={projection.sections} interaction={compactInteraction} />
-                  ) : projection.mode === 'gantt' ? (
-                    <GanttProjectOverview projectName={project.name} tasks={tasks} relationships={relationships}
-                      gantt={gantt} interaction={compactInteraction} />
-                  ) : projection.mode === 'board' && boardField ? (
-                    <WorkflowBoard field={boardField} tasks={tasks} projectName={project.name} renderTask={renderTask}
-                      onChangeTaskCustomFieldValue={onChangeTaskCustomFieldValue} endDrag={board.endDrag} announce={board.setMessage} />
-                  ) : projection.mode === 'board' ? (
-                    <ul className="task-board" aria-label={`Board for ${project.name}`}>
-                      {projection.columns.map(column => (
-                        <BoardColumn key={column.key} projectId={project.id} status={column.key}
-                          count={column.tasks.length} interaction={board}>
-                          {column.tasks.map(renderTask)}
-                        </BoardColumn>
-                      ))}
-                    </ul>
-                  ) : (
-                    <>
-                    {!bulkSelectionMode ? (
-                      <div className="list-labels" aria-hidden="true">
-                        <span>Task name</span><span>Status</span><span>Priority</span><span>Start date</span><span>Due date</span>
-                      </div>
-                    ) : null}
-                    <ul>
-                      {projection.groups.flatMap(bucket => [
-                        taskGroup !== 'none' ? <li key={`group:${bucket.key}`}><h3>{bucket.label}</h3></li> : null,
-                        ...bucket.tasks.map(renderTask),
-                      ])}
-                    </ul>
-                    </>
-                  )}
-                </>
-              )}
+              <ProjectHeading section={section} color={projectColorValue(project.id, viewPreferences.projectColors)} />
+              {noTasks && visibleProjects.length === 1 && taskViewMode !== 'board' ? <FirstStep>{composer}</FirstStep> : composer}
+              <ProjectTaskView section={section} interaction={compactInteraction} itemProps={taskWorkItemProps}
+                grouped={taskGroup !== 'none'} bulk={bulkSelectionMode}
+                calendar={{ focus: calendarMonths.get(project.id) ?? '', onDueDate: onChangeTaskDueDate,
+                  setFocus: month => changeCalendarMonth(project.id, month) }}
+                schedule={{ relationships, gantt }} board={board} field={boardField}
+                onChangeField={onChangeTaskCustomFieldValue} clearFilters={filtersActive ? resetBoardFilters : undefined} />
               <WorkspaceProjectManagement project={project} activeProjects={activeProjects}
                 color={viewPreferences.projectColors?.[project.id]}
                 onColorChange={color => {

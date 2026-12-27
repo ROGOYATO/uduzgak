@@ -46,7 +46,7 @@ returns focus to the button. Cards preview two lines of the description.
 | List | Manual ordering by drag handle, move menu or arrows within sibling groups. Undo the latest reorder until the next workspace edit. Flat or grouped by status, priority or List. Pages show up to 100 tasks. Search covers all matches and bulk edits apply to the current page. |
 | Board | Group by status or a Select custom field. Create workflows and columns from the board. Drag or select a custom stage independently of task status. Pages of up to 100 tasks split into To do, Doing and Done. Search covers all pages and bulk edits apply to visible cards. Full-column drop targets, pointer and keyboard moves, filter reset and safe one-step Undo |
 | Calendar | Month navigation, Today and All months, drag to reschedule due dates, daily counts, scrollable busy days on desktop, a narrow-screen agenda with weekdays, undated Tasks last. Each project remembers its month while switching views. Bulk actions include only visible months and undated tasks. |
-| Table | Single selectable row per Task with status, priority, due date and list. Narrow screens stack the five fields without horizontal scrolling. Edit in the shared details panel |
+| Table | Pages of up to 100 tasks. Search covers all pages and bulk edits apply to the current page. Single selectable row per Task with status, priority, due date and list. Narrow screens stack the five fields without horizontal scrolling. Edit in the shared details panel |
 | Timeline | Week, month, year and fit ranges with status-colored lanes. Single selectable entry per Task in due-date order, undated Tasks last; edit in the shared details panel |
 | Gantt | Fit, week, month and year ranges, external duration labels for narrow bars, date-scaled bars, duration-preserving drag within the visible range, keyboard date editor, milestones, baselines, dependencies and conflicts, critical paths, working-week and holiday calendar, resource contention and derived forecast dates |
 | Search and sort | Title/description search and view selection; collapsible status/priority/due-date and custom-field filters; created/title/due-date/priority/manual/custom-field sort |
@@ -56,7 +56,7 @@ returns focus to the button. Cards preview two lines of the description.
 | Automations | Collapsed trigger, condition and action summaries, incomplete-rule indicators, local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
 | Goals and dashboard | Compact manual or linked-Task goals with expandable editors, searchable pages of up to 100 tasks per linked goal, progress, counts, distribution charts, due-date attention and Project completion |
 
-List, Board, relationship targets and linked goals share previous, next and direct page controls.
+List, Board, Table, relationship targets and linked goals share previous, next and direct page controls.
 
 All views use the same filtered and ordered active Tasks. Gantt forecasts are
 derived, not saved schedule changes. Undo records a new edit and expires after the next workspace change.

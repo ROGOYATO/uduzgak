@@ -51,7 +51,7 @@ function projectView(mode: Exclude<TaskViewMode, 'list'>, tasks: Array<Task>, li
 
 /** Count tasks across projects. A heading never consumes a page slot. */
 export function createTaskPage({ mode, group, matches, projects, listsByProject, requestedPage, calendarMonths }: TaskPageInput) {
-  const paged = mode === 'list' || mode === 'board'
+  const paged = mode === 'list' || mode === 'board' || mode === 'table'
   const pageCount = paged ? Math.max(1, Math.ceil(matches.length / taskPageSize)) : 1
   const page = Math.min(Math.max(1, requestedPage), pageCount)
   const start = (page - 1) * taskPageSize

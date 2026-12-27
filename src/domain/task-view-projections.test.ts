@@ -79,5 +79,8 @@ it('carries a group across pages and counts only tasks across project boundaries
   expect(boardEnd.sections[1].projection).toMatchObject({
     columns: [{ tasks: [last] }, { tasks: [] }, { tasks: [] }],
   })
+  const tableEnd = createTaskPage({ ...input, mode: 'table', requestedPage: 2 })
+  expect(tableEnd.visibleTasks).toEqual([open[99], open[100], last])
+  expect(tableEnd.sections[1].projection).toMatchObject({ mode: 'table', rows: [{ taskId: last.id }] })
   expect(createTaskPage({ ...input, mode: 'calendar' }).visibleTasks).toEqual(input.matches)
 })
