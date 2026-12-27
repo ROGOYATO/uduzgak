@@ -212,5 +212,13 @@ export function saveWorkspace(
     workspace,
   }
 
-  store.setItem(STORAGE_KEY, JSON.stringify(document))
+  const serialized = JSON.stringify(document)
+  try {
+    store.setItem(STORAGE_KEY, serialized)
+  } catch (error) {
+    if (error instanceof Error && error.name === 'QuotaExceededError') {
+      throw new Error('Workspace not saved. Browser storage is full. Export a backup from Data & sync before freeing space, then retry.', { cause: error })
+    }
+    throw error
+  }
 }

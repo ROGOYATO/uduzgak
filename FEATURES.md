@@ -73,7 +73,7 @@ data. View-specific filters and sort restore when returning to a layout.
 
 | Capability | Implemented behavior |
 | --- | --- |
-| Local Workspace | Validated version-1 documents, transactional persistence and invalid-data recovery |
+| Local Workspace | Validated version-1 documents, transactional persistence and invalid-data recovery. A full browser store rejects the workspace edit and shows backup and retry guidance. |
 | Preferences | Separate versioned document, best-effort persistence and stale Project repair |
 | Backups | Versioned JSON export/import of Workspace and preferences; invalid import retains current data |
 | Migration | Stepwise versioned migration framework; current format remains version 1 |
