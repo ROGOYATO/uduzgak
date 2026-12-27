@@ -283,7 +283,17 @@ export function App({
     dueDateFilter, effectiveCustomFieldFilter, taskSort, customFields, effectiveCustomFieldSort])
   const pageLabel = taskViewMode === 'board' ? 'Board page' : 'Task list page'
   const [requestedPage, setRequestedPage] = useState({ preferences: viewPreferences, number: 1 })
+  const [calendarMonths, setCalendarMonths] = useState(new Map<string, string>())
+  function changeCalendarMonth(projectId: string, month: string) {
+    setCalendarMonths(current => {
+      const next = new Map(current)
+      if (month) {next.set(projectId, month)}
+      else {next.delete(projectId)}
+      return next
+    })
+  }
   const { page, pageCount, sections, visibleTasks } = createTaskPage({
+    calendarMonths,
     mode: taskViewMode, group: taskGroup, matches, projects: visibleProjects,
     listsByProject: index.listsByProject,
     requestedPage: requestedPage.preferences === viewPreferences ? requestedPage.number : 1,
@@ -485,7 +495,7 @@ export function App({
         {activeProjects.length > 0 && activeTasks.length === 0 ? (
           <p role="status" aria-label="No tasks in workspace">No tasks yet. Add a task to a project below.</p>
         ) : null}
-        {visibleTaskIds.length === 0 && activeTasks.length > 0 ? (
+        {matches.length === 0 && activeTasks.length > 0 ? (
           <div role="status" aria-label="No matching tasks">
             <p>No tasks match the current filters.</p>
             <button type="button" onClick={() => {
@@ -639,7 +649,9 @@ export function App({
                   ) : projection.mode === 'timeline' ? (
                     <TaskTimelineView projectName={project.name} items={projection.items} interaction={compactInteraction} />
                   ) : projection.mode === 'calendar' ? (
-                    <TaskCalendarView onDueDate={onChangeTaskDueDate} sections={projection.sections} interaction={compactInteraction} />
+                    <TaskCalendarView focus={calendarMonths.get(project.id) ?? ''}
+                      setFocus={month => changeCalendarMonth(project.id, month)}
+                      onDueDate={onChangeTaskDueDate} sections={projection.sections} interaction={compactInteraction} />
                   ) : projection.mode === 'gantt' ? (
                     <GanttProjectOverview projectName={project.name} tasks={tasks} relationships={relationships}
                       gantt={gantt} interaction={compactInteraction} />

@@ -29,3 +29,24 @@ it.each([
   fireEvent.click(screen.getByRole('button', { name: 'Apply bulk status' }))
   expect(apply).toHaveBeenCalledWith(['100'], 'todo')
 })
+
+it('limits calendar bulk edits to the focused month per project and visible undated tasks', () => {
+  const now = '2026-12-15T00:00:00.000Z'
+  const projects = ['Design', 'Launch'].map(name => createProject({ id: name, name, now }))
+  const tasks = projects.flatMap(project => ['2026-12-14', '2027-01-02', undefined].map((dueDate, i) => {
+    const id = project.id + i
+    return { ...createTask({ id, title: id, projectId: project.id, now }), dueDate }
+  }))
+  const apply = vi.fn()
+  render(<App state={{ projects, tasks }} onChangeTasksStatus={apply} />)
+  fireEvent.change(screen.getByLabelText('Task view'), { target: { value: 'calendar' } })
+  fireEvent.click(screen.getAllByLabelText('Next month')[0])
+  expect(screen.queryByLabelText('Select task Design0')).toBeNull()
+  fireEvent.click(screen.getByLabelText('Select all visible tasks'))
+  fireEvent.click(screen.getByRole('button', { name: 'Apply bulk status' }))
+  expect(apply).toHaveBeenCalledWith(['Design1', 'Design2', 'Launch0', 'Launch1', 'Launch2'], 'todo')
+  fireEvent.click(screen.getAllByRole('button', { name: 'All months' })[0])
+  fireEvent.click(screen.getByLabelText('Select all visible tasks'))
+  fireEvent.click(screen.getByRole('button', { name: 'Apply bulk status' }))
+  expect(apply).toHaveBeenLastCalledWith(tasks.map(task => task.id), 'todo')
+})

@@ -22,6 +22,7 @@ interface TaskPageInput {
   matches: Array<Task>
   projects: ReadonlyArray<Project>
   listsByProject: ReadonlyMap<string, Array<TaskList>>
+  calendarMonths?: ReadonlyMap<string, string>
   requestedPage: number
 }
 
@@ -49,7 +50,7 @@ function projectView(mode: Exclude<TaskViewMode, 'list'>, tasks: Array<Task>, li
 }
 
 /** Count tasks across projects. A heading never consumes a page slot. */
-export function createTaskPage({ mode, group, matches, projects, listsByProject, requestedPage }: TaskPageInput) {
+export function createTaskPage({ mode, group, matches, projects, listsByProject, requestedPage, calendarMonths }: TaskPageInput) {
   const paged = mode === 'list' || mode === 'board'
   const pageCount = paged ? Math.max(1, Math.ceil(matches.length / taskPageSize)) : 1
   const page = Math.min(Math.max(1, requestedPage), pageCount)
@@ -84,6 +85,12 @@ export function createTaskPage({ mode, group, matches, projects, listsByProject,
     const projection: TaskViewProjection = { mode, groups }
     return { project, projectLists, tasks, onOtherPage: matched.length > 0 && tasks.length === 0, projection }
   })
-  const visibleTasks = pageCount > 1 ? sections.flatMap(section => section.tasks) : matches
+  let visibleTasks = pageCount > 1 ? sections.flatMap(section => section.tasks) : matches
+  if (mode === 'calendar' && calendarMonths?.size) {
+    visibleTasks = matches.filter(task => {
+      const month = calendarMonths.get(task.projectId)
+      return !month || !task.dueDate || task.dueDate.slice(0, 7) === month
+    })
+  }
   return { page, pageCount, sections, visibleTasks }
 }
