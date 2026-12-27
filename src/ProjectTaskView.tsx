@@ -100,7 +100,7 @@ export function ProjectTaskView({ section, interaction, itemProps, bulk, grouped
           )}
           <p role="status" aria-label="Board visible summary">{tasks.length} of {projectSummary.total} tasks visible</p>
           {onOtherPage && <p>{otherPage}</p>}
-          <p id={`board-keyboard-help-${project.id}`}>Use status buttons or the status selector to move tasks without dragging.</p>
+          <p id={`board-keyboard-help-${project.id}`}>Use the status selector to move tasks without dragging.</p>
           {field ? (
             <WorkflowBoard field={field} tasks={tasks} projectName={project.name} renderTask={renderTask}
               onChangeTaskCustomFieldValue={onChangeField} endDrag={board.endDrag} announce={board.setMessage} />

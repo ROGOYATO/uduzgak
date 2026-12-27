@@ -55,7 +55,7 @@ summary { padding: 7px; font-weight: 500; border-radius: 6px }
 form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 [role=alert], .task-action-destructive { color: #b21e39 }
 .sr, .skip-link:not(:focus), .workspace-navigation:not(:focus-within), .workspace-summary,
-.task-selection-text, .task-search-shortcut-hint, .workspace-search-field label,
+.task-search-shortcut-hint, .workspace-search-field label,
 .workspace-toolbar label, .workspace-project-picker label, #project-create label, .task-composer label,
 .project-visible-count, .no-projects, .workspace-selection [aria-label="Visible task count"],
 .task-work-item .task-quick-fields > div > label, [aria-label="Board visible summary"] {

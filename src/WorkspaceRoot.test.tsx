@@ -1098,7 +1098,7 @@ describe('WorkspaceRoot subtasks', () => {
 
 
 describe('WorkspaceRoot subtask summaries', () => {
-  it('shows immediate subtask counts for each task', () => {
+  it('shows immediate subtask counts only for parents', () => {
     const storage = new MemoryStore()
     const store = createWorkspaceStore(storage)
     const ids = ['project-1', 'task-1', 'task-2']
@@ -1117,9 +1117,7 @@ describe('WorkspaceRoot subtask summaries', () => {
       screen.getByLabelText('Subtask count for Draft experiment plan').textContent,
     ).toBe('1 subtask')
     expect(screen.getByText('Calibrate camera')).toBeTruthy()
-    expect(
-      screen.getByLabelText('Subtask count for Calibrate camera').textContent,
-    ).toBe('0 subtasks')
+    expect(screen.queryByLabelText('Subtask count for Calibrate camera')).toBeNull()
   })
 })
 

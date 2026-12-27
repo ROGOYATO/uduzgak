@@ -40,7 +40,7 @@ export function useBoardStatusInteraction(tasks: Array<Task>, changeStatus?: Cha
     target?.focus()
   })
 
-  function move(task: Task, status: TaskStatus, source: 'drop' | 'button', keyboard = false) {
+  function move(task: Task, status: TaskStatus, source: 'drop' | 'selector') {
     if (task.status === status) {
       setMessage(`${task.title} is already in ${labels[status]}`)
       return
@@ -62,7 +62,7 @@ export function useBoardStatusInteraction(tasks: Array<Task>, changeStatus?: Cha
       : source === 'drop'
         ? `Moved ${task.title} into ${status}`
         : `Moved ${task.title} to ${labels[status]}`)
-    if (keyboard) {pendingFocus.current = task.id}
+    if (source === 'selector') {pendingFocus.current = task.id}
   }
 
   const dragged = useRef<Task | null>(null)
@@ -135,19 +135,18 @@ export function useBoardStatusInteraction(tasks: Array<Task>, changeStatus?: Cha
     }
   }
 
-  function select(taskId: string, status: TaskStatus, restoreFocus = false) {
-    const task = tasks.find(item => item.id === taskId)
-    const result = changeStatus?.(taskId, status)
-    if (restoreFocus && result) {pendingFocus.current = taskId}
+  function select(task: Task, status: TaskStatus, onBoard: boolean) {
+    if (onBoard) {return move(task, status, 'selector')}
+    const result = changeStatus?.(task.id, status)
     if (result) {
       setMessage('')
-      setPendingUndo(task && result.undo ? {
-        taskId, title: task.title, previousStatus: task.status, reversal: result.undo, fromSelector: true,
+      setPendingUndo(result.undo ? {
+        taskId: task.id, title: task.title, previousStatus: task.status, reversal: result.undo, fromSelector: true,
       } : null)
     }
   }
 
-  return { message, setMessage, undo, clearUndo: () => setPendingUndo(null), move, startDrag, dragOver, dragLeave, endDrag, drop, restore, select }
+  return { message, setMessage, undo, clearUndo: () => setPendingUndo(null), startDrag, dragOver, dragLeave, endDrag, drop, restore, select }
 }
 
 type Interaction = ReturnType<typeof useBoardStatusInteraction>
@@ -176,27 +175,6 @@ export function BoardStatusFeedback({ interaction, showUndo }: {
         >Undo</button>
       ) : null}
     </>
-  )
-}
-
-export function BoardStatusActions({ task, interaction }: { task: Task; interaction: Interaction }) {
-  const quickTransitions: Array<TaskStatus> = task.status === 'todo'
-    ? ['doing', 'done']
-    : task.status === 'doing' ? ['done', 'todo'] : ['doing', 'todo']
-
-  return (
-    <div className="task-board-actions" role="group" aria-label={`Board status actions for ${task.title}`} aria-describedby={`board-keyboard-help-${task.projectId}`}>
-      {quickTransitions.map(status => {
-        const direct = (task.status === 'todo' && status === 'done') || (task.status === 'done' && status === 'todo')
-        return (
-          <button key={status} type="button"
-            aria-label={`Move ${task.title}${direct ? ' directly' : ''} to ${labels[status]}`}
-            onClick={event => interaction.move(task, status, 'button', event.detail === 0)}>
-            To {labels[status]}
-          </button>
-        )
-      })}
-    </div>
   )
 }
 

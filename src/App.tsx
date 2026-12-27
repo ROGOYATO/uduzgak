@@ -421,8 +421,7 @@ export function App({
       ) : null}
       <button type="button" className="toggle-projects" title={showProjects ? "Hide projects and tasks" : "Show projects and tasks"} aria-controls="workspace-projects"
         aria-label={showProjects ? "Hide projects and tasks" : "Show projects and tasks"} aria-expanded={showProjects} onClick={() => setShowProjects(value => !value)}>
-        <span className="sr">{showProjects ? "Hide projects and tasks" : "Show projects and tasks"}</span>
-        {showProjects ? '−' : '+'}
+        <WorkspaceIcon name="chevron" />
       </button>
       <div id="workspace-projects" role="region" aria-label="Projects and tasks" className="workspace-projects" hidden={!showProjects}>
 
@@ -447,8 +446,10 @@ export function App({
           const composer = <TaskCreator focusedList={focusedList} project={project} lists={projectLists} editing={hierarchy.task} />
           return (
             <section key={project.id} className="workspace-project" data-vacant={!projectSummary.total}>
-              <ProjectHeading section={section} color={projectColorValue(project.id, viewPreferences.projectColors)} />
-              {noTasks && visibleProjects.length === 1 && taskViewMode !== 'board' ? <FirstStep>{composer}</FirstStep> : composer}
+              <div className="project-bar">
+                <ProjectHeading section={section} color={projectColorValue(project.id, viewPreferences.projectColors)} />
+                {noTasks && visibleProjects.length === 1 && taskViewMode !== 'board' ? <FirstStep>{composer}</FirstStep> : composer}
+              </div>
               <ProjectTaskView section={section} interaction={compactInteraction} itemProps={taskWorkItemProps}
                 grouped={taskGroup !== 'none'} bulk={bulkSelectionMode}
                 calendar={{ focus: calendarMonths.get(project.id) ?? '', onDueDate: onChangeTaskDueDate,

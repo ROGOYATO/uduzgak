@@ -519,7 +519,10 @@ def run_feature(feature, browser, url, evidence):
 
         elif feature == 'board':
             page.get_by_role('button', name='Board', exact=True).click()
-            page.get_by_role('button', name=f'Move {TASK} to Doing', exact=True).click()
+            status = page.get_by_label(f'Status for {TASK}', exact=True)
+            expect(status).to_be_visible()
+            status.select_option('doing')
+            expect(status).to_be_focused()
             expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_value('doing')
             snapshot(page, evidence, 'board-moved')
             undo = page.get_by_role('button', name='Undo Board status change', exact=True)
@@ -538,13 +541,14 @@ def run_feature(feature, browser, url, evidence):
             expect(page.get_by_role('button', name='Undo Board status change', exact=True)).to_be_visible()
             expect(page.get_by_role('list', name='Doing tasks', exact=True).get_by_label(f'Doing board task {TASK}', exact=True)).to_be_visible()
             snapshot(page, evidence, 'board-dragged')
+            expect(page.get_by_label(f'Due date for {TASK}', exact=True)).to_have_count(0)
             page.get_by_label(f'Dates for {TASK}', exact=True).click()
             page.get_by_label(f'Due date for {TASK}', exact=True).fill('2026-12-06')
             expect(page.get_by_role('button', name='Undo Board status change', exact=True)).to_have_count(0)
             page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
             page.locator(".task-tools summary").filter(has_text="Location and recurrence").click()
             page.get_by_label(f'Recurrence for {TASK}', exact=True).select_option('day')
-            page.get_by_role('button', name=f'Move {TASK} to Done', exact=True).click()
+            status.select_option('done')
             expect(page.get_by_role('button', name='Undo Board status change', exact=True)).to_have_count(0)
             data = json.loads(stored_workspace(page))['workspace']
             occurrences = [task for task in data['tasks'] if task['title'] == TASK]

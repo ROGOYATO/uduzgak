@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { createWorkspaceCommands } from './application/workspace-commands'
@@ -47,19 +47,12 @@ const drop = (target: HTMLElement, id: string) => {
 it('moves through all quick status transitions, announces and focuses each, and undoes the latest move only', async () => {
   const { status } = await fixture()
   expect(feedback().getAttribute('aria-atomic')).toBe('true')
-  const group = screen.getByRole('group', { name: 'Board status actions for Alpha notes' })
-  expect(document.getElementById(group.getAttribute('aria-describedby') ?? '')?.textContent).toContain('without dragging')
-  for (const [name, next, label] of [
-    ['Move Alpha notes to Doing', 'doing', 'Doing'],
-    ['Move Alpha notes to Done', 'done', 'Done'],
-    ['Move Alpha notes directly to To do', 'todo', 'To do'],
-    ['Move Alpha notes directly to Done', 'done', 'Done'],
-    ['Move Alpha notes to Doing', 'doing', 'Doing'],
-    ['Move Alpha notes to To do', 'todo', 'To do'],
+  expect(document.getElementById(selector().getAttribute('aria-describedby') ?? '')?.textContent).toContain('without dragging')
+  for (const [next, label] of [
+    ['doing', 'Doing'], ['done', 'Done'], ['todo', 'To do'],
+    ['done', 'Done'], ['doing', 'Doing'], ['todo', 'To do'],
   ]) {
-    const button = action(name)
-    expect(within(screen.getByRole('group', { name: 'Board status actions for Alpha notes' })).getAllByRole('button')).toHaveLength(2)
-    fireEvent.click(button, { detail: 0 })
+    fireEvent.change(selector(), { target: { value: next } })
     expect(status()).toBe(next)
     expect(feedback().textContent).toContain('Moved Alpha notes to ' + label)
     expect(document.activeElement).toBe(selector())
@@ -72,6 +65,20 @@ it('moves through all quick status transitions, announces and focuses each, and 
   expect(feedback().textContent).toContain('Restored Alpha notes to Doing')
   expect(document.activeElement).toBe(selector())
   expect(undo()).toBeNull()
+})
+
+it('mounts date editors only for an expanded card and retains saved dates after closing', async () => {
+  const { user } = await fixture()
+  const dates = screen.getByLabelText('Dates for Alpha notes')
+  expect(screen.queryByLabelText('Due date for Alpha notes')).toBeNull()
+  await user.click(dates)
+  const due = await screen.findByLabelText('Due date for Alpha notes')
+  fireEvent.change(due, { target: { value: '2026-12-30' } })
+  expect(dates.textContent).toContain('Due Dec 30')
+  await user.click(dates)
+  await waitFor(() => expect(screen.queryByLabelText('Due date for Alpha notes')).toBeNull())
+  await user.click(dates)
+  expect((await screen.findByLabelText<HTMLInputElement>('Due date for Alpha notes')).value).toBe('2026-12-30')
 })
 
 it('validates Board drops and preserves a valid Undo after rejected or no-op drops and dismissal', async () => {
@@ -120,19 +127,19 @@ it('validates Board drops and preserves a valid Undo after rejected or no-op dro
 
 it('retains an unused reversal across a view switch but invalidates it after another edit', async () => {
   const { user, commands, task, status } = await fixture()
-  await user.click(action('Move Alpha notes to Doing'))
+  await user.selectOptions(selector(), 'doing')
   await user.selectOptions(screen.getByLabelText('Task view'), 'list')
   expect(undo()).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Move Alpha notes to Done' })).toBeNull()
+  expect(selector().hasAttribute('aria-describedby')).toBe(false)
   await user.selectOptions(screen.getByLabelText('Task view'), 'board')
   await user.click(undo()!)
   expect(status()).toBe('todo')
-  await user.click(action('Move Alpha notes to Doing'))
+  await user.selectOptions(selector(), 'doing')
   await user.selectOptions(selector(), 'done')
-  expect(feedback().textContent).toBe('')
+  expect(feedback().textContent).toBe('Moved Alpha notes to Done')
   expect(document.activeElement).toBe(selector())
-  expect(undo()).toBeNull()
-  await user.click(action('Move Alpha notes to Doing'))
+  expect(undo()?.getAttribute('title')).toContain('Alpha notes to Doing')
+  await user.selectOptions(selector(), 'doing')
   act(() => {commands.archiveTask(task.id)})
   expect(undo()).toBeNull()
 })
@@ -169,7 +176,7 @@ it('clears all Board filters without losing sort or view and restores keyboard f
   expect(document.activeElement).toBe(search)
   expect(screen.queryByRole('button', { name: 'Show all Board tasks' })).toBeNull()
   await user.selectOptions(status, 'todo')
-  fireEvent.click(action('Move Alpha notes to Doing'), { detail: 0 })
+  fireEvent.change(selector(), { target: { value: 'doing' } })
   expect(screen.queryByLabelText('Status for Alpha notes')).toBeNull()
   expect(document.activeElement).toBe(search)
 })
@@ -177,7 +184,7 @@ it('clears all Board filters without losing sort or view and restores keyboard f
 it('does not announce a successful move or create Undo when persistence fails', async () => {
   const { user, status, failWrites } = await fixture()
   failWrites()
-  await user.click(action('Move Alpha notes to Doing'))
+  await user.selectOptions(selector(), 'doing')
   expect(status()).toBe('todo')
   expect(screen.getByRole('alert').textContent).toContain('Storage unavailable')
   expect(feedback().textContent).toContain('Could not move')
@@ -186,7 +193,7 @@ it('does not announce a successful move or create Undo when persistence fails', 
 
 it('lets the user retry Undo after a rejected save', async () => {
   const { user, status, failWrites } = await fixture()
-  await user.click(action('Move Alpha notes to Doing'))
+  await user.selectOptions(selector(), 'doing')
   failWrites()
   await user.click(undo()!)
   expect(status()).toBe('doing')
@@ -203,7 +210,7 @@ it('does not offer a partial reversal of recurring completion', async () => {
     commands.changeTaskDueDate(task.id, '2026-10-26')
     commands.changeTaskRecurrence(task.id, { unit: 'day', interval: 1 })
   })
-  await user.click(action('Move Alpha notes directly to Done'))
+  await user.selectOptions(selector(), 'done')
   expect(status()).toBe('done')
   expect(store.getState().tasks).toHaveLength(2)
   expect(undo()).toBeNull()
@@ -217,11 +224,11 @@ it('does not offer Undo when automation runs on either the forward or inverse mo
     conditions: [{ kind: 'status', status: 'doing' }],
     actions: [{ kind: 'priority.set', priority: 'high' }],
   })})
-  await user.click(action('Move Alpha notes to Doing'))
+  await user.selectOptions(selector(), 'doing')
   expect(status()).toBe('doing')
   expect(store.getState().tasks.find(t => t.id === task.id)?.priority).toBe('high')
   expect(undo()).toBeNull()
-  await user.click(action('Move Alpha notes to Done'))
+  await user.selectOptions(selector(), 'done')
   expect(status()).toBe('done')
   expect(undo()).toBeNull()
 })

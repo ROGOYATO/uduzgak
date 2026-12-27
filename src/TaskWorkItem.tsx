@@ -6,7 +6,7 @@ import type { TaskDirectory } from './TaskMetadata'
 import type { useTaskTextEditing } from './TaskTextEditing'
 import type { TaskCustomFieldCommands } from './TaskCustomFieldEditing'
 import type { CustomFieldDefinition } from './domain/custom-field'
-import { BoardStatusActions, boardStatusLabel } from './BoardStatusInteraction'
+import { boardStatusLabel } from './BoardStatusInteraction'
 import type { useBoardStatusInteraction } from './BoardStatusInteraction'
 import { RelativeReorder } from './RelativeReorder'
 import { TaskActionDisclosure } from './TaskActionDisclosure'
@@ -16,6 +16,8 @@ import { selectValue, taskStatuses, taskPriorities } from './select-value'
 import type { MoveDirection } from './domain/manual-order'
 import type { Task, TaskPriority } from './domain/task'
 import type { TaskViewMode } from './domain/view-preferences'
+
+const cardDate = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 
 export interface TaskWorkItemCommands extends TaskActionCommands {
   onMoveTask?: (taskId: string, direction: MoveDirection) => void | boolean
@@ -166,17 +168,8 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
           {boardField.options?.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
         </select>
       ) : null}
-      <label className="task-selection">
-        <input
-          type="checkbox"
-          aria-label={`Select task ${task.title}`}
-          checked={selected}
-          onChange={(event) =>
-            onSelect(event.target.checked)
-          }
-        />
-        <span className="task-selection-text">Select</span>
-      </label>
+      <input type="checkbox" className="task-selection" aria-label={`Select task ${task.title}`}
+        checked={selected} onChange={event => onSelect(event.target.checked)} />
       <TaskWorkItemControls {...props} menuRef={menuRef} onInspect={onOpenDetails}
         onRename={textEditing.canRename ? () => setOriginal(textEditing.value(task, 'title')) : undefined} />
     </li>
@@ -190,7 +183,11 @@ export function TaskWorkItemControls({
   onChangeTaskPriority, onChangeTaskStartDate, onChangeTaskDueDate,
   onDuplicateTask, onSaveTaskTemplate, onArchiveTask, onDeleteTask,
 }: Omit<TaskWorkItemProps, 'detailsOpen' | 'selected' | 'onOpenDetails' | 'onSelect'> & QuickActions) {
-  const dates = (
+  const [datesOpen, setDatesOpen] = useState(false)
+  const onBoard = viewMode === 'board'
+  const inDetails = !onBoard && viewMode !== 'list'
+  const previewDate = task.dueDate ?? task.startDate
+  const dates = (!onBoard || datesOpen) && (
     <>
       {onChangeTaskStartDate ? (
         <div className="task-quick-field task-date" data-placeholder={task.startDate ? undefined : 'Set start date'}>
@@ -237,14 +234,11 @@ export function TaskWorkItemControls({
   )
   return (
     <>
-      <span hidden={immediateSubtaskCount === 0}
-        aria-label={`Subtask count for ${task.title}`}
-      >
-        {immediateSubtaskCount}{' '}
-        {immediateSubtaskCount === 1
-          ? 'subtask'
-          : 'subtasks'}
-      </span>
+      {immediateSubtaskCount > 0 && (
+        <span aria-label={`Subtask count for ${task.title}`}>
+          {immediateSubtaskCount} {immediateSubtaskCount === 1 ? 'subtask' : 'subtasks'}
+        </span>
+      )}
       {manualSort && viewMode === 'list' && (onMoveTaskBefore || onMoveTaskAfter) ? (
         <RelativeReorder compact label={`task ${task.title}`}
           getCandidates={() => projectTasks.filter(candidate => candidate.id !== task.id &&
@@ -277,29 +271,26 @@ export function TaskWorkItemControls({
       ) : null}
 
       <div className="task-quick-fields">
-        {canChangeStatus ? (
-          <div className="task-quick-field">
-            <label htmlFor={`task-status-${task.id}`}>
-              Status
-            </label>
+        {canChangeStatus && (
+          <label className="task-quick-field">
+            {inDetails && 'Status'}
             <select
               id={`task-status-${task.id}`}
               aria-label={`Status for ${task.title}`}
+              aria-describedby={onBoard ? `board-keyboard-help-${task.projectId}` : undefined}
               value={task.status}
-              onChange={event => selectValue(event.target.value, taskStatuses, status => board.select(task.id, status, viewMode === 'board'))}
+              onChange={event => selectValue(event.target.value, taskStatuses, status => board.select(task, status, onBoard))}
             >
               <option value="todo">To do</option>
               <option value="doing">Doing</option>
               <option value="done">Done</option>
             </select>
-          </div>
-        ) : null}
+          </label>
+        )}
 
         {onChangeTaskPriority ? (
-          <div className="task-quick-field">
-            <label htmlFor={`task-priority-${task.id}`}>
-              Priority
-            </label>
+          <label className="task-quick-field">
+            {inDetails && 'Priority'}
             <WorkspaceIcon name="flag" />
             <select
               id={`task-priority-${task.id}`}
@@ -313,22 +304,21 @@ export function TaskWorkItemControls({
               <option value="normal">Normal</option>
               <option value="high">High</option>
             </select>
-          </div>
+          </label>
         ) : null}
 
-        {viewMode === 'board' && (onChangeTaskStartDate || onChangeTaskDueDate) ? (
-          <details className="board-dates">
-            <summary aria-label={`Dates for ${task.title}`}>
-              <WorkspaceIcon name="calendar" />{task.dueDate ? `Due ${task.dueDate}` : task.startDate ? `Starts ${task.startDate}` : 'Set dates'}
+        {onBoard && (onChangeTaskStartDate || onChangeTaskDueDate) ? (
+          <details className="board-dates" onToggle={event => setDatesOpen(event.currentTarget.open)}>
+            <summary aria-label={`Dates for ${task.title}`} title={previewDate}
+              aria-description={previewDate && `${task.dueDate ? 'Due' : 'Starts'} ${previewDate}`}>
+              <WorkspaceIcon name="calendar" />
+              {previewDate ? `${task.dueDate ? 'Due' : 'Starts'} ${cardDate.format(new Date(previewDate))}` : 'Set dates'}
             </summary>
             {dates}
           </details>
         ) : dates}
       </div>
 
-      {viewMode === 'board' && canChangeStatus ? (
-        <BoardStatusActions task={task} interaction={board} />
-      ) : null}
       <TaskActionDisclosure menuRef={menuRef} onInspect={onInspect} onRename={onRename} task={task} onDuplicateTask={onDuplicateTask}
         onSaveTaskTemplate={onSaveTaskTemplate} onArchiveTask={onArchiveTask}
         onDeleteTask={onDeleteTask} reportError={reportError}
