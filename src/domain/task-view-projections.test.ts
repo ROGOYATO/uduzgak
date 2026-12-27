@@ -84,3 +84,21 @@ it('carries a group across pages and counts only tasks across project boundaries
   expect(tableEnd.sections[1].projection).toMatchObject({ mode: 'table', rows: [{ taskId: last.id }] })
   expect(createTaskPage({ ...input, mode: 'calendar' }).visibleTasks).toEqual(input.matches)
 })
+
+it('limits calendar groups and bulk selection to each project month plus undated tasks', () => {
+  const second = { ...project, id: 'second' }
+  const other = { ...task('other', '2026-11-01'), projectId: second.id }
+  const outside = task('outside', '2026-11-01')
+  const matches = [other, outside, ...tasks]
+  const input = {
+    mode: 'calendar' as const, group: 'none' as const, requestedPage: 1,
+    matches, projects: [project, second], listsByProject: new Map(),
+    calendarMonths: new Map([[project.id, '2026-10']]),
+  }
+  const page = createTaskPage(input)
+  expect(page.visibleTasks).toEqual([other, ...tasks])
+  const view = page.sections[0].projection
+  if (view.mode !== 'calendar') {throw new Error('Missing Calendar projection')}
+  expect(view.sections.map(day => day.key)).toEqual(['2026-10-20', 'undated'])
+  expect(createTaskPage({ ...input, mode: 'timeline' }).visibleTasks).toEqual(matches)
+})

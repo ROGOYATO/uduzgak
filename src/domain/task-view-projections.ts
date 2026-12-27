@@ -56,7 +56,13 @@ export function createTaskPage({ mode, group, matches, projects, listsByProject,
   const page = Math.min(Math.max(1, requestedPage), pageCount)
   const start = (page - 1) * taskPageSize
   const end = start + taskPageSize
-  const byProject = groupByProject(matches)
+  const inRange = mode === 'calendar' && calendarMonths?.size
+    ? matches.filter(task => {
+      const month = calendarMonths.get(task.projectId)
+      return !month || !task.dueDate || task.dueDate.startsWith(month)
+    })
+    : matches
+  const byProject = groupByProject(inRange)
   let offset = 0
   const sections = projects.map(project => {
     const projectLists = listsByProject.get(project.id) ?? []
@@ -85,12 +91,6 @@ export function createTaskPage({ mode, group, matches, projects, listsByProject,
     const projection: TaskViewProjection = { mode, groups }
     return { project, projectLists, tasks, onOtherPage: matched.length > 0 && tasks.length === 0, projection }
   })
-  let visibleTasks = pageCount > 1 ? sections.flatMap(section => section.tasks) : matches
-  if (mode === 'calendar' && calendarMonths?.size) {
-    visibleTasks = matches.filter(task => {
-      const month = calendarMonths.get(task.projectId)
-      return !month || !task.dueDate || task.dueDate.slice(0, 7) === month
-    })
-  }
+  const visibleTasks = pageCount > 1 ? sections.flatMap(section => section.tasks) : inRange
   return { page, pageCount, sections, visibleTasks }
 }

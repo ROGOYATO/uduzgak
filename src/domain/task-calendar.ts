@@ -24,7 +24,7 @@ export function createTaskCalendarSections(
   }
 
   const sections = [...dated.keys()]
-    .sort((left, right) => left.localeCompare(right))
+    .sort()
     .map((dueDate) => ({
       key: dueDate,
       label: dueDate,

@@ -50,7 +50,8 @@ export function ProjectTaskView({ section, interaction, itemProps, bulk, grouped
   board, field, onChangeField, clearFilters }: ProjectTaskViewProps) {
   const { project, tasks, projection, projectSummary, onOtherPage } = section
   const otherPage = 'Matching tasks are on another page.'
-  if (!tasks.length && projection.mode !== 'board') {
+  const focusedMonth = projection.mode === 'calendar' && calendar.focus
+  if (!tasks.length && projection.mode !== 'board' && !focusedMonth) {
     return <p className="project-empty">{onOtherPage ? otherPage :
       projectSummary.total === 0 ? 'No tasks yet.' : 'No matching tasks.'}</p>
   }
