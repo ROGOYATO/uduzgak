@@ -1,3 +1,6 @@
+import { readRows, writeRows } from './workspace-rows'
+import type { WorkspaceSnapshot } from './workspace-rows'
+import { STORAGE_KEY } from './workspace-storage'
 import type { KeyValueStore } from './workspace-storage'
 
 type SaveStatus = 'saved' | 'saving' | 'failed' | 'full' | 'conflict'
@@ -9,18 +12,23 @@ export interface WorkspaceDatabase extends KeyValueStore {
 }
 
 const table = 'documents'
+const tables = [table, 'tasks', 'activity']
 const revisionKey = 'revision'
 
 export function openWorkspaceDatabase(): Promise<WorkspaceDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('uduzgak-workspace', 1)
-    request.onupgradeneeded = () => request.result.createObjectStore(table)
+    const request = indexedDB.open('uduzgak-records', 1)
+    request.onupgradeneeded = () => {
+      for (const name of tables) {request.result.createObjectStore(name)}
+    }
     request.onerror = () => reject(request.error)
     request.onblocked = () => reject(new Error('Workspace database blocked'))
     request.onsuccess = () => {
       const db = request.result
       db.onversionchange = () => db.close()
-      const tx = db.transaction(table)
+      const tx = db.transaction(tables)
+      const tasks = tx.objectStore('tasks').getAll()
+      const activity = tx.objectStore('activity').getAll()
       const cursor = tx.objectStore(table).openCursor()
       const documents = new Map<string, string>()
       let revision = 0
@@ -33,12 +41,20 @@ export function openWorkspaceDatabase(): Promise<WorkspaceDatabase> {
         row.continue()
       }
       tx.onabort = () => {db.close(); reject(tx.error ?? new Error('Invalid workspace database'))}
-      tx.oncomplete = () => resolve(createSession(db, documents, revision))
+      tx.oncomplete = () => {
+        const header = documents.get(STORAGE_KEY)
+        documents.delete(STORAGE_KEY)
+        try {
+          resolve(createSession(db, documents, revision, readRows(header, tasks.result, activity.result)))
+        } catch {
+          resolve(createSession(db, documents, revision, undefined, true))
+        }
+      }
     }
   })
 }
 
-function createSession(db: IDBDatabase, documents: Map<string, string>, initialRevision: number): WorkspaceDatabase {
+function createSession(db: IDBDatabase, documents: Map<string, string>, initialRevision: number, snapshot?: WorkspaceSnapshot, invalid = false): WorkspaceDatabase {
   const listeners = new Set<() => void>()
   let revision = initialRevision
   let status: SaveStatus = 'saved'
@@ -53,7 +69,7 @@ function createSession(db: IDBDatabase, documents: Map<string, string>, initialR
 
   // Workspace and preferences written by the same import share one commit.
   function begin() {
-    const tx = db.transaction(table, 'readwrite')
+    const tx = db.transaction(tables, 'readwrite')
     const current = { tx, accepted: false }
     const store = tx.objectStore(table)
     const check = store.get(revisionKey)
@@ -89,22 +105,47 @@ function createSession(db: IDBDatabase, documents: Map<string, string>, initialR
     return current
   }
 
-  function setItem(key: string, value: string) {
+  function write(action: (tx: IDBTransaction) => void) {
     if (status === 'conflict' || status === 'failed' || status === 'full') {throw new Error('Resolve unsaved changes first.')}
     const current = batch ?? begin()
     try {
-      current.tx.objectStore(table).put(value, key)
+      action(current.tx)
       current.accepted = true
     } catch (error) {
       current.tx.abort()
       batch = undefined
       throw error
     }
-    documents.set(key, value)
     publish('saving')
   }
 
+  function setItem(key: string, value: string) {
+    write(tx => tx.objectStore(table).put(value, key))
+    documents.set(key, value)
+  }
+
+  function save(value: WorkspaceSnapshot['workspace'], replace = false) {
+    write(tx => {
+      if (invalid || replace) {
+        tx.objectStore('tasks').clear()
+        tx.objectStore('activity').clear()
+      }
+      const next = writeRows(tx, value, replace ? undefined : snapshot)
+      tx.objectStore(table).put(next.header, STORAGE_KEY)
+      snapshot = next.snapshot
+      invalid = false
+    })
+  }
+
   return {
+    workspace: {
+      read() {
+        if (invalid) {throw new Error('Invalid saved workspace')}
+        return snapshot?.workspace
+      },
+      bytes: () => snapshot?.bytes ?? 0,
+      save,
+    },
     getItem: key => documents.get(key) ?? null,
     setItem,
     status: () => status,
@@ -116,6 +157,7 @@ function createSession(db: IDBDatabase, documents: Map<string, string>, initialR
       if ((status !== 'failed' && status !== 'full') || pending) {return}
       publish('saving')
       try {
+        if (snapshot) {save(snapshot.workspace, true)}
         for (const [key, value] of documents) {setItem(key, value)}
       } catch {
         publish('failed')

@@ -81,13 +81,21 @@ def reject_workspace_writes(page):
 def stored_workspace(page):
     # Read-only side-effect observation; never use storage to drive the app.
     return page.evaluate("""() => new Promise((resolve, reject) => {
-        const open = indexedDB.open('uduzgak-workspace')
+        const open = indexedDB.open('uduzgak-records')
         open.onerror = () => reject(open.error)
         open.onsuccess = () => {
             const db = open.result
-            const read = db.transaction('documents').objectStore('documents').get('workspace-app.workspace')
-            read.onsuccess = () => resolve(read.result)
-            read.onerror = () => reject(read.error)
+            const tx = db.transaction(['documents', 'tasks', 'activity'])
+            const header = tx.objectStore('documents').get('workspace-app.workspace')
+            const tasks = tx.objectStore('tasks').getAll()
+            const activity = tx.objectStore('activity').getAll()
+            tx.oncomplete = () => {
+                const {document} = JSON.parse(header.result)
+                document.workspace.tasks = tasks.result.map(row => JSON.parse(row))
+                if (document.workspace.activity) document.workspace.activity = activity.result.map(row => JSON.parse(row))
+                resolve(JSON.stringify(document))
+            }
+            tx.onabort = () => reject(tx.error)
             db.close()
         }
     })""")
