@@ -50,7 +50,7 @@ export function ProjectTaskView({ section, interaction, itemProps, bulk, grouped
   board, field, onChangeField, clearFilters }: ProjectTaskViewProps) {
   const { project, tasks, projection, projectSummary, onOtherPage } = section
   const otherPage = 'Matching tasks are on another page.'
-  const focusedMonth = projection.mode === 'calendar' && calendar.focus
+  const focusedMonth = projection.mode === 'calendar' && calendar.focus && !onOtherPage
   if (!tasks.length && projection.mode !== 'board' && !focusedMonth) {
     return <p className="project-empty">{onOtherPage ? otherPage :
       projectSummary.total === 0 ? 'No tasks yet.' : 'No matching tasks.'}</p>
@@ -86,7 +86,7 @@ export function ProjectTaskView({ section, interaction, itemProps, bulk, grouped
     case 'table':
       return <TaskTableView projectName={project.name} rows={projection.rows} interaction={interaction} />
     case 'timeline':
-      return <TaskTimelineView projectName={project.name} items={projection.items} interaction={interaction} />
+      return <TaskTimelineView projectName={project.name} items={projection.items} start={projection.start} end={projection.end} interaction={interaction} />
     case 'calendar':
       return <TaskCalendarView {...calendar} sections={projection.sections} interaction={interaction} />
     case 'gantt':

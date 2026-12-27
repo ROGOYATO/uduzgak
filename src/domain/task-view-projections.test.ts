@@ -82,7 +82,10 @@ it('carries a group across pages and counts only tasks across project boundaries
   const tableEnd = createTaskPage({ ...input, mode: 'table', requestedPage: 2 })
   expect(tableEnd.visibleTasks).toEqual([open[99], open[100], last])
   expect(tableEnd.sections[1].projection).toMatchObject({ mode: 'table', rows: [{ taskId: last.id }] })
-  expect(createTaskPage({ ...input, mode: 'calendar' }).visibleTasks).toEqual(input.matches)
+  const calendar = createTaskPage({ ...input, mode: 'calendar' })
+  expect(calendar.visibleTasks).toEqual([done, ...open.slice(0, 99)])
+  expect(createTaskPage({ ...input, mode: 'calendar', requestedPage: 2 }).visibleTasks)
+    .toEqual([open[99], open[100], last])
 })
 
 it('limits calendar groups and bulk selection to each project month plus undated tasks', () => {
@@ -101,4 +104,25 @@ it('limits calendar groups and bulk selection to each project month plus undated
   if (view.mode !== 'calendar') {throw new Error('Missing Calendar projection')}
   expect(view.sections.map(day => day.key)).toEqual(['2026-10-20', 'undated'])
   expect(createTaskPage({ ...input, mode: 'timeline' }).visibleTasks).toEqual(matches)
+})
+
+it('pages schedules chronologically while preserving ties, the full timeline span and month scope', () => {
+  const late = task('late', '2027-01-01')
+  const undated = task('undated')
+  const early = Array.from({ length: 101 }, (_, i) => task(String(i), '2026-10-20'))
+  const input = {
+    matches: [undated, late, ...early], projects: [project], listsByProject: new Map(),
+    group: 'none' as const, requestedPage: 2,
+  }
+  const timeline = createTaskPage({ ...input, mode: 'timeline' })
+  expect(timeline.visibleTasks).toEqual([early[100], late, undated])
+  expect(timeline.sections[0].projection).toMatchObject({ start: '2026-10-20', end: '2027-01-01' })
+  const calendar = createTaskPage({
+    ...input, mode: 'calendar', calendarMonths: new Map([[project.id, '2026-10']]),
+  })
+  expect(calendar.pageTotal).toBe(102)
+  expect(calendar.visibleTasks).toEqual([early[100], undated])
+  expect(calendar.sections[0].projection).toMatchObject({
+    sections: [{ key: '2026-10-20', total: 101, tasks: [early[100]] }, { key: 'undated', tasks: [undated] }],
+  })
 })

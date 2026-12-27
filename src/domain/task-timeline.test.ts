@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Task } from './task'
+import { createTaskCalendarSections } from './task-calendar'
 import { createTaskTimelineItems } from './task-timeline'
 
 const tasks: Array<Task> = [
@@ -46,7 +47,7 @@ describe('Task timeline items', () => {
     const originalIds = tasks.map((task) => task.id)
 
     expect(
-      createTaskTimelineItems(tasks).map((item) => ({
+      createTaskTimelineItems(createTaskCalendarSections(tasks)).map((item) => ({
         taskId: item.task.id,
         dueDateLabel: item.dueDateLabel,
       })),

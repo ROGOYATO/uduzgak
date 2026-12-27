@@ -62,7 +62,9 @@ export function TaskTableView({ projectName, rows, interaction }: {
   )
 }
 
-export function TaskTimelineView({ projectName, items, interaction }: {
+export function TaskTimelineView({ projectName, items, interaction, start, end }: {
+  start?: string
+  end?: string
   projectName: string
   items: ReadonlyArray<TaskTimelineItem>
   interaction: RowInteraction
@@ -73,8 +75,8 @@ export function TaskTimelineView({ projectName, items, interaction }: {
     const finish = dayNumber(end)
     return { start: Math.min(dayNumber(task.startDate ?? end), finish), finish }
   })
-  const earliest = dated.reduce((day, range) => Math.min(day, range?.start ?? Infinity), Infinity)
-  const latest = dated.reduce((day, range) => Math.max(day, range?.finish ?? -Infinity), -Infinity)
+  const earliest = start ? dayNumber(start) : Infinity
+  const latest = end ? dayNumber(end) : -Infinity
   const { first, last, span, controls } = useScheduleRange(earliest, latest, 'Timeline')
   return (
     <div className="timeline-plot">
