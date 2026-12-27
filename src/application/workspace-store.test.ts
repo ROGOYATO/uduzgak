@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { MemoryStore } from '../MemoryStore.test-helper'
 import { createProject } from '../domain/project'
 import { createTask } from '../domain/task'
 import { loadWorkspace, saveWorkspace } from '../persistence/workspace-storage'
@@ -7,18 +8,6 @@ import { loadWorkspace, saveWorkspace } from '../persistence/workspace-storage'
 import type { KeyValueStore } from '../persistence/workspace-storage'
 
 import { createWorkspaceStore } from './workspace-store'
-
-class MemoryStore implements KeyValueStore {
-  private readonly values = new Map<string, string>()
-
-  getItem(key: string) {
-    return this.values.get(key) ?? null
-  }
-
-  setItem(key: string, value: string) {
-    this.values.set(key, value)
-  }
-}
 
 const project = createProject({
   id: 'project-1',
@@ -125,4 +114,28 @@ it('keeps state and subscribers unchanged when persistence fails', () => {
 
   expect(store.getState().projects).toEqual([])
   expect(observedProjectCounts).toEqual([])
+})
+
+it('reports a full workspace without publishing the rejected edit and accepts a retry', () => {
+  const storage = new MemoryStore()
+  saveWorkspace(storage, { projects: [project], tasks: [] })
+  let full = true
+  const store = createWorkspaceStore({
+    getItem: key => storage.getItem(key),
+    setItem(key, value) {
+      if (full) {throw new DOMException('Browser storage limit', 'QuotaExceededError')}
+      storage.setItem(key, value)
+    },
+  })
+  const updates: Array<number> = []
+  store.subscribe(() => updates.push(store.getState().tasks.length))
+  const add = () => store.dispatch({ type: 'task/added', task })
+  expect(add).toThrow('Workspace not saved. Browser storage is full.')
+  expect(loadWorkspace(storage).projects).toEqual([project])
+  expect(store.getState().tasks).toEqual([])
+  expect(updates).toEqual([])
+  full = false
+  add()
+  expect(loadWorkspace(storage).tasks).toEqual([task])
+  expect(updates).toEqual([1])
 })
