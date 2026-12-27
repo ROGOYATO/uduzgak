@@ -320,7 +320,12 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
 .gantt-bar[data-short=true][data-end=true] > span { left: auto; right: 100% }
 .period-pager { display: inline-flex; gap: 5px; align-items: center; font-variant-numeric: tabular-nums }
 
-.target-pages { display: flex; align-items: center; gap: 6px; flex-wrap: wrap }
-.target-pages span { margin-right: auto }
-.target-pages button { font-size: 12px; padding: 5px 8px }
-.target-pages > div { display: flex; gap: 6px }
+.task-pager {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px;
+  color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.task-pager > div { display: flex; align-items: center; gap: 4px; margin-left: auto }
+.task-pager button { padding: 0; width: 32px; height: 32px; flex: none }
+.task-pager button:first-child svg { transform: rotate(180deg) }
+.task-pager select { padding: 4px 6px; color: var(--ink); height: 32px; font-size: 12px }
+.workspace-main-content > .task-pager { margin-block: 6px 10px }

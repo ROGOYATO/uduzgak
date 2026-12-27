@@ -1,3 +1,4 @@
+import { TaskPager } from './TaskPager'
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Task } from './domain/task'
@@ -27,13 +28,7 @@ export function TaskChoices({ tasks, searchLabel, children }: TaskChoicesProps) 
           onKeyDown={event => {if (event.key === 'Enter') {event.preventDefault()}}} />
       )}
       {searchable && (
-        <div className="target-pages">
-          <span role="status">{matches.length} {matches.length === 1 ? 'match' : 'matches'}{pages > 1 && ` · ${page} / ${pages}`}</span>
-          {pages > 1 && <div>
-            <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <button type="button" disabled={page === pages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>}
-        </div>
+        <TaskPager label={`${searchLabel} page`} count={matches.length} page={page} pageCount={pages} onChange={setPage} />
       )}
       {children(options)}
     </>
