@@ -36,8 +36,8 @@ import { GanttViewControls } from './GanttViewControls'
 import { WorkspaceProjectNavigation } from './WorkspaceProjectNavigation'
 import { useGanttInteraction } from './GanttInteraction'
 import { GanttProjectOverview } from './GanttProjectOverview'
-import { createTaskPage, taskPageSize } from './domain/task-view-projections'
-import { selectVisibleTasks } from './domain/visible-task-selection'
+import { taskPageSize } from './domain/task-view-projections'
+import { useTaskPage } from './useTaskPage'
 import { deriveWorkspaceTaskIndex } from './domain/workspace-task-view-index'
 import { summarizeTasks } from './domain/task-summary'
 import { collectTaskSubtreeIds } from './domain/task-hierarchy'
@@ -218,7 +218,7 @@ export function App({
   const customFields = useMemo(() => state.customFields ?? [], [state.customFields])
   const view = useTaskViewPreferences(initialViewPreferences, customFields, onViewPreferencesChange, setError)
   const { preferences: viewPreferences, update: updatePreferences, group: taskGroup, mode: taskViewMode } = view
-  const { projectView, query: searchQuery, status: statusFilter, priority: priorityFilter, dueDate: dueDateFilter, sort: taskSort } = viewPreferences
+  const { query: searchQuery, status: statusFilter, priority: priorityFilter, dueDate: dueDateFilter, sort: taskSort } = viewPreferences
   const { effectiveFilter: effectiveCustomFieldFilter, effectiveSort: effectiveCustomFieldSort } = view.custom
   const textEditing = useTaskTextEditing({ rename: onRenameTask, describe: onChangeTaskDescription }, setError)
   const taskTimeEditing = useTaskTimeEditing({ onChangeTaskTimeEstimate, onAddTaskTrackedMinutes, onStartTaskTimer, onStopTaskTimer, onDeleteTaskTimeEntry }, setError)
@@ -248,58 +248,19 @@ export function App({
   const { activeProjects, archivedProjects, activeTasks, archivedTaskRoots } = index
   const relationshipEditing = useTaskRelationshipEditing(index, { onCreateTaskRelationship, onDeleteTaskRelationship }, setError)
   const board = useBoardStatusInteraction(activeTasks, onChangeTaskStatus)
-  const archivedTaskRootIds = archivedTaskRoots.map((task) => task.id)
+  const archivedTaskRootIds = useMemo(() => archivedTaskRoots.map(task => task.id), [archivedTaskRoots])
   const workspaceSummary = useMemo(() => summarizeTasks(activeTasks), [activeTasks])
   const projectLabel = activeProjects.length === 1 ? 'project' : 'projects'
   const taskLabel = workspaceSummary.total === 1 ? 'task' : 'tasks'
 
-  const effectiveProjectView =
-    projectView === 'all' ||
-    index.activeProjectIds.has(projectView)
-      ? projectView
-      : 'all'
-  const focusedList = index.listsByProject.get(effectiveProjectView)?.find(list => list.id === viewPreferences.listView)
-  const visibleProjects = activeProjects.filter(
-    (project) =>
-      effectiveProjectView === 'all' || project.id === effectiveProjectView,
-  )
-  const visibleProjectIds = new Set(visibleProjects.map((project) => project.id))
-  const matches = useMemo(() => {
-    const scoped = effectiveProjectView === 'all' ? activeTasks : index.tasksByProject.get(effectiveProjectView) ?? []
-    return selectVisibleTasks(
-      focusedList ? scoped.filter(task => task.listId === focusedList.id) : scoped,
-      {
-        query: searchQuery,
-        status: statusFilter,
-        priority: priorityFilter,
-        dueDate: dueDateFilter,
-        customField: effectiveCustomFieldFilter,
-      },
-      taskSort,
-      customFields,
-      effectiveCustomFieldSort,
-    )
-  }, [effectiveProjectView, activeTasks, index, focusedList, searchQuery, statusFilter, priorityFilter,
-    dueDateFilter, effectiveCustomFieldFilter, taskSort, customFields, effectiveCustomFieldSort])
+  const {
+    effectiveProjectView, focusedList, visibleProjects, matchCount,
+    page, pageCount, sections, visibleTasks, visibleTaskIds, changePage,
+    calendarMonths, changeCalendarMonth,
+  } = useTaskPage(index, view, customFields)
   const pageLabel = taskViewMode === 'board' ? 'Board page' : 'Task list page'
-  const [requestedPage, setRequestedPage] = useState({ preferences: viewPreferences, number: 1 })
-  const [calendarMonths, setCalendarMonths] = useState(new Map<string, string>())
-  function changeCalendarMonth(projectId: string, month: string) {
-    setCalendarMonths(current => {
-      const next = new Map(current)
-      if (month) {next.set(projectId, month)}
-      else {next.delete(projectId)}
-      return next
-    })
-  }
-  const { page, pageCount, sections, visibleTasks } = createTaskPage({
-    calendarMonths,
-    mode: taskViewMode, group: taskGroup, matches, projects: visibleProjects,
-    listsByProject: index.listsByProject,
-    requestedPage: requestedPage.preferences === viewPreferences ? requestedPage.number : 1,
-  })
   const detailTask = detailTaskId === null ? undefined : index.activeTasksById.get(detailTaskId)
-  const selectedTask = detailTask && visibleProjectIds.has(detailTask.projectId) ? detailTask : undefined
+  const selectedTask = detailTask && (effectiveProjectView === 'all' || effectiveProjectView === detailTask.projectId) ? detailTask : undefined
   const selectedTaskId = selectedTask?.id
   function closeTaskDetails() {
     const trigger = selectedTaskId ? document.getElementById(`task-open-${selectedTaskId}`) : null
@@ -319,7 +280,6 @@ export function App({
     const target = focusTarget ?? taskSearchRef.current ?? document.getElementById('workspace-content')
     target?.focus()
   }
-  const visibleTaskIds = visibleTasks.map(task => task.id)
   const bulk = useTaskBulkSelection(visibleTaskIds, archivedTaskRootIds, setError)
   const {
     selected: selectedVisibleTaskIds,
@@ -366,7 +326,7 @@ export function App({
     onError: setError,
     onChangeSchedule: onChangeTaskGanttSchedule,
     visibleProjects,
-    visibleTasks: activeTasks.filter(task => visibleTaskIdSet.has(task.id)),
+    tasksByProject: index.tasksByProject, visibleTaskIdSet,
     relationships,
     onSelect: bulk.select,
   })
@@ -445,7 +405,7 @@ export function App({
         </section>
       ) : null}
 
-      <TaskViewToolbar resultCount={matches.length} onHelp={() => help.current?.showModal()} view={view} taskSearchRef={taskSearchRef} showTaskFilters={showTaskFilters}
+      <TaskViewToolbar resultCount={matchCount} onHelp={() => help.current?.showModal()} view={view} taskSearchRef={taskSearchRef} showTaskFilters={showTaskFilters}
         onToggleFilters={() => setShowTaskFilters(!showTaskFilters)} />
       {taskViewMode === 'board' && activeProjects.length ? (
         <WorkflowControls fields={customFields} field={boardField} select={boardFieldId => updatePreferences({ boardFieldId })}
@@ -466,11 +426,11 @@ export function App({
           <select aria-label={pageLabel} value={page}
             onChange={event => {
               setDetailTaskId(null)
-              setRequestedPage({ preferences: viewPreferences, number: Number(event.target.value) })
+              changePage(Number(event.target.value))
             }}>
             {Array.from({ length: pageCount }, (_, i) => (
               <option key={i} value={i + 1}>
-                {i + 1} ({i * taskPageSize + 1} to {Math.min((i + 1) * taskPageSize, matches.length)} of {matches.length})
+                {i + 1} ({i * taskPageSize + 1} to {Math.min((i + 1) * taskPageSize, matchCount)} of {matchCount})
               </option>
             ))}
           </select>
@@ -495,7 +455,7 @@ export function App({
         {activeProjects.length > 0 && activeTasks.length === 0 ? (
           <p role="status" aria-label="No tasks in workspace">No tasks yet. Add a task to a project below.</p>
         ) : null}
-        {matches.length === 0 && activeTasks.length > 0 ? (
+        {matchCount === 0 && activeTasks.length > 0 ? (
           <div role="status" aria-label="No matching tasks">
             <p>No tasks match the current filters.</p>
             <button type="button" onClick={() => {
@@ -561,10 +521,7 @@ export function App({
       {activeProjects.length === 0 ? (
         <p className="no-projects">No projects yet.</p>
       ) : (
-        sections.map(({ project, projectLists, tasks, onOtherPage, projection }) => {
-          const allTasks = index.tasksByProject.get(project.id) ?? []
-          const projectTasks = focusedList ? allTasks.filter(task => task.listId === focusedList.id) : allTasks
-          const projectSummary = summarizeTasks(projectTasks)
+        sections.map(({ project, projectLists, tasks, onOtherPage, projection, projectSummary }) => {
           const renderTask = (task: Task) => {
             if (bulkSelectionMode && taskViewMode === 'list') {
               return (
@@ -602,7 +559,7 @@ export function App({
           }
 
           return (
-            <section key={project.id} className="workspace-project" data-vacant={!projectTasks.length}>
+            <section key={project.id} className="workspace-project" data-vacant={!projectSummary.total}>
               <div className="project-headline">
                 <h2><span className="project-dot" aria-hidden="true" style={{ backgroundColor: projectColorValue(project.id, viewPreferences.projectColors) }} />{project.name}</h2>
                 <p className="project-summary">
@@ -610,7 +567,7 @@ export function App({
                 </p>
 
                 <p className="project-visible-count">
-                  Showing {tasks.length} of {projectTasks.length} tasks
+                  Showing {tasks.length} of {projectSummary.total} tasks
                 </p>
                 <a className="project-management-link" aria-label="Manage project" title="Manage project" onClick={() => {
                   const panel = document.getElementById(`project-management-${project.id}`)
@@ -625,7 +582,7 @@ export function App({
 
               {tasks.length === 0 && taskViewMode !== 'board' ? (
                 <p className="project-empty">{onOtherPage ? 'Matching tasks are on another page.' :
-                  projectTasks.length === 0 ? 'No tasks yet.' : 'No matching tasks.'}</p>
+                  projectSummary.total === 0 ? 'No tasks yet.' : 'No matching tasks.'}</p>
               ) : (
                 <>
                   {taskViewMode === 'board' ? (
@@ -638,7 +595,7 @@ export function App({
                         }}>Show all Board tasks</button>
                       ) : null}
                       <p role="status" aria-label="Board visible summary">
-                        {tasks.length} of {projectTasks.length} tasks visible
+                        {tasks.length} of {projectSummary.total} tasks visible
                       </p>
                       {onOtherPage ? <p>Matching tasks are on another page.</p> : null}
                       <p id={`board-keyboard-help-${project.id}`}>Use status buttons or the status selector to move tasks without dragging.</p>

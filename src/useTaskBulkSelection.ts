@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { errorMessage } from './workspace-ui-error'
 
 /** Selection survives filters; commands receive only the currently visible IDs. */
 function useSelection(visibleIds: Array<string>, reportError: (message: string | null) => void) {
   const [ids, setIds] = useState<Array<string>>([])
-  const visibleSet = new Set(visibleIds)
+  const visibleSet = useMemo(() => new Set(visibleIds), [visibleIds])
   const selected = ids.filter(id => visibleSet.has(id))
   const selectedSet = new Set(selected)
 

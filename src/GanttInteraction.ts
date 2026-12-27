@@ -17,14 +17,15 @@ interface GanttInteractionOptions {
   onError: (error: string | null) => void
   onChangeSchedule?: (taskId: string, startDate: string, dueDate: string) => void | boolean
   visibleProjects: Array<Project>
-  visibleTasks: Array<Task>
+  tasksByProject: ReadonlyMap<string, ReadonlyArray<Task>>
+  visibleTaskIdSet: ReadonlySet<string>
   relationships: Array<TaskRelationship>
   onSelect: (ids: Array<string>) => void
 }
 
 export function useGanttInteraction({
   preferences, updatePreferences, onError, onChangeSchedule,
-  visibleProjects, visibleTasks, relationships, onSelect,
+  visibleProjects, tasksByProject, visibleTaskIdSet, relationships, onSelect,
 }: GanttInteractionOptions) {
   const [criticalOnly, setCriticalOnly] = useState(false)
   const [showLogicalOffsets, setShowLogicalOffsets] = useState(false)
@@ -38,7 +39,7 @@ export function useGanttInteraction({
 
   function selectCritical(workingDays: boolean) {
     onSelect(visibleProjects.flatMap(project => {
-      const tasks = visibleTasks.filter(task => task.projectId === project.id)
+      const tasks = (tasksByProject.get(project.id) ?? []).filter(task => visibleTaskIdSet.has(task.id))
       return workingDays
         ? createTaskGanttWorkingCriticalPath(tasks, relationships, nonWorkingDates, workingWeekdays).criticalTaskIds
         : createTaskGanttCriticalPath(tasks, relationships).criticalTaskIds
