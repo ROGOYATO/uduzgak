@@ -54,7 +54,7 @@ returns focus to the button. Cards preview two lines of the description.
 | Bulk actions | Edit status and priority directly. On narrow screens, More fields reveals dates, tags, people, custom fields and project/list moves. Selection changes cancel pending delete confirmation. Archive, restore and delete apply to the selected visible tasks. |
 | Templates | Reusable Task/Subtask and Project/List structure with fresh IDs |
 | Automations | Collapsed trigger, condition and action summaries, incomplete-rule indicators, local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
-| Goals and dashboard | Compact manual or linked-Task goals with expandable editors, progress, counts, distribution charts, due-date attention and Project completion |
+| Goals and dashboard | Compact manual or linked-Task goals with expandable editors, searchable pages of up to 100 tasks per linked goal, progress, counts, distribution charts, due-date attention and Project completion |
 
 All views use the same filtered and ordered active Tasks. Gantt forecasts are
 derived, not saved schedule changes. Undo records a new edit and expires after the next workspace change.
