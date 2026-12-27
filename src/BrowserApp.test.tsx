@@ -16,6 +16,7 @@ import { createDefaultViewPreferences } from './domain/view-preferences'
 import { emptyWorkspace } from './domain/workspace'
 import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
 
+import { MemoryStore } from './MemoryStore.test-helper'
 import type { KeyValueStore } from './persistence/workspace-storage'
 
 import {
@@ -23,18 +24,6 @@ import {
   saveViewPreferences,
 } from './persistence/view-preferences-storage'
 import { BrowserApp } from './BrowserApp'
-
-class MemoryStore implements KeyValueStore {
-  private readonly values = new Map<string, string>()
-
-  getItem(key: string) {
-    return this.values.get(key) ?? null
-  }
-
-  setItem(key: string, value: string) {
-    this.values.set(key, value)
-  }
-}
 
 
 class PreferenceWriteFailingStore extends MemoryStore {

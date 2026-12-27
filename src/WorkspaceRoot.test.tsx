@@ -7,21 +7,9 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { createWorkspaceCommands } from './application/workspace-commands'
 import { createWorkspaceStore } from './application/workspace-store'
-import type { KeyValueStore } from './persistence/workspace-storage'
+import { MemoryStore } from './MemoryStore.test-helper'
 import { createDefaultViewPreferences } from './domain/view-preferences'
 import { WorkspaceRoot } from './WorkspaceRoot'
-
-class MemoryStore implements KeyValueStore {
-  private readonly values = new Map<string, string>()
-
-  getItem(key: string) {
-    return this.values.get(key) ?? null
-  }
-
-  setItem(key: string, value: string) {
-    this.values.set(key, value)
-  }
-}
 
 function createTestApplication() {
   const storage = new MemoryStore()

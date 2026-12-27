@@ -9,20 +9,8 @@ import {
   createDefaultViewPreferences,
   updateViewPreferences,
 } from './domain/view-preferences'
-import type { KeyValueStore } from './persistence/workspace-storage'
+import { MemoryStore } from './MemoryStore.test-helper'
 import { WorkspaceRoot } from './WorkspaceRoot'
-
-class MemoryStore implements KeyValueStore {
-  private readonly values = new Map<string, string>()
-
-  getItem(key: string) {
-    return this.values.get(key) ?? null
-  }
-
-  setItem(key: string, value: string) {
-    this.values.set(key, value)
-  }
-}
 
 function renderCriticalGanttWorkspace({ conflicting = false } = {}) {
   const store = createWorkspaceStore(new MemoryStore())

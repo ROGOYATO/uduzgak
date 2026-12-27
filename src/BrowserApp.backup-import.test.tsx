@@ -18,21 +18,9 @@ import {
 } from './persistence/workspace-backup'
 import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
 
-import type { KeyValueStore } from './persistence/workspace-storage'
+import { MemoryStore } from './MemoryStore.test-helper'
 
 import { BrowserApp } from './BrowserApp'
-
-class MemoryStore implements KeyValueStore {
-  private readonly values = new Map<string, string>()
-
-  getItem(key: string) {
-    return this.values.get(key) ?? null
-  }
-
-  setItem(key: string, value: string) {
-    this.values.set(key, value)
-  }
-}
 
 function createBackupContents() {
   const project = createProject({
