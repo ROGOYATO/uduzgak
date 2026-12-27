@@ -117,7 +117,7 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
   gap: 10px; padding: 9px 10px; background: transparent; border: none;
 }
 .workspace-project-choice[aria-pressed=true] { color: #5b34cb; background: var(--tint); font-weight: 600 }
-.workspace-project-choice small { margin-left: auto; font-size: 12px }
+.workspace-project-choice small { margin-left: auto; font-size: 12px; flex-shrink: 0; white-space: nowrap; font-variant-numeric: tabular-nums }
 .workspace-project-choice span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
 .project-dot {
   display: inline-block; width: 10px; height: 10px; background: #8468ee; border-radius: 3px; flex: none;
@@ -179,7 +179,6 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .tree-list { margin-left: 32px; width: calc(100% - 32px); padding: 7px 9px; color: var(--muted) }
 .tree-list svg { width: 14px }
 .workspace-project-picker select + select { margin-top: 4px }
-.workspace-project-choice small { font-variant-numeric: tabular-nums }
 .workspace-project-sidebar { scrollbar-width: thin }
 input[type=checkbox] { border-radius: 4px; accent-color: var(--accent) }
 @supports (appearance: none) {
