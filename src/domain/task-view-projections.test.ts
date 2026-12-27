@@ -39,7 +39,7 @@ it('only projects the chosen mode while preserving its display order and heading
   ])
   const gantt = projectView('gantt')
   if (gantt.mode !== 'gantt') {throw new Error('Missing Gantt projection')}
-  expect(gantt).toEqual({ mode: 'gantt' })
+  expect(gantt).toEqual({ mode: 'gantt', scheduleTasks: tasks })
 })
 
 it('projects Timeline and Table in their native display order', () => {

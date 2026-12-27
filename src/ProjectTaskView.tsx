@@ -90,7 +90,7 @@ export function ProjectTaskView({ section, interaction, itemProps, bulk, grouped
     case 'calendar':
       return <TaskCalendarView {...calendar} sections={projection.sections} interaction={interaction} />
     case 'gantt':
-      return <GanttProjectOverview {...schedule} projectName={project.name} tasks={tasks} interaction={interaction} />
+      return <GanttProjectOverview {...schedule} projectName={project.name} tasks={projection.scheduleTasks} pageTasks={tasks} interaction={interaction} />
     case 'board':
       return (
         <>

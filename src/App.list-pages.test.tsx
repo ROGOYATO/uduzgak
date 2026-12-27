@@ -11,6 +11,7 @@ it.each([
   ['table', 'Table page'],
   ['timeline', 'Timeline page'],
   ['calendar', 'Calendar page'],
+  ['gantt', 'Gantt page'],
 ])('searches all tasks and limits bulk edits to the current %s page', (mode, label) => {
   const now = '2026-12-15T00:00:00.000Z'
   const project = createProject({ id: 'demo', name: 'Release', now })
@@ -75,4 +76,26 @@ it('keeps the page while drafting and resets it when a filter changes', () => {
   fireEvent.change(search, { target: { value: '' } })
   expect(screen.getByLabelText<HTMLSelectElement>('Task list page').value).toBe('1')
   expect(draft.value).toBe('Prepare release')
+})
+
+it('retains Gantt dates and dependencies across pages, including the critical-only view', () => {
+  const now = '2026-12-15T00:00:00.000Z'
+  const project = createProject({ id: 'demo', name: 'Release', now })
+  const tasks = Array.from({ length: 101 }, (_, i) => {
+    const date = i === 100 ? '2026-12-31' : '2026-12-01'
+    return { ...createTask({ id: String(i), title: `Review ${i}`, projectId: project.id, now }), startDate: date, dueDate: date }
+  })
+  const relationships = [{ id: 'link', type: 'blocks' as const, sourceTaskId: '0', targetTaskId: '100', createdAt: now }]
+  render(<App state={{ projects: [project], tasks, relationships }} />)
+  fireEvent.change(screen.getByLabelText('Task view'), { target: { value: 'gantt' } })
+  fireEvent.click(screen.getByLabelText('Critical tasks only in Gantt overview'))
+  expect(screen.getByLabelText('Gantt date range').textContent).toContain('2026-12-31')
+  expect(screen.queryByLabelText('Select task Review 100')).toBeNull()
+  fireEvent.click(screen.getByLabelText('Select visible critical Gantt tasks'))
+  expect(screen.getByLabelText<HTMLInputElement>('Select task Review 0').checked).toBe(true)
+  expect(screen.getByLabelText<HTMLInputElement>('Select task Review 1').checked).toBe(false)
+  fireEvent.click(screen.getByLabelText('Next page'))
+  expect(screen.getByLabelText('Gantt date range').textContent).toContain('2026-12-01')
+  expect(screen.getByLabelText('Gantt dependencies for Release')).toBeTruthy()
+  expect(screen.getAllByLabelText(/^Select task Review/)).toHaveLength(1)
 })

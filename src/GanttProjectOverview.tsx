@@ -16,9 +16,10 @@ import {
 import { createTaskGanttResourceOverview } from './domain/task-gantt-resource-overview'
 import { createTaskGanttOverviewSelection } from './domain/task-gantt-overview-selection'
 
-export function GanttProjectOverview({ projectName, tasks, relationships, gantt, interaction }: {
+export function GanttProjectOverview({ projectName, tasks, pageTasks, relationships, gantt, interaction }: {
   projectName: string
   tasks: Array<Task>
+  pageTasks: Array<Task>
   relationships: Array<TaskRelationship>
   gantt: GanttInteraction
   interaction: RowInteraction
@@ -79,8 +80,10 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
   const earliest = scheduled.reduce((minimum, range) => Math.min(minimum, range.start), Infinity)
   const latest = scheduled.reduce((maximum, range) => Math.max(maximum, range.end), -Infinity)
   const { first, last, span, controls, fit } = useScheduleRange(earliest, latest, 'Gantt')
-  const overviewIds = new Set(ganttOverviewItems.map(item => item.task.id))
-  const hiddenItems = ganttItems.filter(item => !overviewIds.has(item.task.id))
+  const pageIds = new Set(pageTasks.map(task => task.id))
+  const pageItems = ganttOverviewItems.filter(item => pageIds.has(item.task.id))
+  const overviewIds = new Set(pageItems.map(item => item.task.id))
+  const hiddenTasks = pageTasks.filter(task => !overviewIds.has(task.id))
 
   return (
     <>
@@ -123,7 +126,7 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
         className="task-gantt-summary"
         aria-label={`Task Gantt for ${projectName}`}
       >
-        {ganttOverviewItems.map((item) => {
+        {pageItems.map((item) => {
           const startDay = item.startDate ? dayNumber(item.startDate) : Infinity
           const endDay = item.dueDate ? dayNumber(item.dueDate) : -Infinity
           const visibleStart = Math.max(startDay, first)
@@ -240,10 +243,10 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
           )
         })}
       </ol>
-      {hiddenItems.length > 0 ? (
+      {hiddenTasks.length > 0 ? (
         <div className="gantt-excluded">
           <h3>Outside critical-path filter</h3>
-          <ul>{hiddenItems.map(({ task }) => (
+          <ul>{hiddenTasks.map((task) => (
             <li key={task.id}><TaskRowHeading taskId={task.id} title={task.title} interaction={interaction} /></li>
           ))}</ul>
         </div>
