@@ -1,8 +1,9 @@
-import { useState } from "react"
+import { useState } from 'react'
 import { TaskRowHeading } from './TaskCompactViews'
 import type { RowInteraction } from './TaskCompactViews'
 import type { TaskCalendarSection } from './domain/task-calendar'
 
+const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const calendarDrag = 'application/x-uduzgak-calendar-task'
 
 function shiftMonth(month: string, offset: number) {
@@ -60,7 +61,7 @@ export function TaskCalendarView({ sections, interaction, onDueDate }: {
         <button type="button" aria-label="Next month" disabled={current === '9999-12'} onClick={() => setFocus(shiftMonth(current, 1))}>›</button>
         <button type="button" onClick={() => setFocus(today.slice(0, 7))}>Today</button>
         <button type="button" aria-pressed={!focus} onClick={() => setFocus('')}>All months</button>
-        <small aria-live="polite">{notice}</small>
+        <small role="status">{notice}</small>
       </div>
       {[...visible].map(([month, days]) => {
         const first = new Date(`${month}-01T00:00:00Z`)
@@ -73,7 +74,7 @@ export function TaskCalendarView({ sections, interaction, onDueDate }: {
             <h3>{first.toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h3>
             {!days.length && <p>No tasks due this month.</p>}
             <div className="calendar-grid">
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
+              {weekdays.map(day => (
                 <span key={day} className="calendar-weekday">{day}</span>
               ))}
               {Array.from({ length: offset }, (_, i) => <div key={i} className="calendar-blank" aria-hidden="true" />)}
@@ -103,7 +104,12 @@ export function TaskCalendarView({ sections, interaction, onDueDate }: {
                     aria-current={date === today ? 'date' : undefined} className={`calendar-day${section ? ' calendar-day-populated' : ''}`}>
                     {section ? (
                       <>
-                        <h4 aria-label={date}><time dateTime={date}>{i + 1}</time></h4>
+                        <h4 aria-label={date}>
+                          <time dateTime={date}>
+                            <span className="agenda-weekday">{weekdays[(offset + i) % 7]} </span>{i + 1}
+                          </time>
+                          <span className="agenda-count">{section.tasks.length} {section.tasks.length === 1 ? 'task' : 'tasks'}</span>
+                        </h4>
                         {dayTasks(section)}
                       </>
                     ) : <span aria-label={date}>{i + 1}</span>}
