@@ -4,7 +4,6 @@ import {
   createTaskGanttWorkingCriticalPath,
   normalizeTaskGanttNonWorkingDates,
 } from './domain/task-gantt'
-import type { Project } from './domain/project'
 import type { Task } from './domain/task'
 import type { TaskRelationship } from './domain/task-relationship'
 import type { ViewPreferences } from './domain/view-preferences'
@@ -16,8 +15,7 @@ interface GanttInteractionOptions {
   updatePreferences: (patch: Partial<ViewPreferences>) => void
   onError: (error: string | null) => void
   onChangeSchedule?: (taskId: string, startDate: string, dueDate: string) => void | boolean
-  visibleProjects: Array<Project>
-  tasksByProject: ReadonlyMap<string, ReadonlyArray<Task>>
+  schedules: Array<Array<Task>>
   visibleTaskIdSet: ReadonlySet<string>
   relationships: Array<TaskRelationship>
   onSelect: (ids: Array<string>) => void
@@ -25,7 +23,7 @@ interface GanttInteractionOptions {
 
 export function useGanttInteraction({
   preferences, updatePreferences, onError, onChangeSchedule,
-  visibleProjects, tasksByProject, visibleTaskIdSet, relationships, onSelect,
+  schedules, visibleTaskIdSet, relationships, onSelect,
 }: GanttInteractionOptions) {
   const [criticalOnly, setCriticalOnly] = useState(false)
   const [showLogicalOffsets, setShowLogicalOffsets] = useState(false)
@@ -38,12 +36,11 @@ export function useGanttInteraction({
   const workingWeekdays = sundayThursday ? [0, 1, 2, 3, 4] : [1, 2, 3, 4, 5]
 
   function selectCritical(workingDays: boolean) {
-    onSelect(visibleProjects.flatMap(project => {
-      const tasks = (tasksByProject.get(project.id) ?? []).filter(task => visibleTaskIdSet.has(task.id))
+    onSelect(schedules.flatMap(tasks => {
       return workingDays
         ? createTaskGanttWorkingCriticalPath(tasks, relationships, nonWorkingDates, workingWeekdays).criticalTaskIds
         : createTaskGanttCriticalPath(tasks, relationships).criticalTaskIds
-    }))
+    }).filter(id => visibleTaskIdSet.has(id)))
   }
 
   const controls: GanttViewControlsProps = {

@@ -31,17 +31,15 @@ type TaskViewProjection =
   | { mode: 'timeline'; items: Array<TaskTimelineItem>; start?: string; end?: string }
   | { mode: 'board'; columns: Array<TaskBoardColumn> }
   | { mode: 'calendar'; sections: Array<TaskCalendarSection> }
-  | { mode: 'gantt' }
+  | { mode: 'gantt'; scheduleTasks: Array<Task> }
   | { mode: 'list'; groups: Array<TaskGroupBucket> }
 
-function projectView(mode: Exclude<TaskViewMode, 'list' | 'timeline' | 'calendar'>, tasks: Array<Task>, lists: Array<TaskList>): TaskViewProjection {
+function projectView(mode: Exclude<TaskViewMode, 'gantt' | 'list' | 'timeline' | 'calendar'>, tasks: Array<Task>, lists: Array<TaskList>): TaskViewProjection {
   switch (mode) {
     case 'board':
       return { mode, columns: createTaskBoardColumns(tasks) }
     case 'table':
       return { mode, rows: createTaskTableRows(tasks, lists) }
-    case 'gantt':
-      return { mode }
   }
 }
 
@@ -53,8 +51,7 @@ export function createTaskPage({ mode, group, matches, projects, listsByProject,
       return !month || !task.dueDate || task.dueDate.startsWith(month)
     })
     : matches
-  const paged = mode !== 'gantt'
-  const pageCount = paged ? Math.max(1, Math.ceil(inRange.length / taskPageSize)) : 1
+  const pageCount = Math.max(1, Math.ceil(inRange.length / taskPageSize))
   const page = Math.min(Math.max(1, requestedPage), pageCount)
   const start = (page - 1) * taskPageSize
   const end = start + taskPageSize
@@ -79,7 +76,10 @@ export function createTaskPage({ mode, group, matches, projects, listsByProject,
       const tasks = pageCount > 1
         ? matched.slice(Math.max(0, start - first), Math.max(0, end - first))
         : matched
-      return { project, projectLists, tasks, onOtherPage: matched.length > 0 && tasks.length === 0, projection: projectView(mode, tasks, projectLists) }
+      const projection: TaskViewProjection = mode === 'gantt'
+        ? { mode, scheduleTasks: matched }
+        : projectView(mode, tasks, projectLists)
+      return { project, projectLists, tasks, onOtherPage: matched.length > 0 && tasks.length === 0, projection }
     }
 
     const groups: Array<TaskGroupBucket> = []

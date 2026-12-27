@@ -283,8 +283,9 @@ export function App({
     updatePreferences,
     onError: setError,
     onChangeSchedule: onChangeTaskGanttSchedule,
-    visibleProjects,
-    tasksByProject: index.tasksByProject, visibleTaskIdSet,
+    schedules: sections.flatMap(({ tasks, projection }) =>
+      projection.mode === 'gantt' && tasks.length ? [projection.scheduleTasks] : []),
+    visibleTaskIdSet,
     relationships,
     onSelect: bulk.select,
   })
