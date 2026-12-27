@@ -18,7 +18,7 @@
 [data-theme=dark] :is(.workspace-section-nav a:hover,.workspace-section-nav a[aria-current],button[aria-pressed=true],.task-detail-panel fieldset label:has(:checked)) {
   color: #d7caff; background: var(--tint); border-color: transparent;
 }
-[data-theme=dark] :is(.task-work-item:has(.task-selection input:checked),.task-work-item:has(.task-detail-trigger[aria-expanded=true]),.task-table tr:hover,.task-timeline li:hover,.task-gantt-summary li:hover,.calendar-day[aria-current=date]) { background: var(--tint) }
+[data-theme=dark] :is(.task-work-item:has(.task-selection:checked),.task-work-item:has(.task-detail-trigger[aria-expanded=true]),.task-table tr:hover,.task-timeline li:hover,.task-gantt-summary li:hover,.calendar-day[aria-current=date]) { background: var(--tint) }
 [data-theme=dark] .task-board-column:nth-child(n) { background: var(--paper) }
 [data-theme=dark] :is(.task-board-heading span,dialog,select option) { background: var(--surface); color: var(--ink) }
 [data-theme=dark] .task-board-card { border-color: var(--line) }

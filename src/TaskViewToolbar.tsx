@@ -40,89 +40,91 @@ export function TaskViewToolbar({ resultCount, onHelp, view, taskSearchRef, show
   ]
   return (
     <>
-      <div role="group" aria-label="Task views" className="view-switcher">
-        {views.map(mode => (
-          <button type="button" key={mode} aria-pressed={taskViewMode === mode}
-            onClick={() => changeTaskViewMode(mode)}>
-            <WorkspaceIcon name={mode} />{mode[0]?.toUpperCase()}{mode.slice(1)}
-          </button>
-        ))}
-      </div>
-      <div className="workspace-toolbar" role="region" aria-label="Task toolbar">
-        <div className="workspace-search-field">
-          <label htmlFor="task-search">Search tasks</label>
-          <small className="task-search-shortcut-hint">Press / to search tasks</small>
-          <small className="task-search-shortcut-hint">Or use Ctrl+K / Cmd+K</small>
-          <div className="workspace-search-input">
-            <WorkspaceIcon name="search" />
-            <input
-              aria-keyshortcuts="/ Control+K Meta+K"
-              id="task-search"
-              placeholder="Search tasks"
-              type="search"
-              enterKeyHint="search"
-              ref={taskSearchRef}
-              value={searchQuery}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') {
-                  if (searchQuery !== '') {
-                    updateFilterSortPreferences({ query: '' })
-                  } else {
-                    event.currentTarget.blur()
-                  }
-                }
-              }}
-              onChange={(event) =>
-                updateFilterSortPreferences({ query: event.target.value })
-              }
-            />
-
-            {!searchQuery && <kbd aria-hidden="true">/</kbd>}
-            <button type="button" aria-label="Clear task search"  disabled={searchQuery === ''} onClick={() => {
-              updateFilterSortPreferences({ query: '' })
-              taskSearchRef.current?.focus()
-            }}>
-              <WorkspaceIcon name="close" />
+      <div className="view-bar">
+        <div role="group" aria-label="Task views" className="view-switcher">
+          {views.map(mode => (
+            <button type="button" key={mode} aria-pressed={taskViewMode === mode}
+              onClick={() => changeTaskViewMode(mode)}>
+              <WorkspaceIcon name={mode} />{mode[0]?.toUpperCase()}{mode.slice(1)}
             </button>
+          ))}
+        </div>
+        <div className="workspace-toolbar" role="region" aria-label="Task toolbar">
+          <div className="workspace-search-field">
+            <label htmlFor="task-search">Search tasks</label>
+            <small className="task-search-shortcut-hint">Press / to search tasks</small>
+            <small className="task-search-shortcut-hint">Or use Ctrl+K / Cmd+K</small>
+            <div className="workspace-search-input">
+              <WorkspaceIcon name="search" />
+              <input
+                aria-keyshortcuts="/ Control+K Meta+K"
+                id="task-search"
+                placeholder="Search"
+                type="search"
+                enterKeyHint="search"
+                ref={taskSearchRef}
+                value={searchQuery}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    if (searchQuery !== '') {
+                      updateFilterSortPreferences({ query: '' })
+                    } else {
+                      event.currentTarget.blur()
+                    }
+                  }
+                }}
+                onChange={(event) =>
+                  updateFilterSortPreferences({ query: event.target.value })
+                }
+              />
+
+              {!searchQuery && <kbd aria-hidden="true">/</kbd>}
+              <button type="button" aria-label="Clear task search"  disabled={searchQuery === ''} onClick={() => {
+                updateFilterSortPreferences({ query: '' })
+                taskSearchRef.current?.focus()
+              }}>
+                <WorkspaceIcon name="close" />
+              </button>
+            </div>
           </div>
+          <div className="workspace-filter-field">
+            <label htmlFor="task-view">Task view</label>
+            <select
+              id="task-view"
+              value={taskViewMode}
+              onChange={event => {
+                if (isTaskViewMode(event.target.value)) {changeTaskViewMode(event.target.value)}
+              }}
+            >
+              {views.map(mode => <option key={mode} value={mode}>{mode[0]?.toUpperCase()}{mode.slice(1)}</option>)}
+            </select>
+          </div>
+          {(savedViews.length > 0 || savedFilterSets.length > 0) && (
+            <select aria-label="Quick access to saved views and filters" className="saved-picker" value="" onChange={event => {
+              const key = event.target.value
+              if (key.startsWith('view:')) {view.applyView(key.slice(5))}
+              if (key.startsWith('set:')) {view.applyFilterSet(key.slice(4))}
+            }}>
+              <option value="" disabled>Saved</option>
+              {savedViews.length > 0 && <optgroup label="Views">{savedViews.map(item =>
+                <option key={item.name} value={`view:${item.name}`}>{item.name}</option>)}</optgroup>}
+              {savedFilterSets.length > 0 && <optgroup label="Filters">{savedFilterSets.map(item =>
+                <option key={item.name} value={`set:${item.name}`}>{item.name}</option>)}</optgroup>}
+            </select>
+          )}
+          <div className="workspace-filter-field">
+            <button type="button" aria-keyshortcuts="Shift+F" className="workspace-disclosure-button" aria-controls="workspace-filters"
+              aria-label={showTaskFilters ? 'Hide task filters' : 'Show task filters'}
+              aria-expanded={showTaskFilters} onClick={onToggleFilters}>
+              <WorkspaceIcon name="filters" />
+              <span>Filter</span>
+            </button>
+            {chips.length > 0 ? (
+              <small>{chips.length} active {chips.length === 1 ? 'filter' : 'filters'}</small>
+            ) : null}
+          </div>
+          <button type="button" className="shortcut-help" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" aria-keyshortcuts="?" onClick={onHelp}>?</button>
         </div>
-        <div className="workspace-filter-field">
-          <label htmlFor="task-view">Task view</label>
-          <select
-            id="task-view"
-            value={taskViewMode}
-            onChange={event => {
-              if (isTaskViewMode(event.target.value)) {changeTaskViewMode(event.target.value)}
-            }}
-          >
-            {views.map(mode => <option key={mode} value={mode}>{mode[0]?.toUpperCase()}{mode.slice(1)}</option>)}
-          </select>
-        </div>
-        {(savedViews.length > 0 || savedFilterSets.length > 0) && (
-          <select aria-label="Quick access to saved views and filters" className="saved-picker" value="" onChange={event => {
-            const key = event.target.value
-            if (key.startsWith('view:')) {view.applyView(key.slice(5))}
-            if (key.startsWith('set:')) {view.applyFilterSet(key.slice(4))}
-          }}>
-            <option value="" disabled>Saved</option>
-            {savedViews.length > 0 && <optgroup label="Views">{savedViews.map(item =>
-              <option key={item.name} value={`view:${item.name}`}>{item.name}</option>)}</optgroup>}
-            {savedFilterSets.length > 0 && <optgroup label="Filters">{savedFilterSets.map(item =>
-              <option key={item.name} value={`set:${item.name}`}>{item.name}</option>)}</optgroup>}
-          </select>
-        )}
-        <div className="workspace-filter-field">
-          <button type="button" aria-keyshortcuts="Shift+F" className="workspace-disclosure-button" aria-controls="workspace-filters"
-            aria-label={showTaskFilters ? 'Hide task filters' : 'Show task filters'}
-            aria-expanded={showTaskFilters} onClick={onToggleFilters}>
-            <WorkspaceIcon name="filters" />
-            Filter
-          </button>
-          {chips.length > 0 ? (
-            <small>{chips.length} active {chips.length === 1 ? 'filter' : 'filters'}</small>
-          ) : null}
-        </div>
-        <button type="button" className="shortcut-help" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" aria-keyshortcuts="?" onClick={onHelp}>?</button>
       </div>
       {(chips.length > 0 || searchQuery.trim()) && <div className="active-filters">
         <small aria-live="polite">{resultCount} {resultCount === 1 ? 'match' : 'matches'}</small>
