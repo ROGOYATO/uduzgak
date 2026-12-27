@@ -80,7 +80,6 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
 .workspace-secondary form:not(.creation-form) button,.task-detail-panel form button[type=submit] {
   justify-self: start; background: var(--tint); color: #5637b8;
 }
-.rule-fields { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
 .gantt-row-metadata { display: flex; flex-wrap: wrap; gap: 10px }
 .gantt-row-metadata > * + * { border-left: 1px solid var(--line); padding-left: 10px }
 @media (min-width: 980px) {
@@ -244,7 +243,6 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
 #workspace-dashboard .progress-list p { margin-top: 18px; font-variant-numeric: tabular-nums }
 .workspace-secondary h3 { font-size: 16px }
 .workspace-secondary h4 { color: #514b71; font-size: 13px }
-.workspace-secondary .rule-fields { background: var(--paper); border-radius: 8px; padding: 12px }
 #workspace-data-sync section section { border: none; border-top: 1px solid var(--line); padding-inline: 0; border-radius: 0; margin-top: 15px }
 #workspace-data-sync section h2 { font-size: 17px }
 .workspace-secondary input:not([type=checkbox],[type=radio]),.workspace-secondary select { max-width: calc(100% - 8px) }

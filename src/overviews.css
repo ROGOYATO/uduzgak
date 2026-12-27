@@ -53,10 +53,19 @@
 .attention > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(115px,100%),1fr)); gap: 9px }
 .workspace-secondary .attention > div p { margin: 0 }
 .attention > div p:last-child { grid-column: 1/-1; border-top: 1px solid var(--line); padding-top: 8px; color: var(--ink); font-weight: 600 }
+.rule-trigger,.rule-fields { display: flex; align-items: center; flex-wrap: wrap; gap: 10px }
+.rule-trigger label:first-child { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px }
+.rule-fields { background: var(--paper); border-radius: 8px; padding: 12px }
+.rule-entries li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0 }
+.rule-entries button { flex: none; font-size: 12px; padding: 5px 9px }
+.rule-entries button:hover:not(:disabled) { color: #b21e39; background: #ffeaf0 }
 @media (max-width: 600px) {
   .workspace-secondary .collection-heading h2 { font-size: 20px }
   .collection-heading { gap: 6px }
   .collection-heading button { padding: 7px 9px }
+  .rule-fields,.rule-trigger { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px }
+  .workspace-secondary :is(.rule-fields,.rule-trigger) select { max-width: 100%; width: 100% }
+  .rule-fields button { color: var(--accent); font-weight: 600 }
   .workspace-secondary .rule-overview { margin-left: 0 }
   .workspace-secondary .collection-item-heading h3 { flex-basis: calc(100% - 48px) }
   .collection-item-heading button { margin-left: auto }
