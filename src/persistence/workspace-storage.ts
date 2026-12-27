@@ -10,11 +10,16 @@ import { migrateVersionedDocument, VersionedDocumentMigrationError } from './ver
 
 import type { VersionedDocumentMigrationResult, VersionedDocumentMigrations } from './versioned-document'
 
-const STORAGE_KEY = 'workspace-app.workspace'
+export const STORAGE_KEY = 'workspace-app.workspace'
 const STORAGE_VERSION = 1
 const WORKSPACE_STORAGE_MIGRATIONS: VersionedDocumentMigrations = {}
 
 export interface KeyValueStore {
+  workspace?: {
+    read: () => WorkspaceState | undefined
+    save: (workspace: WorkspaceState) => void
+    bytes: () => number
+  }
   getItem(key: string): string | null
   setItem(key: string, value: string): void
 }
@@ -53,6 +58,9 @@ export function migrateWorkspaceStorageDocument(
 
 
 export function loadWorkspace(store: KeyValueStore): WorkspaceState {
+  if (store.workspace) {
+    return store.workspace.read() ?? emptyWorkspace
+  }
   const raw = store.getItem(STORAGE_KEY)
 
   if (raw === null) {
@@ -212,9 +220,9 @@ export function saveWorkspace(
     workspace,
   }
 
-  const serialized = JSON.stringify(document)
   try {
-    store.setItem(STORAGE_KEY, serialized)
+    if (store.workspace) {store.workspace.save(workspace)}
+    else {store.setItem(STORAGE_KEY, JSON.stringify(document))}
   } catch (error) {
     if (error instanceof Error && error.name === 'QuotaExceededError') {
       throw new Error('Workspace not saved. Browser storage is full. Export a backup from Data & sync before freeing space, then retry.', { cause: error })
@@ -224,5 +232,6 @@ export function saveWorkspace(
 }
 
 export function savedWorkspaceBytes(storage: KeyValueStore): number {
+  if (storage.workspace) {return storage.workspace.bytes()}
   return new Blob([storage.getItem(STORAGE_KEY) ?? '']).size
 }

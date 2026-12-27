@@ -35,8 +35,12 @@ and [PRODUCT.md](PRODUCT.md) for the confirmed product direction.
 
 ## Storage and sharing
 
-Each browser origin starts with a fresh IndexedDB workspace. The app never
-reads or migrates old localStorage workspace or preference records. It loads
+Each browser origin starts with a fresh IndexedDB database (`uduzgak-records`).
+There is no automatic import from the earlier single-document database or
+localStorage. To transfer data, export JSON from the previous build first.
+Task and activity rows use array positions to preserve order. A title edit
+writes the affected task, new activity and workspace metadata atomically.
+Moving or deleting tasks can rewrite the shifted range. The app loads
 the workspace and preferences together, then commits edits asynchronously.
 If a save fails, retry or export from the open tab. A stale tab cannot overwrite
 another tab's changes. Export any edits before reloading that tab.
