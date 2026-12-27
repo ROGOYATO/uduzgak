@@ -9,6 +9,8 @@ it.each([
   ['list', 'Task list page'],
   ['board', 'Board page'],
   ['table', 'Table page'],
+  ['timeline', 'Timeline page'],
+  ['calendar', 'Calendar page'],
 ])('searches all tasks and limits bulk edits to the current %s page', (mode, label) => {
   const now = '2026-12-15T00:00:00.000Z'
   const project = createProject({ id: 'demo', name: 'Release', now })

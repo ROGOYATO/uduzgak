@@ -205,10 +205,11 @@ export function App({
 
   const {
     effectiveProjectView, focusedList, visibleProjects, matchCount,
-    page, pageCount, sections, visibleTasks, visibleTaskIds, changePage,
+    page, pageCount, pageTotal, sections, visibleTasks, visibleTaskIds, changePage,
     calendarMonths, changeCalendarMonth,
   } = useTaskPage(index, view, customFields)
-  const pageLabel = taskViewMode === 'board' ? 'Board page' : taskViewMode === 'table' ? 'Table page' : 'Task list page'
+  const pageLabel = taskViewMode === 'list' ? 'Task list page'
+    : taskViewMode[0].toUpperCase() + taskViewMode.slice(1) + ' page'
   const filtersActive = searchQuery !== '' || statusFilter !== 'all' || priorityFilter !== 'all' ||
     dueDateFilter !== 'all' || effectiveCustomFieldFilter !== undefined
   function resetBoardFilters() {
@@ -378,7 +379,7 @@ export function App({
         <BoardStatusFeedback interaction={board} showUndo={taskViewMode === 'board'} />
       </div>
       {pageCount > 1 && (
-        <TaskPager label={pageLabel} count={matchCount} page={page} pageCount={pageCount}
+        <TaskPager label={pageLabel} count={pageTotal} page={page} pageCount={pageCount}
           onChange={number => {setDetailTaskId(null); changePage(number)}} />
       )}
       <div className="workspace-selection" data-bulk={bulkSelectionMode} role="region" aria-label="Task selection">

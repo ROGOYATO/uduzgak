@@ -41,6 +41,7 @@ export function useTaskPage(
   const requestedPage = request.preferences === preferences ? request.number : 1
   const [calendarMonths, setCalendarMonths] = useState(new Map<string, string>())
   function changeCalendarMonth(projectId: string, month: string) {
+    setRequest({ preferences, number: 1 })
     setCalendarMonths(current => {
       const next = new Map(current)
       if (month) {next.set(projectId, month)}

@@ -109,7 +109,9 @@ export function TaskCalendarView({ sections, interaction, onDueDate, focus, setF
                           <time dateTime={date}>
                             <span className="agenda-weekday">{weekdays[(offset + i) % 7]} </span>{i + 1}
                           </time>
-                          <span className="agenda-count">{section.tasks.length} {section.tasks.length === 1 ? 'task' : 'tasks'}</span>
+                          <span className="agenda-count">{section.total && section.total > section.tasks.length
+                            ? `${section.tasks.length} of ${section.total}`
+                            : `${section.tasks.length} ${section.tasks.length === 1 ? 'task' : 'tasks'}`}</span>
                         </h4>
                         {dayTasks(section)}
                       </>
