@@ -7,20 +7,8 @@ import { describe, expect, it } from 'vitest'
 
 import { createWorkspaceCommands } from './application/workspace-commands'
 import { createWorkspaceStore } from './application/workspace-store'
-import type { KeyValueStore } from './persistence/workspace-storage'
+import { MemoryStore } from './MemoryStore.test-helper'
 import { WorkspaceRoot } from './WorkspaceRoot'
-
-class MemoryStore implements KeyValueStore {
-  private readonly values = new Map<string, string>()
-
-  getItem(key: string) {
-    return this.values.get(key) ?? null
-  }
-
-  setItem(key: string, value: string) {
-    this.values.set(key, value)
-  }
-}
 
 describe('WorkspaceRoot Select custom fields', () => {
   it('creates Select fields, manages options, and keeps Task selections stable across option rename', async () => {

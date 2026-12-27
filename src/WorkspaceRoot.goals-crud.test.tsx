@@ -7,19 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createWorkspaceCommands } from './application/workspace-commands'
 import { createWorkspaceStore } from './application/workspace-store'
 import { WorkspaceRoot } from './WorkspaceRoot'
-import type { KeyValueStore } from './persistence/workspace-storage'
-
-class MemoryStore implements KeyValueStore {
-  private readonly values = new Map<string, string>()
-
-  getItem(key: string) {
-    return this.values.get(key) ?? null
-  }
-
-  setItem(key: string, value: string) {
-    this.values.set(key, value)
-  }
-}
+import { MemoryStore } from './MemoryStore.test-helper'
 
 function setup() {
   const store = createWorkspaceStore(new MemoryStore())
