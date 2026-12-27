@@ -1,7 +1,6 @@
 .task-row-heading, .gantt-axis, .workspace-secondary-heading, .workspace-data-toolbar-actions {
   display: flex; align-items: center; gap: 6px; justify-content: space-between;
 }
-.task-table { width: 100%; min-width: 560px; border-collapse: collapse }
 td, th { text-align: left; padding: 10px; border-bottom: 1px solid var(--line) }
 th, .calendar-weekday { background: var(--paper); color: var(--muted); font-size: 12px }
 .task-tag { background: #f0f0f5; font-size: 12px; font-weight: 600; text-transform: capitalize; padding: 4px 9px; border-radius: 6px }
@@ -137,6 +136,7 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
 .task-timeline .task-row-heading { grid-column: 1; grid-row: 1; padding-right: 70px }
 .timeline-lane { grid-column: 2; grid-row: 1 }
 .no-schedule,.timeline-lane small { padding-left: 10px }
+.task-table { width: 100%; min-width: 560px; border-collapse: collapse }
 .task-table-scroll { container-type: inline-size; overflow-x: auto; border: 1px solid var(--line); border-radius: 9px }
 .task-table tr:last-child td { border-bottom: 0 }
 .task-table td,.task-table th { border-right: 1px solid var(--line); font-size: 13px; padding: 7px 14px }
@@ -327,3 +327,9 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
 .task-pager button:first-child svg { transform: rotate(180deg) }
 .task-pager select { padding: 4px 6px; color: var(--ink); height: 32px; font-size: 12px }
 .workspace-main-content > .task-pager { margin-block: 6px 10px }
+
+@container (max-width: 360px) {
+  .workspace-main-content > .task-pager { column-gap: 4px; font-size: 11px }
+  .workspace-main-content > .task-pager > div { gap: 2px }
+  .workspace-main-content > .task-pager select { padding-inline: 0 }
+}

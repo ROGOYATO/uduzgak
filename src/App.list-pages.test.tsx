@@ -8,6 +8,7 @@ import { createProject } from './domain/project'
 it.each([
   ['list', 'Task list page'],
   ['board', 'Board page'],
+  ['table', 'Table page'],
 ])('searches all tasks and limits bulk edits to the current %s page', (mode, label) => {
   const now = '2026-12-15T00:00:00.000Z'
   const project = createProject({ id: 'demo', name: 'Release', now })
@@ -15,7 +16,7 @@ it.each([
     createTask({ id: String(i), title: `Review ${i}`, projectId: project.id, now }))
   const apply = vi.fn()
   render(<App state={{ projects: [project], tasks }} onChangeTasksStatus={apply} />)
-  if (mode === 'board') {
+  if (mode !== 'list') {
     fireEvent.change(screen.getByLabelText('Task view'), { target: { value: mode } })
   }
   expect(screen.getAllByLabelText(/^Select task Review/)).toHaveLength(100)
