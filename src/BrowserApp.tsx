@@ -1,3 +1,5 @@
+import type { WorkspaceDatabase } from './persistence/workspace-database'
+import { LocalRecovery } from './LocalRecovery'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { useRef, useState, useSyncExternalStore } from 'react'
 
@@ -52,14 +54,12 @@ import { createIndexedDbRoomClockReservation } from './persistence/indexeddb-roo
 import { stageSelectedTaskFields } from './sync/stage-selected-task-fields'
 import type { Task } from './domain/task'
 import type { ShareableTaskField } from './sync/stage-task-fields'
-import { createOptionalRoomTransport } from './persistence/optional-room-transport'
 
 import type { OptionalRoomTransport } from './persistence/optional-room-transport'
 
-import { previewRemoteRoom } from './sync/manual-room-preview'
-
 export interface BrowserAppProps {
-  storage?: KeyValueStore
+  storage: KeyValueStore
+  database?: WorkspaceDatabase
   runtime?: WorkspaceRuntime
   backupDownload?: BackupDownloadHandler
   backupRead?: BackupFileReader
@@ -132,7 +132,8 @@ function createBrowserApplication(
 }
 
 export function BrowserApp({
-  storage = globalThis.localStorage,
+  storage,
+  database,
   runtime = defaultRuntime,
   backupDownload = defaultBackupDownload,
   backupRead = defaultBackupRead,
@@ -155,6 +156,11 @@ export function BrowserApp({
     application.store?.getState ?? getEmptyWorkspace,
   )
 
+  const recovery = database && (
+    <LocalRecovery storage={database} workspace={application.store ? workspace : undefined}
+      preferences={viewPreferencesRef} download={backupDownload} />
+  )
+
   if (
     application.error ||
     !application.store ||
@@ -165,6 +171,7 @@ export function BrowserApp({
       <main>
         <h1>uduzgak</h1>
         <p role="alert">{application.error}</p>
+        {recovery}
         <button
           type="button"
           onClick={() => {
@@ -234,6 +241,7 @@ export function BrowserApp({
           />
 
           <StorageConnectionPanel onCheck={checkSelfHostedServer} />
+          {recovery}
         </div>
         <header className="sharing-heading">
           <h2>Encrypted sharing</h2>
@@ -272,6 +280,7 @@ export function BrowserApp({
           <ManualEncryptedUploadPanel onUpload={uploadEncryptedQueue ?? (async settings => {
             const backend = createIndexedDbOutboxBackend()
             const outbox = createDurableChangeOutbox(backend)
+            const { createOptionalRoomTransport } = await import('./persistence/optional-room-transport')
             const client = createOptionalRoomTransport(remoteTransport, settings.serverUrl, settings.token)
             return flushEncryptedOutbox(outbox, client, settings.room)
           })} />
@@ -281,7 +290,9 @@ export function BrowserApp({
           <ManualRoomSyncPanel key={`${applicationRevision}:${remoteTransport}`} onPreview={async ({ serverUrl, room, secret, token }) => {
             const backend = createIndexedDbOutboxBackend()
             const inbox = createEncryptedInbox(backend)
+            const { createOptionalRoomTransport } = await import('./persistence/optional-room-transport')
             const client = createOptionalRoomTransport(remoteTransport, serverUrl, token)
+            const { previewRemoteRoom } = await import('./sync/manual-room-preview')
             return previewRemoteRoom(inbox, backend, client, room, secret, application.store.getState().tasks)
           }} />
         </details>

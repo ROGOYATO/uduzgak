@@ -3,23 +3,21 @@ import { describe, expect, it } from 'vitest'
 import { createProject } from '../domain/project'
 import { createTask } from '../domain/task'
 import { emptyWorkspace } from '../domain/workspace'
-import { loadWorkspace, parseWorkspace, saveWorkspace } from './workspace-storage'
-
+import { loadWorkspace, parseWorkspace, savedWorkspaceBytes, saveWorkspace } from './workspace-storage'
 import type { KeyValueStore } from './workspace-storage'
 
-class MemoryStore implements KeyValueStore {
-  private readonly values = new Map<string, string>()
-
-  getItem(key: string) {
-    return this.values.get(key) ?? null
-  }
-
-  setItem(key: string, value: string) {
-    this.values.set(key, value)
-  }
-}
+import { MemoryStore } from '../MemoryStore.test-helper'
 
 describe('workspace storage', () => {
+  it('measures only the saved workspace document in UTF-8 bytes', () => {
+    const store = new MemoryStore()
+    store.setItem('workspace-app.view-preferences', '{}')
+    expect(savedWorkspaceBytes(store)).toBe(0)
+    const document = JSON.stringify({ title: 'İstanbul 🧭' })
+    store.setItem('workspace-app.workspace', document)
+    expect(savedWorkspaceBytes(store)).toBe(new TextEncoder().encode(document).length)
+  })
+
   it('returns an empty workspace when nothing has been saved', () => {
     expect(loadWorkspace(new MemoryStore())).toEqual(emptyWorkspace)
   })

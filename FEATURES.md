@@ -73,9 +73,10 @@ data. View-specific filters and sort restore when returning to a layout.
 
 | Capability | Implemented behavior |
 | --- | --- |
-| Local Workspace | Validated version-1 documents, transactional persistence and invalid-data recovery. A full browser store rejects the workspace edit and shows backup and retry guidance. |
+| Local Workspace | IndexedDB with validated documents, invalid-data recovery, save retries and stale-tab protection. Failed asynchronous saves leave edits in the tab for export. |
 | Preferences | Separate versioned document, best-effort persistence and stale Project repair |
 | Backups | Versioned JSON export/import of Workspace and preferences; invalid import retains current data |
+| Local recovery | Saved JSON sizes, opt-in rotation of three unencrypted IndexedDB copies, individual downloads and confirmed deletion |
 | Migration | Stepwise versioned migration framework; current format remains version 1 |
 | Room staging | Manual selection of Task title/status/priority; locally authenticated encryption; durable outbox |
 | Upload | Explicit encrypted upload and queue status, optional durable API or transient relay |

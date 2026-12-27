@@ -4,12 +4,12 @@ Status: local-first Workspace and manual encrypted Room staging/upload/preview i
 
 ## Product objective
 
-Uduzgak should work without a mandatory account, central application database, or continuous network connection. The current browser data model is persisted in localStorage with existing workspace-app keys. Do not silently reset or overwrite those keys.
+Uduzgak stores the Workspace and preferences in IndexedDB without a mandatory account, central application database or continuous network connection.
 
 ## Design direction
 
-1. Keep the current version-1 Workspace data compatible. Add a versioned migration and tested rollback/export before changing durable storage.
-2. IndexedDB currently stores encrypted Room packets and clocks. A move of the main Workspace to asynchronous storage remains optional future work, not a completed migration.
+1. Keep Workspace and preference imports atomic. Use explicit JSON export and import for transfers between installations.
+2. Keep encrypted Room packets and clocks separate from the Workspace and opt-in recovery copies.
 3. Current Room changes are authenticated scalar registers. For full collaboration, evaluate a CRDT document layer; do not copy entire Workspace snapshots as last-writer-wins data.
 4. Use authenticated peer identities and encrypted transport, with capability-based authorization for shared workspaces. WebRTC alone is not an application authorization scheme.
 5. Treat discovery/signaling and TURN relay as optional infrastructure. P2P connections may fail on restricted networks, and no online peer implies no remote availability.
@@ -19,7 +19,7 @@ Uduzgak should work without a mandatory account, central application database, o
 
 ## Minimum acceptance tests before enabling sync
 
-- Existing storage version-1 workspaces and view preferences survive upgrade and rollback.
+- Stale tabs cannot silently overwrite newer local revisions.
 - Two offline peers can independently edit different tasks and converge after reconnecting.
 - Two peers editing the same scalar field converge deterministically under documented conflict rules.
 - Deletion versus concurrent edit is handled without accidental resurrection or silent loss.
@@ -31,7 +31,7 @@ Uduzgak should work without a mandatory account, central application database, o
 ## Remaining delivery stages
 
 1. Finish UI accessibility, global layout and data integrity checks.
-2. Evaluate whether the main Workspace needs an IndexedDB adapter and reversible migration.
+2. Exercise local recovery under storage pressure and interrupted writes.
 3. CRDT model adapter with two-peer simulation tests.
 4. Encrypted invite and identity flow.
 5. WebRTC transport with offline recovery, optional signaling and relay.

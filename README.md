@@ -35,11 +35,19 @@ and [PRODUCT.md](PRODUCT.md) for the confirmed product direction.
 
 ## Storage and sharing
 
-Workspace and view preferences use separate version-1 localStorage documents:
-`workspace-app.workspace` and `workspace-app.view-preferences`. The established
-keys are compatibility identifiers, not product branding. Workspace writes
-persist before publishing the new in-memory state; invalid saved Workspace
-data triggers a recovery screen. Invalid view preferences fall back to defaults.
+Each browser origin starts with a fresh IndexedDB workspace. The app never
+reads or migrates old localStorage workspace or preference records. It loads
+the workspace and preferences together, then commits edits asynchronously.
+If a save fails, retry or export from the open tab. A stale tab cannot overwrite
+another tab's changes. Export any edits before reloading that tab.
+
+In **Data & sync**, **Automatic backups** is off by default. Enabling it makes
+one copy immediately. Further saved workspace edits create a copy after a
+short idle period. The latest three unencrypted copies stay in this browser
+until rotated, explicitly deleted or removed with site data. Turning backups
+off keeps existing copies. Download a copy and select **Import backup** to
+restore it. Keep a separate export outside the browser for device loss.
+Sizes measure UTF-8 JSON payloads and exclude browser storage overhead.
 
 Room packets, clocks and queued encrypted changes use separate local IndexedDB
 storage. Backups cover the Workspace and view preferences, not Room credentials,

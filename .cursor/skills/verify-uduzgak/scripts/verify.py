@@ -65,11 +65,11 @@ def snapshot(page, evidence, label):
 @contextmanager
 def reject_workspace_writes(page):
     page.evaluate("""() => {
-        const original = Storage.prototype.setItem;
-        window.verifyRestoreStorage = () => {Storage.prototype.setItem = original};
-        Storage.prototype.setItem = function(key, value) {
-            if (key === 'workspace-app.workspace') throw new Error('Synthetic storage unavailable');
-            return original.call(this, key, value);
+        const original = IDBObjectStore.prototype.put;
+        window.verifyRestoreStorage = () => {IDBObjectStore.prototype.put = original};
+        IDBObjectStore.prototype.put = function(value, key) {
+            if (this.name === 'documents' && key === 'workspace-app.workspace') throw new Error('Synthetic storage unavailable');
+            return original.apply(this, arguments);
         };
     }""")
     try:
@@ -80,7 +80,70 @@ def reject_workspace_writes(page):
 
 def stored_workspace(page):
     # Read-only side-effect observation; never use storage to drive the app.
-    return page.evaluate("localStorage.getItem('workspace-app.workspace')")
+    return page.evaluate("""() => new Promise((resolve, reject) => {
+        const open = indexedDB.open('uduzgak-workspace')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+            const db = open.result
+            const read = db.transaction('documents').objectStore('documents').get('workspace-app.workspace')
+            read.onsuccess = () => resolve(read.result)
+            read.onerror = () => reject(read.error)
+            db.close()
+        }
+    })""")
+
+
+def verify_recovery(page, evidence):
+    toggle = page.get_by_label('Automatic backups', exact=True)
+    expect(toggle).to_be_enabled()
+    expect(toggle).not_to_be_checked()
+    toggle.click()
+    copies = page.locator('.local-recovery li')
+    expect(copies).to_have_count(1)
+    page.get_by_role('link', name='Back to tasks', exact=True).click()
+    before = stored_workspace(page)
+    other = page.context.new_page()
+    other.goto(page.url)
+    expect(other.get_by_label(f'Status for {TASK}', exact=True)).to_be_visible()
+    page.evaluate('''() => {
+        const original = IDBObjectStore.prototype.put
+        IDBObjectStore.prototype.put = function(value, key) {
+            const request = original.apply(this, arguments)
+            if (key === 'workspace-app.workspace') {
+                IDBObjectStore.prototype.put = original
+                request.onsuccess = () => request.transaction.abort()
+            }
+            return request
+        }
+    }''')
+    create_task(page, 'Retry task')
+    retry = page.get_by_role('button', name='Retry saving', exact=True)
+    expect(retry).to_be_visible()
+    assert stored_workspace(page) == before
+    expect(copies).to_have_count(1)
+    retry.click()
+    expect(retry).to_be_hidden()
+    assert 'Retry task' in stored_workspace(page)
+    page.get_by_role('link', name='Data & sync', exact=True).click()
+    expect(copies).to_have_count(2)
+    with page.expect_download() as download:
+        copies.first.get_by_role('button').click()
+    target = evidence / 'recovery.json'
+    download.value.save_as(target)
+    backup = json.loads(target.read_text(encoding='utf-8'))
+    assert any(task['title'] == 'Retry task' for task in backup['workspace']['tasks'])
+    snapshot(page, evidence, 'local-recovery')
+    toggle.click()
+    expect(toggle).not_to_be_checked()
+    expect(copies).to_have_count(2)
+    page.get_by_role('button', name='Clear copies', exact=True).click()
+    page.get_by_role('button', name='Delete copies', exact=True).click()
+    expect(copies).to_have_count(0)
+    create_task(other, 'Stale edit')
+    expect(other.get_by_role('alert')).to_contain_text('Another tab')
+    other.close()
+    saved = stored_workspace(page)
+    assert 'Retry task' in saved and 'Stale edit' not in saved
 
 
 def verify_remote_preview(page, url, evidence):
@@ -501,6 +564,7 @@ def run_feature(feature, browser, url, evidence):
                 restored.get_by_role('link', name='Back to tasks', exact=True).click()
                 expect(restored.get_by_label(f'Status for {TASK}', exact=True)).to_be_visible()
                 snapshot(restored, evidence, 'backup-restored')
+            verify_recovery(page, evidence)
         elif feature == 'staging':
             page.get_by_role('link', name='Data & sync', exact=True).click()
             prior = stored_workspace(page)
