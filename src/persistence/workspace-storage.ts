@@ -222,3 +222,7 @@ export function saveWorkspace(
     throw error
   }
 }
+
+export function savedWorkspaceBytes(storage: KeyValueStore): number {
+  return new Blob([storage.getItem(STORAGE_KEY) ?? '']).size
+}

@@ -35,9 +35,9 @@ are distinct from routine task editing.
 ## Capabilities and Constraints
 
 [FEATURES.md](FEATURES.md) is the authoritative implementation inventory.
-Preserve its current behavior during interface migration. Existing Workspace
-and preference storage formats and manual Room security boundaries remain
-compatible. The working product name is uduzgak; name clearance and release
+The Workspace and preferences require IndexedDB. Recovery copies are optional
+and local. Room sharing requires explicit user action.
+The working product name is uduzgak. Name clearance and release
 licensing remain open.
 
 ## Product Principles

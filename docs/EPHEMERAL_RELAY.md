@@ -14,7 +14,7 @@ Each room uses a random 32-byte opaque locator. Each invitation carries a separa
 
 Default limits: one hour TTL, 64 KiB per packet, 2 MiB and 128 packets per room, and 32 MiB total across all rooms. Writes have no TTL refresh, and expired records are removed on reads/writes and by a periodic sweep. All state disappears on process restart. Configured reader and writer tokens authorize access by room. Do not deploy publicly until network protections and anti-abuse controls are completed. Encryption protects contents, not room existence, packet size or traffic timing.
 
-Offline senders can leave encrypted changes temporarily, but recipients must poll before expiry. The device's local Workspace and encrypted queue remain independent from the relay. This relay offers no guaranteed delivery, no security against flooding or deletion through server restart, and no key exchange or conflict resolution. It has no relationship with the current version-1 browser localStorage keys.
+Offline senders can leave encrypted changes temporarily, but recipients must poll before expiry. The device's local Workspace and encrypted queue remain independent from the relay. This relay offers no guaranteed delivery, no security against flooding or deletion through server restart, and no key exchange or conflict resolution.
 
 See [LOCAL_FIRST_P2P.md](LOCAL_FIRST_P2P.md) for the staged production design.
 
