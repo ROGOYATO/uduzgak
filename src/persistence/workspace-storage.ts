@@ -89,17 +89,19 @@ function hasValidReferences(ids: ReadonlyArray<string>, available: ReadonlySet<s
 }
 
 /** Reject cycles in linear time, including disconnected components. */
-function assertAcyclic(ids: ReadonlySet<string>, edges: ReadonlyArray<readonly [string, string]>) {
-  const incoming = new Map([...ids].map(id => [id, 0]))
+function assertAcyclic(ids: ReadonlyMap<string, string>, edges: ReadonlyArray<readonly [string, string]>) {
+  if (!edges.length) {return}
+  const incoming = new Map<string, number>()
   const outgoing = new Map<string, Array<string>>()
   for (const [source, target] of edges) {
-    const count = incoming.get(target)
-    if (!ids.has(source) || count === undefined) {invalidStorage()}
-    incoming.set(target, count + 1)
+    if (!ids.has(source) || !ids.has(target)) {invalidStorage()}
+    if (!incoming.has(source)) {incoming.set(source, 0)}
+    incoming.set(target, (incoming.get(target) ?? 0) + 1)
     const targets = outgoing.get(source)
     if (targets) {targets.push(target)} else {outgoing.set(source, [target])}
   }
-  const ready = [...ids].filter(id => incoming.get(id) === 0)
+  const ready: Array<string> = []
+  for (const [id, count] of incoming) {if (!count) {ready.push(id)}}
   let processed = 0
   while (processed < ready.length) {
     const source = ready[processed++]
@@ -110,7 +112,7 @@ function assertAcyclic(ids: ReadonlySet<string>, edges: ReadonlyArray<readonly [
       if (count === 1) {ready.push(target)}
     }
   }
-  if (processed !== ids.size) {invalidStorage()}
+  if (processed !== incoming.size) {invalidStorage()}
 }
 
 function isValidStoredFieldValue(field: CustomFieldDefinition, value: unknown): boolean {
@@ -158,10 +160,14 @@ export function parseWorkspace(value: unknown): WorkspaceState {
   const tagIds = uniqueIds(tags)
   const personIds = uniqueIds(people)
   const projectIds = uniqueIds(workspace.projects)
-  const taskIds = uniqueIds(tasks)
+  const parents: Array<readonly [string, string]> = []
   const fieldById = new Map(fields.map(field => [field.id, field]))
   const listProjectById = new Map(lists.map(list => [list.id, list.projectId]))
-  const taskById = new Map(tasks.map(task => [task.id, task]))
+  const projectByTaskId = new Map<string, string>()
+  for (const task of tasks) {
+    if (projectByTaskId.has(task.id)) {invalidStorage()}
+    projectByTaskId.set(task.id, task.projectId)
+  }
 
   try {
     validateCustomFieldFormulaDependencies(fields)
@@ -176,7 +182,7 @@ export function parseWorkspace(value: unknown): WorkspaceState {
     if (document.projectId !== undefined && !projectIds.has(document.projectId)) {invalidStorage()}
   }
   for (const goal of goals) {
-    if ((goal.linkedTaskIds ?? []).some(id => !taskIds.has(id))) {invalidStorage()}
+    if ((goal.linkedTaskIds ?? []).some(id => !projectByTaskId.has(id))) {invalidStorage()}
   }
   for (const list of lists) {
     if (!projectIds.has(list.projectId)) {invalidStorage()}
@@ -185,10 +191,15 @@ export function parseWorkspace(value: unknown): WorkspaceState {
   for (const task of tasks) {
     if (!projectIds.has(task.projectId)) {invalidStorage()}
     if (task.listId !== undefined && listProjectById.get(task.listId) !== task.projectId) {invalidStorage()}
-    if (task.parentTaskId !== undefined && taskById.get(task.parentTaskId)?.projectId !== task.projectId) {invalidStorage()}
-    uniqueIds(task.checklist ?? [])
-    if (!hasValidReferences(task.tagIds ?? [], tagIds) || !hasValidReferences(task.assigneeIds ?? [], personIds)) {invalidStorage()}
-    for (const [fieldId, fieldValue] of Object.entries(task.customFieldValues ?? {})) {
+    if (task.parentTaskId !== undefined) {
+      if (projectByTaskId.get(task.parentTaskId) !== task.projectId) {invalidStorage()}
+      parents.push([task.id, task.parentTaskId])
+    }
+    if (task.checklist) {uniqueIds(task.checklist)}
+    if (task.tagIds && !hasValidReferences(task.tagIds, tagIds)) {invalidStorage()}
+    if (task.assigneeIds && !hasValidReferences(task.assigneeIds, personIds)) {invalidStorage()}
+    if (!task.customFieldValues) {continue}
+    for (const [fieldId, fieldValue] of Object.entries(task.customFieldValues)) {
       const field = fieldById.get(fieldId)
       if (!field || !isValidStoredFieldValue(field, fieldValue)) {invalidStorage()}
     }
@@ -198,7 +209,7 @@ export function parseWorkspace(value: unknown): WorkspaceState {
   const dependencies: Array<readonly [string, string]> = []
   for (const relationship of relationships) {
     const { sourceTaskId, targetTaskId, type } = relationship
-    if (sourceTaskId === targetTaskId || !taskIds.has(sourceTaskId) || !taskIds.has(targetTaskId)) {invalidStorage()}
+    if (sourceTaskId === targetTaskId || !projectByTaskId.has(sourceTaskId) || !projectByTaskId.has(targetTaskId)) {invalidStorage()}
     const endpoints = type === 'related' ? [sourceTaskId, targetTaskId].sort() : [sourceTaskId, targetTaskId]
     const key = JSON.stringify([type, ...endpoints])
     if (keys.has(key)) {invalidStorage()}
@@ -206,8 +217,8 @@ export function parseWorkspace(value: unknown): WorkspaceState {
     if (type === 'blocks') {dependencies.push([sourceTaskId, targetTaskId])}
   }
 
-  assertAcyclic(taskIds, dependencies)
-  assertAcyclic(taskIds, tasks.flatMap(task => task.parentTaskId === undefined ? [] : [[task.id, task.parentTaskId]]))
+  assertAcyclic(projectByTaskId, dependencies)
+  assertAcyclic(projectByTaskId, parents)
   return workspace
 }
 

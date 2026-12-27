@@ -38,7 +38,9 @@ and [PRODUCT.md](PRODUCT.md) for the confirmed product direction.
 Each browser origin starts with a fresh IndexedDB database (`uduzgak-records`).
 There is no automatic import from the earlier single-document database or
 localStorage. To transfer data, export JSON from the previous build first.
-Task and activity rows use array positions to preserve order. A title edit
+Task and activity rows use array positions to preserve order. IndexedDB stores
+full groups of 128 together and applies individual edits when loading them.
+Bulk changes can rebuild a group. A title edit
 writes the affected task, new activity and workspace metadata atomically.
 Moving or deleting tasks can rewrite the shifted range. The app loads
 the workspace and preferences together, then commits edits asynchronously.

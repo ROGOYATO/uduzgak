@@ -91,14 +91,48 @@ def stored_workspace(page):
             const activity = tx.objectStore('activity').getAll()
             tx.oncomplete = () => {
                 const {document} = JSON.parse(header.result)
-                document.workspace.tasks = tasks.result.map(row => JSON.parse(row))
-                if (document.workspace.activity) document.workspace.activity = activity.result.map(row => JSON.parse(row))
+                function unpack(records) {
+                    const rows = []
+                    for (const record of records) {
+                        if (Array.isArray(record)) rows[record[0]] = JSON.parse(record[1])
+                        else rows.push(...[JSON.parse(record)].flat())
+                    }
+                    return rows
+                }
+                document.workspace.tasks = unpack(tasks.result)
+                if (document.workspace.activity) document.workspace.activity = unpack(activity.result)
                 resolve(JSON.stringify(document))
             }
             tx.onabort = () => reject(tx.error)
             db.close()
         }
     })""")
+
+
+def verify_large_import(page, target, evidence):
+    backup = json.loads(target.read_text(encoding='utf-8'))
+    task = backup['workspace']['tasks'][0]
+    backup['workspace']['tasks'] = [dict(task, id=f'row-{i}', title=f'Row {i}') for i in range(257)]
+    large = evidence / 'large.json'
+    large.write_text(json.dumps(backup), encoding='utf-8')
+
+    def restore(path, count):
+        page.get_by_role('link', name='Data & sync', exact=True).click()
+        page.get_by_label('Import backup', exact=True).set_input_files(path)
+        page.get_by_role('link', name='Back to tasks', exact=True).click()
+        expect(page.locator('.project-visible-count')).to_contain_text(f'of {count} tasks')
+        assert len(json.loads(stored_workspace(page))['workspace']['tasks']) == count
+
+    restore(large, 257)
+    status = page.get_by_label('Status for Row 0', exact=True)
+    status.select_option('doing')
+    assert json.loads(stored_workspace(page))['workspace']['tasks'][0]['status'] == 'doing'
+    page.reload()
+    expect(status).to_have_value('doing')
+    restore(target, 1)
+    page.reload()
+    expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_be_visible()
+    expect(status).to_have_count(0)
 
 
 def verify_recovery(page, evidence):
@@ -572,6 +606,7 @@ def run_feature(feature, browser, url, evidence):
                 restored.get_by_role('link', name='Back to tasks', exact=True).click()
                 expect(restored.get_by_label(f'Status for {TASK}', exact=True)).to_be_visible()
                 snapshot(restored, evidence, 'backup-restored')
+                verify_large_import(restored, target, evidence)
             verify_recovery(page, evidence)
         elif feature == 'staging':
             page.get_by_role('link', name='Data & sync', exact=True).click()
