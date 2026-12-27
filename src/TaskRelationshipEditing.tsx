@@ -1,5 +1,5 @@
 import type { deriveWorkspaceTaskIndex } from './domain/workspace-task-view-index'
-import { taskPageSize } from './domain/task-view-projections'
+import { TaskChoices } from './TaskChoices'
 import { useMemo, useState } from 'react'
 import type { Task } from './domain/task'
 import { isTaskRelationshipType } from './domain/task-relationship'
@@ -120,41 +120,21 @@ export function TaskRelationshipEditor({ task, editing }: { task: Task; editing:
 }
 
 function RelationshipTarget({ task, editing, targetId }: { task: Task; editing: Editing; targetId: string }) {
-  const [query, setQuery] = useState('')
-  const [requestedPage, setPage] = useState(1)
   const { activeTasks, activeTasksById } = editing
-  const searchable = activeTasks.length - 1 > taskPageSize
-  const term = searchable ? query.trim().toLowerCase() : ''
-  const matches = useMemo(() => activeTasks.filter(candidate =>
-    candidate.id !== task.id && (!term || candidate.title.toLowerCase().includes(term))),
-  [activeTasks, task.id, term])
-  const pages = Math.max(1, Math.ceil(matches.length / taskPageSize))
-  const page = Math.min(requestedPage, pages)
-  const options = matches.slice((page - 1) * taskPageSize, page * taskPageSize)
+  const targets = useMemo(() => activeTasks.filter(candidate => candidate.id !== task.id), [activeTasks, task.id])
   const selected = activeTasksById.get(targetId)
-  if (selected && !options.includes(selected)) {options.unshift(selected)}
-
   return (
     <>
       <label htmlFor={`relationship-target-${task.id}`}>Relationship target <span className="sr">from {task.title}</span></label>
-      {searchable && (
-        <input type="search" placeholder="Search tasks…" aria-label={`Search relationship targets for ${task.title}`}
-          value={query} onChange={event => {setQuery(event.target.value); setPage(1)}}
-          onKeyDown={event => {if (event.key === 'Enter') {event.preventDefault()}}} />
-      )}
-      <select id={`relationship-target-${task.id}`} value={targetId} onChange={event => editing.changeTarget(task.id, event.target.value)}>
-        <option value="">Select task</option>
-        {options.map(candidate => <option key={candidate.id} value={candidate.id}>Target: {candidate.title}</option>)}
-      </select>
-      {searchable && (
-        <div className="target-pages">
-          <span role="status">{matches.length} {matches.length === 1 ? 'match' : 'matches'}{pages > 1 && ` · ${page} / ${pages}`}</span>
-          {pages > 1 && <div>
-            <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <button type="button" disabled={page === pages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>}
-        </div>
-      )}
+      <TaskChoices tasks={targets} searchLabel={`Search relationship targets for ${task.title}`}>
+        {options => (
+          <select id={`relationship-target-${task.id}`} value={targetId} onChange={event => editing.changeTarget(task.id, event.target.value)}>
+            <option value="">Select task</option>
+            {selected && !options.includes(selected) && <option value={selected.id}>Target: {selected.title}</option>}
+            {options.map(candidate => <option key={candidate.id} value={candidate.id}>Target: {candidate.title}</option>)}
+          </select>
+        )}
+      </TaskChoices>
     </>
   )
 }

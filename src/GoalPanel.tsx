@@ -1,3 +1,4 @@
+import { TaskChoices } from './TaskChoices'
 import { useState } from 'react'
 import { selectValue } from './select-value'
 
@@ -54,6 +55,7 @@ function GoalEditor({
   const [targetValue, setTargetValue] = useState(String(goal.targetValue))
   const [currentValue, setCurrentValue] = useState(String(goal.currentValue))
   const [expanded, setExpanded] = useState(false)
+  const linkedIds = new Set(goal.linkedTaskIds)
   const progress = summarizeGoalProgress(goal, state.tasks)
 
   return (
@@ -144,31 +146,25 @@ function GoalEditor({
         </form>
       ) : null}
 
-      {goal.targetType === 'linkedTasks' ? (
-        <>
-          <fieldset>
-            <legend>Linked Tasks <span className="sr">for {goal.name}</span></legend>
-            {state.tasks.length === 0 ? <p>No Tasks</p> : null}
-            {state.tasks.map((task) => {
-              const linked = (goal.linkedTaskIds ?? []).includes(task.id)
-              return (
-                <label key={task.id}>
-                  <input
-                    type="checkbox"
-                    checked={linked}
-                    onChange={(event) =>
-                      event.target.checked
-                        ? onLinkTask(task.id)
-                        : onUnlinkTask(task.id)
-                    }
-                  />
-                  Link {task.title} to {goal.name}
-                </label>
-              )
-            })}
-          </fieldset>
-        </>
-      ) : null}
+      {goal.targetType === 'linkedTasks' && (
+        <fieldset className="goal-links">
+          <legend>Linked Tasks <span className="sr">for {goal.name}</span></legend>
+          {state.tasks.length === 0 && <p>No Tasks</p>}
+          <TaskChoices tasks={state.tasks} searchLabel={`Search tasks for ${goal.name}`}>
+            {options => (
+              <div className="goal-link-options" key={options[0]?.id}>
+                {options.map(task => (
+                  <label key={task.id}>
+                    <input type="checkbox" checked={linkedIds.has(task.id)}
+                      onChange={event => event.target.checked ? onLinkTask(task.id) : onUnlinkTask(task.id)} />
+                    Link {task.title} to {goal.name}
+                  </label>
+                ))}
+              </div>
+            )}
+          </TaskChoices>
+        </fieldset>
+      )}
 
       <button type="button" onClick={onDelete}>
         Delete {goal.name}
