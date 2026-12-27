@@ -45,7 +45,8 @@ import type { TaskRelationshipCommands } from './TaskRelationshipEditing'
 import { createDefaultViewPreferences } from './domain/view-preferences'
 import type { ViewPreferences } from './domain/view-preferences'
 import type { Task, TaskStatus } from './domain/task'
-import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
+import { ActivityHistory } from './ActivityHistory'
+import { emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
 export interface AppProps extends TaskWorkItemCommands, ProjectManagementCommands, TaskDetailCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
@@ -161,7 +162,6 @@ export function App({
   onViewPreferencesChange,
 }: AppProps) {
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null)
-  const [activityHistoryOpen, setActivityHistoryOpen] = useState(false)
   const { help, taskSearchRef, showTaskFilters, setShowTaskFilters, showProjects, setShowProjects } = useWorkspaceShortcuts()
   const settings = useRef<HTMLDialogElement>(null)
   const [error, setError] = useState<string | null>(null)
@@ -335,34 +335,8 @@ export function App({
           {taskLabel} · {workspaceSummary.done} done
         </p>
 
-        <button
-          type="button"
-          className="activity-toggle"
-          title="Activity history"
-          aria-expanded={activityHistoryOpen}
-          aria-label={activityHistoryOpen ? 'Hide activity history' : `Show activity history (${state.activity?.length ?? 0})`}
-          onClick={() => setActivityHistoryOpen((current) => !current)}
-        >
-          <WorkspaceIcon name="history" /> Activity
-        </button>
+        <ActivityHistory entries={state.activity ?? []} />
       </div>
-      {activityHistoryOpen ? (
-        <section>
-          <h2>Activity history</h2>
-          {(state.activity?.length ?? 0) === 0 ? (
-            <p>No activity yet.</p>
-          ) : (
-            <ol aria-label="Activity history entries">
-              {[...(state.activity ?? [])].reverse().map((entry) => (
-                <li key={entry.sequence}>
-                  <time dateTime={entry.occurredAt}>{entry.occurredAt}</time>{' '}
-                  {describeTaskActivityEntry(entry)}
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-      ) : null}
 
       <TaskViewToolbar resultCount={matchCount} onHelp={() => help.current?.showModal()} view={view} taskSearchRef={taskSearchRef} showTaskFilters={showTaskFilters}
         onToggleFilters={() => setShowTaskFilters(!showTaskFilters)} />
