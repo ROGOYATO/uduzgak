@@ -78,7 +78,9 @@ describe('WorkspaceRoot Calendar view', () => {
     if (!projectSection) {throw new Error('Expected section')}
     const projectView = within(projectSection)
 
-    expect(projectView.getByRole('heading', { name: '2026-09-08' })).toBeTruthy()
+    const tuesday = projectView.getByRole('heading', { name: '2026-09-08' })
+    expect(within(tuesday).getByText('Tue')).toBeTruthy()
+    expect(within(tuesday).getByText('2 tasks')).toBeTruthy()
     expect(projectView.getByRole('heading', { name: '2026-09-12' })).toBeTruthy()
     expect(projectView.getByRole('heading', { name: 'No due date' })).toBeTruthy()
     expect(projectView.queryByRole('heading', { name: 'High' })).toBeNull()

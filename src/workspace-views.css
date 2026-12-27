@@ -1,7 +1,6 @@
 .task-row-heading, .gantt-axis, .workspace-secondary-heading, .workspace-data-toolbar-actions {
   display: flex; align-items: center; gap: 6px; justify-content: space-between;
 }
-.task-table-scroll { overflow-x: auto }
 .task-table { width: 100%; min-width: 560px; border-collapse: collapse }
 td, th { text-align: left; padding: 10px; border-bottom: 1px solid var(--line) }
 th, .calendar-weekday { background: var(--paper); color: var(--muted); font-size: 12px }
@@ -139,7 +138,7 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
 .task-timeline .task-row-heading { grid-column: 1; grid-row: 1; padding-right: 70px }
 .timeline-lane { grid-column: 2; grid-row: 1 }
 .no-schedule,.timeline-lane small { padding-left: 10px }
-.task-table-scroll { border: 1px solid var(--line); border-radius: 9px }
+.task-table-scroll { container-type: inline-size; overflow-x: auto; border: 1px solid var(--line); border-radius: 9px }
 .task-table tr:last-child td { border-bottom: 0 }
 .task-table td,.task-table th { border-right: 1px solid var(--line); font-size: 13px; padding: 7px 14px }
 .task-table th { font-size: 12px; font-weight: 550; padding-block: 10px }
@@ -150,9 +149,37 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
 .task-table [data-priority]::before { display: inline-block; content: ""; width: 11px; height: 12px; background: #a7a9b9; margin-right: 6px; clip-path: polygon(0 0,100% 0,80% 30%,100% 60%,15% 60%,15% 100%,0 100%) }
 .task-table [data-priority=high]::before { background: #df4667 }
 .task-table [data-priority=normal]::before { background: #3d8ceb }
+.task-table tbody tr:has(:checked, [aria-expanded=true]) { background: var(--tint) }
+.task-table td[data-label] { color: var(--muted) }
+@container (max-width: 660px) {
+  .task-table { display: block; min-width: 0 }
+  .task-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .task-table tbody { display: block }
+  .task-table tbody tr {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px;
+    padding: 10px 12px 14px;
+  }
+  .task-table tbody tr + tr { border-top: 1px solid var(--line) }
+  .task-table tbody td { border: 0; padding: 0 }
+  .task-table tbody td:first-child { grid-column: 1 / -1; min-width: 0 }
+  .task-table .task-detail-trigger { font-weight: 600 }
+  .task-table td[data-label] { color: var(--ink); font-size: 12px }
+  .task-table td[data-label]::before {
+    content: attr(data-label) / ""; display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px;
+  }
+}
 .calendar-grid { border-radius: 9px; overflow: hidden }
 .calendar-weekday { text-align: center; font-weight: 600 }
 .calendar-day { min-height: 96px }
+.agenda-weekday,.task-calendar [role=status]:empty { display: none }
+.calendar-day > h4:first-child { display: flex; align-items: center; justify-content: space-between; flex-direction: row-reverse }
+.agenda-count { color: var(--muted); font-size: 12px; font-weight: 500 }
+@container (min-width: 801px) {
+  .calendar-day .calendar-tasks { max-height: 144px; overflow-y: auto; scrollbar-width: thin }
+  .calendar-day .calendar-tasks li { margin: 4px }
+  .calendar-day .calendar-tasks :focus-visible { outline-offset: 0 }
+}
+.calendar-tasks li:has(:checked, [aria-expanded=true]) { box-shadow: inset 0 0 0 1px var(--accent) }
 .calendar-day > :first-child { display: block; text-align: right; padding: 3px; font-weight: 500 }
 .calendar-day[aria-current=date] > :first-child { color: var(--accent); font-weight: 750 }
 .calendar-day[aria-current=date] { background: #f6f3ff; box-shadow: inset 0 0 0 1px #bbacf9 }
@@ -162,6 +189,20 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
 .calendar-tasks .task-detail-trigger { color: inherit; font-weight: 550 }
 .calendar-tasks .task-row-heading { gap: 1px }
 .calendar-tasks input[type=checkbox] { width: 13px; height: 13px; margin-right: 2px }
+@container (max-width: 800px) {
+  .calendar-day { min-height: auto; padding: 12px }
+  .calendar-day > h4:first-child { flex-direction: row; padding: 0 0 4px; color: var(--ink); font-weight: 650; font-size: 14px }
+  .agenda-weekday { display: inline }
+  .calendar-tasks .task-detail-trigger { font-size: 13px; min-height: 38px }
+  .calendar-tasks .task-row-selection { padding: 8px 6px }
+  .calendar-tasks input[type=checkbox] { width: 16px; height: 16px }
+}
+@container (max-width: 420px) {
+  .task-calendar .date-actions { display: grid; grid-template-columns: auto 1fr 1fr auto }
+  .task-calendar .date-actions input { grid-column: span 2; width: 100% }
+  .task-calendar .date-actions button:nth-of-type(n+3) { grid-column: span 2 }
+  .task-calendar [role=status] { grid-column: 1 / -1 }
+}
 @container (max-width: 925px) {
   .scale-ticks time:nth-child(even) { display: none }
   .task-timeline .task-tag { display: none }
@@ -173,8 +214,6 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
   .scale-ticks time:nth-child(4n+3) { display: none }
   .timeline-lane { grid-row: 2; grid-column: 1 }
   .timeline-lane,.gantt-track { min-height: 36px }
-  .calendar-day { min-height: auto }
-  .calendar-day > :first-child { text-align: left }
 }
 
 /* Inspector and workspace tools */

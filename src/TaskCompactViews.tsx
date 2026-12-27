@@ -52,8 +52,8 @@ export function TaskTableView({ projectName, rows, interaction }: {
               <td><TaskRowHeading taskId={row.taskId} title={row.title} interaction={interaction} /></td>
               <td><span className="task-tag" data-status={row.status.toLowerCase().replace(' ', '')}>{row.status}</span></td>
               <td><span className="task-tag" data-priority={row.priority.toLowerCase()}>{row.priority}</span></td>
-              <td>{row.dueDate}</td>
-              <td>{row.list}</td>
+              <td data-label="Due date">{row.dueDate}</td>
+              <td data-label="List">{row.list}</td>
             </tr>
           ))}
         </tbody>
