@@ -12,13 +12,14 @@ function shiftMonth(month: string, offset: number) {
   return date.toISOString().slice(0, 7)
 }
 
-export function TaskCalendarView({ sections, interaction, onDueDate }: {
+export function TaskCalendarView({ sections, interaction, onDueDate, focus, setFocus }: {
+  focus: string
+  setFocus: (month: string) => void
   onDueDate?: (id: string, date: string) => boolean | void
   sections: ReadonlyArray<TaskCalendarSection>
   interaction: RowInteraction
 }) {
   const [today] = useState(() => new Date().toLocaleDateString('sv-SE'))
-  const [focus, setFocus] = useState('')
   const [target, setTarget] = useState('')
   const [notice, setNotice] = useState('')
   const months = new Map<string, Array<TaskCalendarSection>>()
