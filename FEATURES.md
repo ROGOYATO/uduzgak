@@ -20,7 +20,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 | Recurrence | Completion creates a new daily, weekly or monthly occurrence; positive interval and due date required |
 | Time | Estimates, manual tracked minutes, start/stop timer and time-entry deletion |
 | Attachments | File metadata only; no file content, paths or remote storage |
-| Activity | Atomic, append-only history of tracked edits |
+| Activity | Workspace-wide, append-only history of tracked edits. Open Activity to search changes or filter by type in a side panel. Newest first, 100 entries per page, with local dates and times. |
 
 ## Views and productivity
 
@@ -56,7 +56,7 @@ returns focus to the button. Cards preview two lines of the description.
 | Automations | Collapsed trigger, condition and action summaries, incomplete-rule indicators, local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
 | Goals and dashboard | Compact manual or linked-Task goals with expandable editors, searchable pages of up to 100 tasks per linked goal, progress, counts, distribution charts, due-date attention and Project completion |
 
-List, Board, Calendar, Table, Timeline, relationship targets and linked goals share previous, next and direct page controls.
+List, Board, Calendar, Table, Timeline, Gantt, activity history, relationship targets and linked goals share previous, next and direct page controls.
 
 All views use the same filtered and ordered active Tasks. Gantt forecasts are
 derived, not saved schedule changes. Undo records a new edit and expires after the next workspace change.
