@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { openProjectManagement } from './openProjectManagement.test-helper'
 
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -40,6 +41,7 @@ describe('WorkspaceRoot project templates', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    await openProjectManagement('Robotics Research')
     await user.click(
       screen.getByRole('button', {
         name: 'Save project as template Robotics Research',

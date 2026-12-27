@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { openProjectManagement } from './openProjectManagement.test-helper'
 
 import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen } from '@testing-library/react'
@@ -255,6 +256,7 @@ it('repairs persisted project focus when the focused project is deleted', async 
     />,
   )
 
+  await openProjectManagement('Field Tests')
   await user.click(
     screen.getByRole('button', { name: 'Delete project Field Tests' }),
   )
@@ -432,7 +434,7 @@ it('persists a task project move across browser composition reloads', async () =
 })
 
 
-it('restores areas and project area assignments from browser storage', () => {
+it('restores areas and project area assignments from browser storage', async () => {
   const storage = new MemoryStore()
   const area = createArea({
     id: 'area-1',
@@ -464,6 +466,7 @@ it('restores areas and project area assignments from browser storage', () => {
     />,
   )
 
+  await openProjectManagement('Robotics Research')
   expect(
     (screen.getByLabelText<HTMLSelectElement>('Area for Robotics Research'))
       .value,

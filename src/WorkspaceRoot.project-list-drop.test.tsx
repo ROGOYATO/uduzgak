@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { openProjectManagement } from './openProjectManagement.test-helper'
 import { render,screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {expect,it} from 'vitest'
@@ -21,6 +22,7 @@ it('moves a Project before another from accessible on-screen controls',async()=>
  const {user,store,commands}=fixture()
  const a=commands.addProject('Alpha'),b=commands.addProject('Beta'),c=commands.addProject('Gamma')
  render(<WorkspaceRoot store={store} commands={commands}/>)
+ await openProjectManagement('Alpha')
  expect(screen.queryByRole('button',{name:'Move project Alpha before Gamma'})).toBeNull()
  await user.click(screen.getByRole('button',{name:'Reorder project Alpha'}))
  await user.click(screen.getByRole('button',{name:'Move project Alpha before Gamma'}))
@@ -32,6 +34,7 @@ it('moves a List before a sibling from accessible on-screen controls',async()=>{
  const project=commands.addProject('Project')
  const a=commands.addTaskList(project.id,'A'),b=commands.addTaskList(project.id,'B'),c=commands.addTaskList(project.id,'C')
  render(<WorkspaceRoot store={store} commands={commands}/>)
+ await openProjectManagement('Project')
  expect(screen.queryByRole('button',{name:'Move list A before C'})).toBeNull()
  await user.click(screen.getByRole('button',{name:'Reorder list A'}))
  await user.click(screen.getByRole('button',{name:'Move list A before C'}))
