@@ -121,14 +121,18 @@ export function ProjectEditor({ project, editing }: { project: Project; editing:
         <form onSubmit={event => {event.preventDefault(); editing.rename(project)}}>
           <label htmlFor={`project-edit-${project.id}`}>Name<span className="sr"> for {project.name}</span></label>
           <input id={`project-edit-${project.id}`} value={editing.name(project)} onChange={event => editing.changeName(project.id, event.target.value)} />
-          <button type="submit" aria-label={`Save project name for ${project.name}`}> Save name</button>
+          {editing.name(project) !== project.name && (
+            <button type="submit" aria-label={`Save project name for ${project.name}`}> Save name</button>
+          )}
         </form>
       ) : null}
       {editing.canDescribe ? (
         <form onSubmit={event => {event.preventDefault(); editing.describe(project)}}>
           <label htmlFor={`project-description-${project.id}`}>Description<span className="sr"> for {project.name}</span></label>
-          <textarea id={`project-description-${project.id}`} value={editing.description(project)} onChange={event => editing.changeDescription(project.id, event.target.value)} />
-          <button type="submit" aria-label={`Save project description for ${project.name}`}> Save description</button>
+          <textarea placeholder="What is this project about?" id={`project-description-${project.id}`} value={editing.description(project)} onChange={event => editing.changeDescription(project.id, event.target.value)} />
+          {editing.description(project) !== (project.description ?? '') && (
+            <button type="submit" aria-label={`Save project description for ${project.name}`}> Save description</button>
+          )}
         </form>
       ) : null}
     </>

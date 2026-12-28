@@ -72,6 +72,13 @@ describe('WorkspaceRoot task templates', () => {
       screen.getByLabelText('List for task template Define protocol'),
       'list-target',
     )
+    const preview = screen.getByLabelText('Preview task template Define protocol')
+    expect(preview.parentElement?.querySelector('ul')).toBeNull()
+    await user.click(preview)
+    const contents = within(preview.parentElement!)
+    expect(await contents.findByText('Calibrate camera')).toBeTruthy()
+    expect(contents.getByText('Subtask of Define protocol')).toBeTruthy()
+    await user.click(preview)
     await user.click(
       screen.getByRole('button', {
         name: 'Create task from template Define protocol',

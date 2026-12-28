@@ -9,10 +9,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 | Capability | Implemented behavior |
 | --- | --- |
 | Hierarchy | Workspace → optional Area → Project → optional List → Task → nested Subtask; checklist items are Task-local |
-| Areas, Projects, Lists | Collapsible navigation with list focus across all six views. New tasks inherit the focused list. Create, rename, reorder and delete; project descriptions, focus and completion counts; project archive/restore; safe Task movement; management follows task work |
+| Areas, Projects, Lists | Collapsible navigation with list focus across all six views. New tasks inherit the focused list. Create, rename, reorder and delete; project descriptions, focus and completion counts; project archive/restore; safe Task movement; settings and lists open beneath the project heading |
 | Task lifecycle | Create, edit, duplicate, archive, restore, delete and move; task actions disclosure; nested Subtask integrity and cascade behavior |
 | Task fields | Status, priority, description, start/due dates, project and list |
-| Task details | Rename inline in List and Board. Select a task by its title to open one contextual editor; title and description, relationships, assignments, fields, subtasks, checklist, time, attachments, recurrence and placement. Drafts survive task and view switching. |
+| Task details | Rename inline in List and Board. Select a task by its title to open one contextual editor with status, priority, dates, title and description, relationships, assignments, fields, subtasks, checklist, time, attachments, recurrence and placement. Navigate between parent and child tasks in the panel. Drafts survive task and view switching. |
 | Checklists | Create, edit, reorder, complete, reopen, delete and completion count |
 | Tags and People | Multiple local assignments; deleted definitions remove affected references |
 | Custom fields | Text, number, checkbox, select, date and read-only numeric formula; option IDs, type migration, typed filtering and sorting |
@@ -52,7 +52,7 @@ returns focus to the button. Cards preview two lines of the description.
 | Search and sort | Title/description search and view selection; collapsible status/priority/due-date and custom-field filters; created/title/due-date/priority/manual/custom-field sort |
 | Preferences | Per-view filters/sort, shared project focus and List grouping; saved filter sets and saved views |
 | Bulk actions | Edit status and priority directly. On narrow screens, More fields reveals dates, tags, people, custom fields and project/list moves. Selection changes cancel pending delete confirmation. Archive, restore and delete apply to the selected visible tasks. |
-| Templates | Reusable Task/Subtask and Project/List structure with fresh IDs |
+| Templates | Preview saved lists, tasks, subtasks and checklists before copying. Choose a destination for Task templates. Copies receive fresh IDs. |
 | Automations | Collapsed trigger, condition and action summaries, incomplete-rule indicators, local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
 | Goals and dashboard | Compact manual or linked-Task goals with expandable editors, searchable pages of up to 100 tasks per linked goal, progress, counts, distribution charts, due-date attention and Project completion |
 

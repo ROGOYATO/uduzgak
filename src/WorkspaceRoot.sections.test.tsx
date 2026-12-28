@@ -61,7 +61,7 @@ it('selects projects through the area-grouped tree and keeps the compact picker 
   const management = document.getElementById(`project-management-${project.id}`)
   expect(management).not.toBeNull()
   expect(screen.getByRole('link', { name: 'Manage project' }).getAttribute('href')).toBe(`#project-management-${project.id}`)
-  expect(task.compareDocumentPosition(management!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  expect(task.compareDocumentPosition(management!)).toBe(Node.DOCUMENT_POSITION_PRECEDING)
   expect(task.compareDocumentPosition(screen.getByLabelText('Area name'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   await user.selectOptions(screen.getByLabelText('View project'), other.id)
   expect(tree.getByRole('button', { name: /Research/ }).getAttribute('aria-pressed')).toBe('true')

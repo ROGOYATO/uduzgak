@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { openProjectManagement } from './openProjectManagement.test-helper'
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
@@ -57,6 +57,13 @@ describe('WorkspaceRoot project templates', () => {
       }),
     ).toBeTruthy()
 
+    const preview = screen.getByLabelText('Preview project template Robotics Research')
+    expect(preview.parentElement?.querySelector('ul')).toBeNull()
+    await user.click(preview)
+    const contents = within(preview.parentElement!)
+    expect(await contents.findByText('Lists · Experiments')).toBeTruthy()
+    expect(contents.getByText('Define protocol')).toBeTruthy()
+    await user.click(preview)
     await user.click(
       screen.getByRole('button', {
         name: 'Create project from template Robotics Research',

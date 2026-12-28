@@ -1,3 +1,5 @@
+import { TemplatePreview } from './TemplatePreview'
+import { WorkspaceIcon } from './WorkspaceIcon'
 import { useState } from 'react'
 import type { Project } from './domain/project'
 import type { TaskList } from './domain/task-list'
@@ -29,10 +31,11 @@ export function WorkspaceTemplates({
 }: WorkspaceTemplatesProps) {
   const [taskTemplateProjects, setTaskTemplateProjects] = useState(new Map<string, string>())
   const [taskTemplateLists, setTaskTemplateLists] = useState(new Map<string, string>())
+  if (!taskTemplates.length && !projectTemplates.length) {return null}
   return (
-    <>
+    <div className="workspace-templates">
       {taskTemplates.length > 0 ? (
-        <section>
+        <section className="template-group">
           <h2>Task templates</h2>
           <ul>
             {taskTemplates.map((template) => {
@@ -45,9 +48,9 @@ export function WorkspaceTemplates({
 
               return (
                 <li key={template.id}>
-                  <span>{template.name}</span>
+                  <strong>{template.name}</strong>
                   <label htmlFor={`task-template-project-${template.id}`}>
-                    Project for task template {template.name}
+                    Project<span className="sr"> for task template {template.name}</span>
                   </label>
                   <select
                     id={`task-template-project-${template.id}`}
@@ -67,7 +70,7 @@ export function WorkspaceTemplates({
                     ))}
                   </select>
                   <label htmlFor={`task-template-list-${template.id}`}>
-                    List for task template {template.name}
+                    List<span className="sr"> for task template {template.name}</span>
                   </label>
                   <select
                     id={`task-template-list-${template.id}`}
@@ -83,34 +86,37 @@ export function WorkspaceTemplates({
                       </option>
                     ))}
                   </select>
-                  {onCreateTaskFromTemplate ? (
-                    <button
-                      type="button"
-                      disabled={!selectedProjectId}
-                      onClick={() => {
-                        try {
-                          if (onCreateTaskFromTemplate(
-                            template.id,
-                            selectedProjectId,
-                            selectedListId || undefined,
-                          ) === false) {return}
-                          setError(null)
-                        } catch (error_) {
-                          setError(errorMessage(error_))
-                        }
-                      }}
-                    >
-                      Create task from template {template.name}
-                    </button>
-                  ) : null}
-                  {onDeleteTaskTemplate ? (
-                    <button
-                      type="button"
-                      onClick={() => onDeleteTaskTemplate(template.id)}
-                    >
-                      Delete task template {template.name}
-                    </button>
-                  ) : null}
+                  <TemplatePreview template={template} />
+                  <div className="template-actions">
+                    {onCreateTaskFromTemplate ? (
+                      <button
+                        type="button" aria-label={`Create task from template ${template.name}`}
+                        disabled={!selectedProjectId}
+                        onClick={() => {
+                          try {
+                            if (onCreateTaskFromTemplate(
+                              template.id,
+                              selectedProjectId,
+                              selectedListId || undefined,
+                            ) === false) {return}
+                            setError(null)
+                          } catch (error_) {
+                            setError(errorMessage(error_))
+                          }
+                        }}
+                      >
+                        Create task
+                      </button>
+                    ) : null}
+                    {onDeleteTaskTemplate ? (
+                      <button
+                        type="button" aria-label={`Delete task template ${template.name}`}
+                        onClick={() => onDeleteTaskTemplate(template.id)}
+                      >
+                        <WorkspaceIcon name="trash" /> Delete
+                      </button>
+                    ) : null}
+                  </div>
                 </li>
               )
             })}
@@ -119,40 +125,43 @@ export function WorkspaceTemplates({
       ) : null}
 
       {projectTemplates.length > 0 ? (
-        <section>
+        <section className="template-group">
           <h2>Project templates</h2>
           <ul>
             {projectTemplates.map((template) => (
               <li key={template.id}>
-                <span>{template.name}</span>
-                {onCreateProjectFromTemplate ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      try {
-                        if (onCreateProjectFromTemplate(template.id) === false) {return}
-                        setError(null)
-                      } catch (error_) {
-                        setError(errorMessage(error_))
-                      }
-                    }}
-                  >
-                    Create project from template {template.name}
-                  </button>
-                ) : null}
-                {onDeleteProjectTemplate ? (
-                  <button
-                    type="button"
-                    onClick={() => onDeleteProjectTemplate(template.id)}
-                  >
-                    Delete project template {template.name}
-                  </button>
-                ) : null}
+                <strong>{template.name}</strong>
+                <TemplatePreview template={template} />
+                <div className="template-actions">
+                  {onCreateProjectFromTemplate ? (
+                    <button
+                      type="button" aria-label={`Create project from template ${template.name}`}
+                      onClick={() => {
+                        try {
+                          if (onCreateProjectFromTemplate(template.id) === false) {return}
+                          setError(null)
+                        } catch (error_) {
+                          setError(errorMessage(error_))
+                        }
+                      }}
+                    >
+                      Create project
+                    </button>
+                  ) : null}
+                  {onDeleteProjectTemplate ? (
+                    <button
+                      type="button" aria-label={`Delete project template ${template.name}`}
+                      onClick={() => onDeleteProjectTemplate(template.id)}
+                    >
+                      <WorkspaceIcon name="trash" /> Delete
+                    </button>
+                  ) : null}
+                </div>
               </li>
             ))}
           </ul>
         </section>
       ) : null}
-    </>
+    </div>
   )
 }
