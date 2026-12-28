@@ -36,7 +36,7 @@ import type { BackupFileReader } from './browser/backup-file'
 
 import { emptyWorkspace } from './domain/workspace'
 import { WorkspaceRoot } from './WorkspaceRoot'
-import { WorkspaceDataToolbar } from './WorkspaceDataToolbar'
+import { WorkspaceBackupPanel } from './WorkspaceBackupPanel'
 import { StorageConnectionPanel } from './StorageConnectionPanel'
 import { checkSelfHostedServer } from './persistence/self-hosted-connection'
 import { ManualRoomSyncPanel } from './ManualRoomSyncPanel'
@@ -148,7 +148,6 @@ export function BrowserApp({
     application.viewPreferences ?? createDefaultViewPreferences(),
   )
   const [applicationRevision, setApplicationRevision] = useState(0)
-  const [backupImportError, setBackupImportError] = useState<string | null>(null)
   const [remoteTransport, setRemoteTransport] = useState<OptionalRoomTransport>('durable')
 
   const workspace = useSyncExternalStore(
@@ -207,8 +206,8 @@ export function BrowserApp({
           <a href="#workspace-content">Back to tasks</a>
         </div>
         <div className="local-data">
-          <WorkspaceDataToolbar
-            error={backupImportError}
+          <WorkspaceBackupPanel
+            workspace={workspace} read={backupRead}
             onExport={() => {
               const exportedAt = runtime.now()
               const backup = createWorkspaceBackupDocument(
@@ -221,22 +220,12 @@ export function BrowserApp({
                 contents: serializeWorkspaceBackup(backup),
               })
             }}
-            onImport={file => {
-              async function importBackup() {
-                try {
-                  const contents = await backupRead(file)
-                  const imported = importWorkspaceBackup(storage, contents)
-                  const nextApplication = createBrowserApplication(storage, runtime)
-                  viewPreferencesRef.current =
-                    nextApplication.viewPreferences ?? imported.viewPreferences
-                  setBackupImportError(null)
-                  setApplication(nextApplication)
-                  setApplicationRevision(current => current + 1)
-                } catch {
-                  setBackupImportError('Backup could not be imported.')
-                }
-              }
-              void importBackup()
+            onReplace={contents => {
+              const imported = importWorkspaceBackup(storage, contents)
+              const nextApplication = createBrowserApplication(storage, runtime)
+              viewPreferencesRef.current = nextApplication.viewPreferences ?? imported.viewPreferences
+              setApplication(nextApplication)
+              setApplicationRevision(current => current + 1)
             }}
           />
 

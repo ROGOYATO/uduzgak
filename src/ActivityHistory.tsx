@@ -40,7 +40,7 @@ export function ActivityHistory({ entries }: ActivityProps) {
         }}>
         <WorkspaceIcon name="history" /> Activity
       </button>
-      <dialog ref={dialog} className="activity-panel" aria-labelledby="activity-title"
+      <dialog ref={dialog} className="side-panel activity-panel" aria-labelledby="activity-title"
         closedby="any" onClose={() => setOpen(false)}>
         <header>
           <div><h2 id="activity-title">Activity history</h2><p>All projects</p></div>

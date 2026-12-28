@@ -8,17 +8,21 @@ import type { WorkspaceState } from './domain/workspace'
 export interface WorkspaceSupplementalPanelsProps {
   state: WorkspaceState
   dashboard: DashboardViewModel
+  reportDate: string
   commands: WorkspaceCommands
   runAction: <T>(action: () => T) => boolean
 }
 
 /** Supplementary local workspace editors share the guarded command boundary. */
 export function WorkspaceSupplementalPanels({
-  state, dashboard, commands, runAction,
+  state, dashboard, reportDate, commands, runAction,
 }: WorkspaceSupplementalPanelsProps) {
   return (
     <>
-      <DashboardPanel dashboard={dashboard} />
+      <DashboardPanel dashboard={dashboard} source={{
+        state, reportDate,
+        changeStatus: (id, status) => runAction(() => commands.changeTaskStatus(id, status)),
+      }} />
       <GoalPanel
         state={state}
         onAddGoal={(name, input) => runAction(() => commands.addGoal(name, input))}

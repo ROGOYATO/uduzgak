@@ -372,6 +372,7 @@ export function AutomationPanel({
 }: AutomationPanelProps) {
   const [name, setName] = useState('')
   const [enabled, setEnabled] = useState(true)
+  const [prioritize, setPrioritize] = useState(false)
   const [triggerKind, setTriggerKind] =
     useState<AutomationTrigger['kind']>('task.created')
 
@@ -382,9 +383,10 @@ export function AutomationPanel({
       enabled,
       trigger: triggerFromKind(triggerKind),
       conditions: [],
-      actions: [],
+      actions: prioritize ? [{ kind: 'priority.set', priority: 'high' }] : [],
     }) === false) {return false}
     setName('')
+    setPrioritize(false)
     return true
   }
 
@@ -392,7 +394,17 @@ export function AutomationPanel({
     <section id="workspace-automations" tabIndex={-1} aria-labelledby="automation-heading">
       <CollectionHeader title="Automations" headingId="automation-heading" icon="workspace-automations"
         count={state.automations?.length ?? 0} action="New rule" onCreate={submitNewAutomation}
-        hint="Choose a trigger, then add conditions and actions to your rule.">
+        hint="Start with an example or build a rule from scratch."
+        starters={[{
+          title: 'Prioritize new tasks',
+          description: 'Set new tasks to high priority. Review the rule before enabling it.',
+          prepare: () => {
+            setName('Prioritize new tasks')
+            setTriggerKind('task.created')
+            setPrioritize(true)
+            setEnabled(false)
+          },
+        }]}>
         <label htmlFor="new-automation-name">New automation name</label>
         <input
           id="new-automation-name" autoFocus placeholder="e.g. Assign new tasks"
@@ -401,17 +413,26 @@ export function AutomationPanel({
         />
         <label htmlFor="new-automation-trigger">New automation trigger</label>
         <TriggerSelect id="new-automation-trigger" value={triggerKind} onChange={setTriggerKind} />
-        <label>
+        <label htmlFor="initial-rule-action">First action</label>
+        <select id="initial-rule-action" value={prioritize ? 'high' : 'none'}
+          onChange={event => setPrioritize(event.target.value === 'high')}>
+          <option value="none">Choose later</option>
+          <option value="high">Set high priority</option>
+        </select>
+        <label className="rule-switch">
           <input
-            type="checkbox"
+            aria-label="New automation enabled" type="checkbox"
             checked={enabled}
             onChange={(event) => setEnabled(event.target.checked)}
           />
-          New automation enabled
+          Enabled
         </label>
         <button type="submit" disabled={!name.trim()}>
           Add automation
         </button>
+        <p className="creation-help">{prioritize
+          ? `${triggerLabels[triggerKind]} → Set high priority. ${enabled ? 'Applies to all projects.' : 'This rule will start paused.'}`
+          : 'Add an action after saving. A rule without actions does nothing.'}</p>
       </CollectionHeader>
       {state.automations?.map((automation) => (
         <AutomationEditor

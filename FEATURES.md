@@ -53,8 +53,8 @@ returns focus to the button. Cards preview two lines of the description.
 | Preferences | Per-view filters/sort, shared project focus and List grouping; saved filter sets and saved views |
 | Bulk actions | Edit status and priority directly. On narrow screens, More fields reveals dates, tags, people, custom fields and project/list moves. Selection changes cancel pending delete confirmation. Archive, restore and delete apply to the selected visible tasks. |
 | Templates | Preview saved lists, tasks, subtasks and checklists before copying. Choose a destination for Task templates. Copies receive fresh IDs. |
-| Automations | Collapsed trigger, condition and action summaries, incomplete-rule indicators, local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
-| Goals and dashboard | Compact manual or linked-Task goals with expandable editors, searchable pages of up to 100 tasks per linked goal, progress, counts, distribution charts, due-date attention and Project completion |
+| Automations | Editable starter for prioritizing new tasks, paused by default. Collapsed trigger, condition and action summaries, incomplete-rule indicators, local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
+| Goals and dashboard | Guided manual or linked-Task goals with expandable editors, searchable pages of up to 100 tasks per linked goal, progress, counts, distribution charts, due-date attention and Project completion. Open a task count, distribution or project to review matching tasks and change their status in a side panel. |
 
 List, Board, Calendar, Table, Timeline, Gantt, activity history, relationship targets and linked goals share previous, next and direct page controls.
 
@@ -75,7 +75,7 @@ data. View-specific filters and sort restore when returning to a layout.
 | --- | --- |
 | Local Workspace | IndexedDB with separate task and activity records, validated documents, invalid-data recovery, save retries and stale-tab protection. Failed asynchronous saves leave edits in the tab for export. |
 | Preferences | Separate versioned document, best-effort persistence and stale Project repair |
-| Backups | Versioned JSON export/import of Workspace and preferences; invalid import retains current data |
+| Backups | Unencrypted versioned JSON export of workspace and preferences. Review counts and export time before explicit replacement. Cancellation and invalid files leave the workspace unchanged. |
 | Local recovery | Saved JSON sizes, opt-in rotation of three unencrypted IndexedDB copies, individual downloads and confirmed deletion |
 | Migration | Stepwise versioned migration framework; current format remains version 1 |
 | Room staging | Manual selection of Task title/status/priority; locally authenticated encryption; durable outbox |

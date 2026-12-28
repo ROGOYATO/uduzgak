@@ -86,6 +86,15 @@ describe('BrowserApp backup import', () => {
       new File(['ignored'], 'backup.json', { type: 'application/json' }),
     )
 
+    const cancel = await screen.findByRole('button', { name: 'Cancel import' })
+    expect(document.activeElement).toBe(cancel)
+    expect(loadWorkspace(storage)?.projects[0]?.id).toBe(currentProject.id)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('region', { name: 'Review backup' })).toBeNull()
+    expect(loadWorkspace(storage)?.projects[0]?.id).toBe(currentProject.id)
+    expect(loadViewPreferences(storage)).toEqual(createDefaultViewPreferences())
+    await user.upload(screen.getByLabelText('Import backup'), new File(['ignored'], 'backup.json', { type: 'application/json' }))
+    await user.click(await screen.findByRole('button', { name: 'Replace workspace' }))
     expect(
       await screen.findByRole('heading', { name: 'Imported project' }),
     ).not.toBeNull()
@@ -139,4 +148,23 @@ describe('BrowserApp backup import', () => {
     expect(loadWorkspace(storage)).toEqual(currentWorkspace)
     expect(loadViewPreferences(storage)).toEqual(currentPreferences)
   })
+})
+
+it('ignores a slow backup read after choosing a different file', async () => {
+  const user = userEvent.setup()
+  let finish!: (contents: string) => void
+  const first = new Promise<string>(resolve => {finish = resolve})
+  const backup = createBackupContents()
+  const storage = new MemoryStore()
+  render(<BrowserApp storage={storage} backupRead={file => file.name === 'slow.json' ? first : Promise.resolve(backup.contents)} />)
+  const picker = screen.getByLabelText('Import backup')
+  await user.upload(picker, new File(['ignored'], 'slow.json', { type: 'application/json' }))
+  await user.upload(picker, new File(['ignored'], 'selected.json', { type: 'application/json' }))
+  await screen.findByText('selected.json')
+  finish('invalid')
+  await first
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByText('selected.json')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Cancel import' }))
+  expect(screen.queryByRole('region', { name: 'Review backup' })).toBeNull()
 })

@@ -101,7 +101,7 @@ export function LocalRecovery({ storage, workspace, preferences, download }: Rec
         {history && <span>Recovery copies <strong>{copies.length} / {copyLimit} · {size(copies.reduce((total, copy) => total + copy.bytes, 0))}</strong></span>}
       </div>
       {copies.length > 0 && <>
-        <p>Download a copy and use Import backup to restore it.</p>
+        <p>Download a copy, then select Import backup to review and restore it.</p>
         <ul>
           {copies.map(copy => (
             <li key={copy.id}>

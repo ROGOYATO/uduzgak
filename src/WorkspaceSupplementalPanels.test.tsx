@@ -14,7 +14,7 @@ it('renders supplemental sections without duplicating the Task workspace', () =>
     nextId: () => 'id', now: () => '2026-10-19T00:00:00.000Z',
   })
   const dashboard = deriveDashboardViewModel(deriveWorkspaceReportingSnapshot(emptyWorkspace, '2026-10-19'))
-  render(<WorkspaceSupplementalPanels state={emptyWorkspace} dashboard={dashboard} commands={commands} runAction={action => {action(); return true}} />)
+  render(<WorkspaceSupplementalPanels reportDate="2026-10-19" state={emptyWorkspace} dashboard={dashboard} commands={commands} runAction={action => {action(); return true}} />)
   for (const name of ['Dashboard', 'Goals', 'Automations']) {
     expect(screen.getByRole('region', { name })).toBeTruthy()
   }

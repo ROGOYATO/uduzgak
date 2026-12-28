@@ -10,10 +10,11 @@ interface CollectionHeaderProps {
   action: string
   hint: string
   onCreate: () => boolean
+  starters: Array<{ title: string; description: string; prepare: () => void }>
   children: ReactNode
 }
 
-export function CollectionHeader({ title, headingId, icon, count, action, hint, onCreate, children }: CollectionHeaderProps) {
+export function CollectionHeader({ title, headingId, icon, count, action, hint, onCreate, starters, children }: CollectionHeaderProps) {
   const [creating, setCreating] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
 
@@ -48,6 +49,15 @@ export function CollectionHeader({ title, headingId, icon, count, action, hint, 
           <WorkspaceIcon name={icon} />
           <h3>No {title.toLowerCase()} yet</h3>
           <p>{hint}</p>
+          <div className="collection-starters">
+            {starters.map(starter => (
+              <button key={starter.title} type="button" aria-label={starter.title}
+                onClick={() => {starter.prepare(); setCreating(true)}}>
+                <strong>{starter.title}</strong>
+                <small>{starter.description}</small>
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </>

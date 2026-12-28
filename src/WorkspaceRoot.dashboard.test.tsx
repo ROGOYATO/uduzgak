@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { createWorkspaceCommands } from './application/workspace-commands'
@@ -72,6 +72,11 @@ describe('WorkspaceRoot Dashboard integration', () => {
     const overdueKpi = within(screen.getByRole('article', { name: 'Overdue Tasks' }))
     expect(completed.getByText('1')).toBeTruthy()
     expect(overdueKpi.getByText('1')).toBeTruthy()
+    fireEvent.click(overdueKpi.getByRole('button', { name: 'Show tasks: Overdue Tasks' }))
+    const panel = within(screen.getByRole('dialog', { name: 'Overdue Tasks' }))
+    expect(panel.getByText('Overdue task')).toBeTruthy()
+    expect(panel.queryByText('Done task')).toBeNull()
+    fireEvent.click(panel.getByRole('button', { name: 'Back to dashboard' }))
     expect(screen.getByText('Launch: 1 / 2 (50%)')).toBeTruthy()
     expect(screen.getByText('Adoption: 40 / 100 (40%)')).toBeTruthy()
 

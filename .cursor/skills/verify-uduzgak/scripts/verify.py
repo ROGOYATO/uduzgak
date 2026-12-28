@@ -119,6 +119,7 @@ def verify_large_import(page, target, evidence):
     def restore(path, count):
         page.get_by_role('link', name='Data & sync', exact=True).click()
         page.get_by_label('Import backup', exact=True).set_input_files(path)
+        page.get_by_role('button', name='Replace workspace', exact=True).click()
         page.get_by_role('link', name='Back to tasks', exact=True).click()
         expect(page.locator('.project-visible-count')).to_contain_text(f'of {count} tasks')
         assert len(json.loads(stored_workspace(page))['workspace']['tasks']) == count
@@ -359,6 +360,13 @@ def run_feature(feature, browser, url, evidence):
                 expect(skip).to_have_attribute('href', link.get_attribute('href'))
                 expect(page.locator('div.workspace-secondary > section:visible')).to_have_count(1)
                 expect(page.locator('#workspace-content')).to_be_hidden()
+                if name == 'Dashboard':
+                    metric = region.get_by_role('button', name='Show tasks: Active Tasks')
+                    metric.click()
+                    report = page.get_by_role('dialog', name='Active Tasks')
+                    expect(report.get_by_text(TASK, exact=True)).to_be_visible()
+                    page.keyboard.press('Escape')
+                    expect(metric).to_be_focused()
             page.go_back()
             expect(page.get_by_role('region', name='Goals', exact=True)).to_be_visible()
             page.go_forward()
@@ -382,6 +390,10 @@ def run_feature(feature, browser, url, evidence):
             picker.select_option('calendar')
             page.set_viewport_size({'width': 1440, 'height': 1000})
             expect(page.get_by_role('button', name='Calendar', exact=True)).to_have_attribute('aria-pressed', 'true')
+            calendar_target = page.locator('.calendar-tasks .task-row-selection').first
+            expect(calendar_target).to_be_visible()
+            target_box = calendar_target.bounding_box()
+            assert target_box and min(target_box['width'], target_box['height']) >= 24
             for mode, role in [('table', 'table'), ('timeline', 'list')]:
                 page.get_by_role('button', name=mode.capitalize(), exact=True).click()
                 view = page.get_by_role(role, name=f'Task {mode} for {PROJECT}', exact=True)
@@ -607,7 +619,15 @@ def run_feature(feature, browser, url, evidence):
                 restored.goto(url)
                 expect(restored.get_by_role('heading', name='Create your first project', exact=True)).to_be_visible()
                 restored.get_by_role('link', name='Data & sync', exact=True).click()
-                restored.get_by_label('Import backup', exact=True).set_input_files(target)
+                picker = restored.get_by_label('Import backup', exact=True)
+                picker.set_input_files(target)
+                expect(restored.get_by_role('button', name='Cancel import')).to_be_focused()
+                snapshot(restored, evidence, 'backup-preview')
+                restored.keyboard.press('Escape')
+                expect(restored.get_by_role('region', name='Review backup')).to_have_count(0)
+                expect(picker).to_be_focused()
+                picker.set_input_files(target)
+                restored.get_by_role('button', name='Replace workspace', exact=True).click()
                 restored.get_by_role('link', name='Back to tasks', exact=True).click()
                 expect(restored.get_by_label(f'Status for {TASK}', exact=True)).to_be_visible()
                 snapshot(restored, evidence, 'backup-restored')

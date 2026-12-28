@@ -42,11 +42,9 @@ export function WorkspaceRoot({
   )
   const [orderUndo, setOrderUndo] = useState<{ available: () => boolean; restore: () => boolean }>()
   const [commandError, setCommandError] = useState<string | null>(null)
+  const reportDate = dashboardReportDate ?? localReportDate()
   const dashboard = deriveDashboardViewModel(
-    deriveWorkspaceReportingSnapshot(
-      state,
-      dashboardReportDate ?? localReportDate(),
-    ),
+    deriveWorkspaceReportingSnapshot(state, reportDate),
   )
 
   function runAction<T>(action: () => T): boolean {
@@ -183,7 +181,7 @@ export function WorkspaceRoot({
         onChangeTasksProject={(taskIds, projectId) => runAction(() => commands.changeTasksProject(taskIds, projectId))}
       />
       <div role="main" className="workspace-secondary">
-        <WorkspaceSupplementalPanels state={state} dashboard={dashboard} commands={commands} runAction={runAction} />
+        <WorkspaceSupplementalPanels reportDate={reportDate} state={state} dashboard={dashboard} commands={commands} runAction={runAction} />
       </div>
     </>
   )

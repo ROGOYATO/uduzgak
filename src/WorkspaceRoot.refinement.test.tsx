@@ -241,3 +241,19 @@ it.each(['Calendar', 'Timeline'])('schedules undated work directly in %s', view 
   expect(store.getState().tasks[0]?.dueDate).toBe('2026-12-30')
   expect(screen.queryByLabelText('Schedule Review')).toBeNull()
 })
+
+it('keeps example rules paused and lets the user start with linked goals', () => {
+  const { store } = fixture()
+  click('Prioritize new tasks')
+  expect(store.getState().automations ?? []).toHaveLength(0)
+  expect(screen.getByLabelText('New automation enabled')).toHaveProperty('checked', false)
+  click('Add automation')
+  expect(store.getState().automations?.[0]).toMatchObject({
+    trigger: { kind: 'task.created' }, enabled: false, actions: [{ kind: 'priority.set', priority: 'high' }],
+  })
+  click('Track linked tasks')
+  expect(screen.getByLabelText('New Goal target type')).toHaveProperty('value', 'linkedTasks')
+  fill('New Goal name', 'Release')
+  click('Add Goal')
+  expect(store.getState().goals?.[0]?.targetType).toBe('linkedTasks')
+})

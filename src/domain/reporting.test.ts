@@ -3,7 +3,7 @@ import { createGoal } from './goal'
 import { createProject } from './project'
 import { createTask } from './task'
 import type { Task } from './task'
-import { deriveWorkspaceReportingSnapshot } from './reporting'
+import { deriveWorkspaceReportingSnapshot, reportTasks } from './reporting'
 
 const now = '2026-10-03T09:00:00.000Z'
 const alpha = createProject({ id: 'alpha', name: 'Alpha', now })
@@ -43,6 +43,14 @@ describe('Workspace reporting', () => {
       ],
       goals: [{ goalId: 'goal-1', goalName: 'Adoption', targetType: 'manual', currentValue: 25, targetValue: 100, percent: 25 }],
     })
+    const ids = (scope: Parameters<typeof reportTasks>[2]) =>
+      reportTasks(workspace, '2026-10-03', scope).map(task => task.id)
+    expect(ids('active')).toHaveLength(6)
+    expect(ids('attention')).toEqual(['overdue', 'today'])
+    expect(ids('open')).toEqual(['overdue', 'today', 'upcoming', 'unscheduled'])
+    expect(ids('high')).toEqual(['today', 'upcoming'])
+    expect(ids('done')).toEqual(['completed-overdue', 'completed'])
+    expect(ids({ projectId: archived.id })).toEqual([])
     expect(workspace).toEqual(before)
   })
 
