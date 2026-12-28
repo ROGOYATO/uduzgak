@@ -108,17 +108,12 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
             event.dataTransfer.effectAllowed = 'move'
             props.setDraggedRow(task)
           }}
-          onDragEnd={() => props.setDraggedRow(null)}>
-          <svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor" aria-hidden="true">
-            {[4, 10].map(x => [4, 9, 14].map(y => <circle key={x * 20 + y} cx={x} cy={y} r="1.5" />))}
-          </svg>
-        </button>
-        {(['before', 'after'] as const).map(side => {
+          onDragEnd={() => props.setDraggedRow(null)} />
+        {accepts && (['before', 'after'] as const).map(side => {
           const move = side === 'before' ? props.onMoveTaskBefore : props.onMoveTaskAfter
-          return move && <span key={side} className={`row-drop ${side}`} hidden={!accepts}
+          return move && <span key={side} className={`row-drop ${side}`}
             aria-label={`Drop ${side} task ${task.title}`}
             onDragOver={event => {
-              if (!accepts) {return}
               event.preventDefault()
               event.currentTarget.classList.add('over')
             }}
@@ -127,7 +122,7 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
               event.preventDefault()
               event.currentTarget.classList.remove('over')
               props.setDraggedRow(null)
-              if (!accepts || event.dataTransfer.getData('application/x-uduzgak-list-task') !== source.id) {return}
+              if (event.dataTransfer.getData('application/x-uduzgak-list-task') !== source.id) {return}
               if (move(source.id, task.id) !== false) {props.onReordered(`Moved ${source.title} ${side} ${task.title}`)}
             }} />
         })}
@@ -136,7 +131,7 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
         <TaskOpenButton taskId={task.id} title={task.title} detailsOpen={detailsOpen} onOpenDetails={onOpenDetails} />
         {textEditing.canRename && viewMode === 'list' ? (
           <button className="rename-inline" type="button" aria-label={`Quick rename ${task.title}`}
-            onClick={() => setOriginal(textEditing.value(task, 'title'))}><WorkspaceIcon name="pencil" /></button>
+            onClick={() => setOriginal(textEditing.value(task, 'title'))} />
         ) : null}
       </> : (
         <form className="inline-edit" onSubmit={event => {
@@ -310,9 +305,8 @@ export function TaskQuickFields({
         )}
 
         {onChangeTaskPriority ? (
-          <label className="task-quick-field">
+          <label className="task-quick-field task-priority">
             {inDetails && 'Priority'}
-            <WorkspaceIcon name="flag" />
             <select
               id={`${prefix}task-priority-${task.id}`}
               aria-label={`Priority${suffix} for ${task.title}`}
@@ -332,7 +326,6 @@ export function TaskQuickFields({
           <details className="board-dates" onToggle={event => setDatesOpen(event.currentTarget.open)}>
             <summary aria-label={`Dates${suffix} for ${task.title}`} title={previewDate}
               aria-description={previewDate && `${task.dueDate ? 'Due' : 'Starts'} ${previewDate}`}>
-              <WorkspaceIcon name="calendar" />
               {previewDate ? `${task.dueDate ? 'Due' : 'Starts'} ${cardDate.format(new Date(previewDate))}` : 'Set dates'}
             </summary>
             {dates}

@@ -125,6 +125,9 @@ def verify_large_import(page, target, evidence):
         assert len(json.loads(stored_workspace(page))['workspace']['tasks']) == count
 
     restore(large, 257)
+    for mode in ('Board', 'Table', 'List'):
+        page.get_by_role('button', name=mode, exact=True).click()
+        expect(page.locator('[id^="task-open-"]')).to_have_count(100)
     status = page.get_by_label('Status for Row 0', exact=True)
     status.select_option('doing')
     assert json.loads(stored_workspace(page))['workspace']['tasks'][0]['status'] == 'doing'

@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 const paths = {
   people: 'M15 21v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4a4 4 0 0 1 0 7m1 3a6 6 0 0 1 4 6',
   tag: 'M3 3h9l10 10-9 9L3 12zM8 8h.5',
@@ -34,6 +36,19 @@ const paths = {
   'workspace-data-sync': 'M4 11a8 8 0 0 1 14-4l2 2m0-5v5h-5M20 13a8 8 0 0 1-14 4l-2-2m0 5v-5h5',
   filters: 'M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zM13 15h4v4h-4z',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+}
+
+// Share the same artwork across repeated row controls without mounting an SVG tree per button.
+function mask(name: keyof typeof paths) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${name === 'flag' ? 'black' : 'none'}" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+}
+
+export const taskIconMasks: CSSProperties & Record<`--icon-${string}`, string> = {
+  '--icon-calendar': mask('calendar'),
+  '--icon-flag': mask('flag'),
+  '--icon-more': mask('more'),
+  '--icon-pencil': mask('pencil'),
 }
 
 export function WorkspaceIcon({ name }: { name: keyof typeof paths }) {

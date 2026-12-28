@@ -70,7 +70,13 @@ input.task-selection { order: -1; margin: 0; flex: none; cursor: pointer }
 .task-detail-trigger { justify-content: start; text-align: left; flex: 1 1 120px; color: var(--ink); padding: 5px 2px; font-size: 14px }
 .task-detail-trigger:hover { color: var(--accent) }
 [data-status=done] .task-detail-trigger { text-decoration: line-through; color: var(--muted) }
+/* Decorative icons inherit the control color in both themes. */
+:where(.task-action-trigger,.rename-inline,.date-trigger,.board-dates summary,.task-work-item .task-priority)::before {
+  content: ""; flex: none; width: 14px; height: 14px;
+  mask: var(--glyph) center / contain no-repeat; background-color: currentColor; forced-color-adjust: none;
+}
 .task-action-trigger { padding: 6px }
+.task-action-trigger::before { --glyph: var(--icon-more); width: 17px; height: 17px }
 .task-quick-fields { gap: 8px; flex-wrap: wrap }
 .task-work-item :where(select,input[type=date]) { font-size: 12px; border-color: transparent; padding: 4px; background: transparent; color: var(--muted) }
 .task-work-item [id^=task-status-] { background: #eeeef3; color: #565768; font-weight: 600; width: 82px }
@@ -169,11 +175,12 @@ input.task-selection { order: -1; margin: 0; flex: none; cursor: pointer }
 .task-work-item:has(.task-selection:checked) { background: #f6f4ff }
 .task-work-item:not(.task-board-card) .task-meta { max-width: 24%; margin-left: auto }
 .task-work-item label.task-quick-field { position: relative; display: inline-flex }
-.task-quick-field > svg { width: 14px; height: 14px; vertical-align: middle; color: #88899e }
-.task-work-item .task-quick-field > svg { position: absolute; left: 5px; bottom: 8px; pointer-events: none; fill: currentColor }
+.task-work-item .task-priority::before {
+  --glyph: var(--icon-flag); position: absolute; left: 5px; bottom: 8px; pointer-events: none; color: #88899e;
+}
 .task-work-item [id^=task-priority-] { padding-left: 23px; appearance: none; font-weight: 500; width: 82px }
-[data-priority=high] .task-quick-field > svg { color: #ea4669 }
-[data-priority=normal] .task-quick-field > svg { color: #4191ed }
+[data-priority=high] .task-priority::before { color: #ea4669 }
+[data-priority=normal] .task-priority::before { color: #4191ed }
 .task-work-item [id^=task-status-] { text-align: center; border-radius: 6px }
 .task-work-item input[type=date] { font-variant-numeric: tabular-nums }
 .task-work-item input[type=date]::-webkit-calendar-picker-indicator { opacity: .6; cursor: pointer }
@@ -191,7 +198,7 @@ input.task-selection { order: -1; margin: 0; flex: none; cursor: pointer }
   }
 }
 .rename-inline { background: transparent; border: 0; padding: 4px; color: var(--muted) }
-.rename-inline svg { width: 14px }
+.rename-inline::before { --glyph: var(--icon-pencil); height: 17px }
 .inline-edit { flex: 1 1 175px }
 .inline-edit input { flex: 1 1 100px }
 .inline-edit button { padding: 5px }
@@ -230,9 +237,9 @@ input.task-selection { order: -1; margin: 0; flex: none; cursor: pointer }
 .board-dates { margin-left: auto }
 .board-dates summary { white-space: nowrap }
 .board-dates[open] summary { color: var(--accent) }
-.task-board-card .task-action-disclosure { position: absolute; top: 8px; right: 8px }
+.task-board-card .task-action-trigger { position: absolute; top: 8px; right: 8px }
 .board-dates summary { display: inline-flex; gap: 4px; align-items: center; color: var(--muted) }
-.board-dates summary svg { width: 14px }
+.board-dates summary::before,.date-trigger::before { --glyph: var(--icon-calendar) }
 .board-dates[open] { width: 100% }
 .board-dates[open] .task-quick-field { display: flex; align-items: center; justify-content: space-between }
 .task-board-card .stage-select { border-color: var(--line); width: 100% }
