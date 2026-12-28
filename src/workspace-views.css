@@ -187,7 +187,8 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
 .calendar-tasks li[data-status=done] { background: #dcf6ed; color: #087459; border-left-color: #15af87 }
 .calendar-tasks .task-detail-trigger { color: inherit; font-weight: 550 }
 .calendar-tasks .task-row-heading { gap: 1px }
-.calendar-tasks input[type=checkbox] { width: 13px; height: 13px; margin-right: 2px }
+.calendar-tasks .task-row-selection { display: grid; place-items: center; flex: none; min-width: 26px; min-height: 28px; cursor: pointer }
+.calendar-tasks input[type=checkbox] { width: 14px; height: 14px; margin: 0 }
 @container (max-width: 800px) {
   .calendar-day { min-height: auto; padding: 12px }
   .calendar-day > h4:first-child { flex-direction: row; padding: 0 0 4px; color: var(--ink); font-weight: 650; font-size: 14px }

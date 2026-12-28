@@ -390,6 +390,10 @@ def run_feature(feature, browser, url, evidence):
             picker.select_option('calendar')
             page.set_viewport_size({'width': 1440, 'height': 1000})
             expect(page.get_by_role('button', name='Calendar', exact=True)).to_have_attribute('aria-pressed', 'true')
+            calendar_target = page.locator('.calendar-tasks .task-row-selection').first
+            expect(calendar_target).to_be_visible()
+            target_box = calendar_target.bounding_box()
+            assert target_box and min(target_box['width'], target_box['height']) >= 24
             for mode, role in [('table', 'table'), ('timeline', 'list')]:
                 page.get_by_role('button', name=mode.capitalize(), exact=True).click()
                 view = page.get_by_role(role, name=f'Task {mode} for {PROJECT}', exact=True)
