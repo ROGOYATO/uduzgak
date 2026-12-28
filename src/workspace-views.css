@@ -196,12 +196,6 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
   .calendar-tasks .task-row-selection { padding: 8px 6px }
   .calendar-tasks input[type=checkbox] { width: 16px; height: 16px }
 }
-@container (max-width: 420px) {
-  .task-calendar .date-actions { display: grid; grid-template-columns: auto 1fr 1fr auto }
-  .task-calendar .date-actions input { grid-column: span 2; width: 100% }
-  .task-calendar .date-actions button:nth-of-type(n+3) { grid-column: span 2 }
-  .task-calendar [role=status] { grid-column: 1 / -1 }
-}
 @container (max-width: 925px) {
   .scale-ticks time:nth-child(even) { display: none }
   .task-timeline .task-tag { display: none }
@@ -334,3 +328,25 @@ progress { display: block; width: 100%; height: 10px; margin-top: 6px }
 .task-pager .page-entry input { width: 48px; min-width: 0; padding: 4px; height: 32px; font-size: 13px; text-align: center }
 .page-entry input[aria-invalid=true] { border-color: #d43651 }
 .task-pager .page-entry button { color: var(--accent); font-weight: 600 }
+
+.task-table .field-trigger,.date-trigger { border: 0; min-height: 30px; white-space: nowrap }
+.task-table .field-trigger[aria-expanded=true],.date-trigger[aria-expanded=true] { box-shadow: 0 0 0 2px var(--accent) }
+.task-table .task-tag[data-priority] { padding-inline: 5px; background: transparent }
+.date-trigger { padding: 4px 6px; color: var(--muted); background: transparent; font-size: 12px }
+.date-trigger svg { width: 14px; height: 14px }
+.timeline-plot .schedule-scale { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--line) }
+.timeline-lane .date-trigger { margin-left: 6px }
+.task-timeline li:has(:checked,.task-detail-trigger[aria-expanded=true]) { background: var(--tint) }
+.calendar-undated .calendar-tasks { margin-top: 6px; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(360px,100%),1fr)); gap: 6px }
+.calendar-undated .calendar-tasks li { display: flex; align-items: center; flex-wrap: wrap; padding: 5px 8px; gap: 4px; margin: 0 }
+.calendar-undated .task-row-heading { flex: 1 1 120px }
+.calendar-undated .date-trigger { color: inherit }
+.task-calendar .date-actions button[aria-pressed=true] { font-weight: 600 }
+.month-step { display: flex; gap: 6px }
+@container (max-width: 510px) {
+  .month-step { flex-basis: 100% }
+  .month-step input { flex: 1; width: 100% }
+  .task-calendar .date-actions > button { flex: 1; padding-inline: 6px; white-space: nowrap }
+  .task-calendar [role=status] { flex-basis: 100% }
+  .task-calendar .month-step button { width: 36px; flex: none }
+}

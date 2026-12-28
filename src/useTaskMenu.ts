@@ -37,11 +37,20 @@ export function useTaskMenu(menuRef?: Ref<TaskMenuHandle>) {
       const path = event.composedPath()
       if (!path.includes(button) && !path.includes(box)) {setAnchor(null)}
     }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) {return}
+      event.preventDefault()
+      event.stopPropagation()
+      setAnchor(null)
+      button.focus()
+    }
+    document.addEventListener('keydown', escape, true)
     document.addEventListener('pointerdown', dismiss, true)
     document.addEventListener('focusin', dismiss)
     document.addEventListener('scroll', onScroll, true)
     window.addEventListener('resize', dismiss)
     return () => {
+      document.removeEventListener('keydown', escape, true)
       document.removeEventListener('pointerdown', dismiss, true)
       document.removeEventListener('focusin', dismiss)
       document.removeEventListener('scroll', onScroll, true)

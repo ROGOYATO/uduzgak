@@ -1,3 +1,4 @@
+import { DueDateMenu } from './TaskFieldMenu'
 import { useState } from 'react'
 import { TaskRowHeading } from './TaskCompactViews'
 import type { RowInteraction } from './TaskCompactViews'
@@ -46,6 +47,8 @@ export function TaskCalendarView({ sections, interaction, onDueDate, focus, setF
             onDragEnd={() => setTarget('')}
             data-status={task.status} aria-label={`${section.label} calendar task ${task.title}`}>
             <TaskRowHeading taskId={task.id} title={task.title} interaction={interaction} />
+            {!task.dueDate && interaction.onChangeTaskDueDate &&
+              <DueDateMenu id={task.id} title={task.title} onChange={interaction.onChangeTaskDueDate} />}
           </li>
         ))}
       </ul>
@@ -56,11 +59,14 @@ export function TaskCalendarView({ sections, interaction, onDueDate, focus, setF
   return (
     <div className="task-calendar">
       <div className="date-actions" role="group" aria-label="Calendar navigation">
-        <button type="button" aria-label="Previous month" disabled={current === '0001-01'} onClick={() => setFocus(shiftMonth(current, -1))}>‹</button>
-        <input type="month" aria-label="Go to month" min="0001-01" max="9999-12" value={current}
-          onChange={event => {if (event.target.validity.valid && /^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value)) {setFocus(event.target.value)}}} />
-        <button type="button" aria-label="Next month" disabled={current === '9999-12'} onClick={() => setFocus(shiftMonth(current, 1))}>›</button>
+        <div className="month-step">
+          <button type="button" aria-label="Previous month" disabled={current === '0001-01'} onClick={() => setFocus(shiftMonth(current, -1))}>‹</button>
+          <input type="month" aria-label="Go to month" min="0001-01" max="9999-12" value={current}
+            onChange={event => {if (event.target.validity.valid && /^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value)) {setFocus(event.target.value)}}} />
+          <button type="button" aria-label="Next month" disabled={current === '9999-12'} onClick={() => setFocus(shiftMonth(current, 1))}>›</button>
+        </div>
         <button type="button" onClick={() => setFocus(today.slice(0, 7))}>Today</button>
+        <button type="button" aria-pressed={!!focus} onClick={() => setFocus(current)}>Month</button>
         <button type="button" aria-pressed={!focus} onClick={() => setFocus('')}>All months</button>
         <small role="status">{notice}</small>
       </div>
@@ -72,7 +78,7 @@ export function TaskCalendarView({ sections, interaction, onDueDate, focus, setF
         const byDate = new Map(days.map(day => [day.key, day]))
         return (
           <div key={month} className="calendar-month">
-            <h3>{first.toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h3>
+            <h3 className={visible.size === 1 ? 'sr' : undefined}>{first.toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h3>
             {!days.length && <p>No tasks due this month.</p>}
             <div className="calendar-grid">
               {weekdays.map(day => (

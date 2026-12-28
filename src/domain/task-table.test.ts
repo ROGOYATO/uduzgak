@@ -51,31 +51,31 @@ const lists: Array<TaskList> = [
 ]
 
 describe('Task table rows', () => {
-  it('formats fixed columns, resolves List names, and preserves incoming Task order', () => {
+  it('preserves editable values, resolves List names, and preserves incoming Task order', () => {
     const originalIds = tasks.map((task) => task.id)
 
     expect(createTaskTableRows(tasks, lists)).toEqual([
       {
         taskId: 'task-beta',
         title: 'Beta review',
-        status: 'Doing',
-        priority: 'High',
+        status: 'doing',
+        priority: 'high',
         dueDate: '2026-09-12',
         list: 'Lab',
       },
       {
         taskId: 'task-alpha',
         title: 'Alpha notes',
-        status: 'To do',
-        priority: 'Normal',
-        dueDate: 'No due date',
+        status: 'todo',
+        priority: 'normal',
+        dueDate: undefined,
         list: 'No list',
       },
       {
         taskId: 'task-done',
         title: 'Publish results',
-        status: 'Done',
-        priority: 'Low',
+        status: 'done',
+        priority: 'low',
         dueDate: '2026-09-10',
         list: 'Publishing',
       },
