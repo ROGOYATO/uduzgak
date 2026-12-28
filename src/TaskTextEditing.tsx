@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useState } from 'react'
 import type { Task } from './domain/task'
 import { errorMessage } from './workspace-ui-error'
@@ -25,6 +26,17 @@ export function useTaskTextEditing(commands: TaskTextCommands, reportError: (mes
     }))
   }
 
+  function discard(task: Task, field: DraftField) {
+    setDrafts(current => {
+      const draft = { ...current[task.id] }
+      delete draft[field]
+      const next = { ...current }
+      if (Object.keys(draft).length === 0) {delete next[task.id]}
+      else {next[task.id] = draft}
+      return next
+    })
+  }
+
   function save(task: Task, field: DraftField) {
     try {
       const text = value(task, field)
@@ -32,14 +44,7 @@ export function useTaskTextEditing(commands: TaskTextCommands, reportError: (mes
         ? commands.rename?.(task.id, text)
         : commands.describe?.(task.id, text || null)
       if (accepted === false) {return false}
-      setDrafts(current => {
-        const draft = { ...current[task.id] }
-        delete draft[field]
-        const next = { ...current }
-        if (Object.keys(draft).length === 0) {delete next[task.id]}
-        else {next[task.id] = draft}
-        return next
-      })
+      discard(task, field)
       reportError(null)
       return true
     } catch (error) {
@@ -48,12 +53,12 @@ export function useTaskTextEditing(commands: TaskTextCommands, reportError: (mes
     }
   }
 
-  return { canRename: !!commands.rename, canDescribe: !!commands.describe, value, change, save }
+  return { canRename: !!commands.rename, canDescribe: !!commands.describe, value, change, save, discard }
 }
 
 type TextEditing = ReturnType<typeof useTaskTextEditing>
 
-export function TaskTextEditor({ task, editing }: { task: Task; editing: TextEditing }) {
+export function TaskTextEditor({ task, editing, children }: { task: Task; editing: TextEditing; children?: ReactNode }) {
   return (
     <>
       {editing.canRename ? (
@@ -72,12 +77,19 @@ export function TaskTextEditor({ task, editing }: { task: Task; editing: TextEdi
             onChange={event => editing.change(task.id, 'title', event.target.value.replaceAll(/[\r\n]+/g, ' '))}
           />
           {editing.value(task, 'title') !== (task.title ?? '') && (
-            <button type="button" className="discard-text" aria-label={`Discard title changes for ${task.title}`}
-              onClick={() => editing.change(task.id, 'title', task.title ?? '')}>Discard</button>
+            <div className="draft-actions">
+              <small>Unsaved</small>
+              <button type="button" aria-label={`Discard title changes for ${task.title}`}
+                onClick={event => {
+                  event.currentTarget.form?.querySelector('textarea')?.focus()
+                  editing.discard(task, 'title')
+                }}>Discard</button>
+              <button type="submit" aria-label={`Save title for ${task.title}`}>Save</button>
+            </div>
           )}
-          <button type="submit" aria-label={`Save title for ${task.title}`}>Save title</button>
         </form>
       ) : null}
+      {children}
       {editing.canDescribe ? (
         <form className="text-property" onSubmit={event => {event.preventDefault(); editing.save(task, 'description')}}>
           <label htmlFor={`task-description-${task.id}`}>Description</label>
@@ -93,10 +105,16 @@ export function TaskTextEditor({ task, editing }: { task: Task; editing: TextEdi
             onChange={event => editing.change(task.id, 'description', event.target.value)}
           />
           {editing.value(task, 'description') !== (task.description ?? '') && (
-            <button type="button" className="discard-text" aria-label={`Discard description changes for ${task.title}`}
-              onClick={() => editing.change(task.id, 'description', task.description ?? '')}>Discard</button>
+            <div className="draft-actions">
+              <small>Unsaved</small>
+              <button type="button" aria-label={`Discard description changes for ${task.title}`}
+                onClick={event => {
+                  event.currentTarget.form?.querySelector('textarea')?.focus()
+                  editing.discard(task, 'description')
+                }}>Discard</button>
+              <button type="submit" aria-label={`Save description for ${task.title}`}>Save</button>
+            </div>
           )}
-          <button type="submit" aria-label={`Save description for ${task.title}`}>Save description</button>
         </form>
       ) : null}
     </>

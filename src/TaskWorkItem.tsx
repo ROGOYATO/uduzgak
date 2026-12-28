@@ -183,55 +183,6 @@ export function TaskWorkItemControls({
   onChangeTaskPriority, onChangeTaskStartDate, onChangeTaskDueDate,
   onDuplicateTask, onSaveTaskTemplate, onArchiveTask, onDeleteTask,
 }: Omit<TaskWorkItemProps, 'detailsOpen' | 'selected' | 'onOpenDetails' | 'onSelect'> & QuickActions) {
-  const [datesOpen, setDatesOpen] = useState(false)
-  const onBoard = viewMode === 'board'
-  const inDetails = !onBoard && viewMode !== 'list'
-  const previewDate = task.dueDate ?? task.startDate
-  const dates = (!onBoard || datesOpen) && (
-    <>
-      {onChangeTaskStartDate ? (
-        <div className="task-quick-field task-date" data-placeholder={task.startDate ? undefined : 'Set start date'}>
-          <label htmlFor={`task-start-date-${task.id}`}>
-            Start date
-          </label>
-          <input
-            id={`task-start-date-${task.id}`}
-            aria-label={`Start date for ${task.title}`}
-            title="Start date"
-            type="date"
-            value={task.startDate ?? ''}
-            onChange={(event) =>
-              onChangeTaskStartDate(
-                task.id,
-                event.target.value || null,
-              )
-            }
-          />
-        </div>
-      ) : null}
-
-      {onChangeTaskDueDate ? (
-        <div className="task-quick-field task-date" data-placeholder={task.dueDate ? undefined : 'Set due date'}>
-          <label htmlFor={`task-due-date-${task.id}`}>
-            Due date
-          </label>
-          <input
-            id={`task-due-date-${task.id}`}
-            aria-label={`Due date for ${task.title}`}
-            title="Due date"
-            type="date"
-            value={task.dueDate ?? ''}
-            onChange={(event) =>
-              onChangeTaskDueDate(
-                task.id,
-                event.target.value || null,
-              )
-            }
-          />
-        </div>
-      ) : null}
-    </>
-  )
   return (
     <>
       {immediateSubtaskCount > 0 && (
@@ -270,13 +221,83 @@ export function TaskWorkItemControls({
         <span>Subtask of {parentTask.title}</span>
       ) : null}
 
+      <TaskQuickFields task={task} viewMode={viewMode} board={board} canChangeStatus={canChangeStatus}
+        onChangeTaskPriority={onChangeTaskPriority} onChangeTaskStartDate={onChangeTaskStartDate}
+        onChangeTaskDueDate={onChangeTaskDueDate} />
+      <TaskActionDisclosure menuRef={menuRef} onInspect={onInspect} onRename={onRename} task={task} onDuplicateTask={onDuplicateTask}
+        onSaveTaskTemplate={onSaveTaskTemplate} onArchiveTask={onArchiveTask}
+        onDeleteTask={onDeleteTask} reportError={reportError}
+        onTaskRemoved={onTaskRemoved} />
+    </>
+  )
+}
+
+type QuickFields = Pick<TaskWorkItemProps, 'task' | 'viewMode' | 'board' | 'canChangeStatus'
+  | 'onChangeTaskPriority' | 'onChangeTaskStartDate' | 'onChangeTaskDueDate'>
+
+export function TaskQuickFields({
+  task, viewMode, board, canChangeStatus, onChangeTaskPriority, onChangeTaskStartDate,
+  onChangeTaskDueDate, inspector = false,
+}: QuickFields & { inspector?: boolean }) {
+  const [datesOpen, setDatesOpen] = useState(false)
+  const onBoard = !inspector && viewMode === 'board'
+  const inDetails = inspector || (!onBoard && viewMode !== 'list')
+  const prefix = inspector ? 'inspector-' : ''
+  const suffix = inspector ? ' in details' : ''
+  const previewDate = task.dueDate ?? task.startDate
+  const dates = (!onBoard || datesOpen) && (
+    <>
+      {onChangeTaskStartDate ? (
+        <div className="task-quick-field task-date" data-placeholder={task.startDate ? undefined : 'Set start date'}>
+          <label htmlFor={`${prefix}task-start-date-${task.id}`}>
+            Start date
+          </label>
+          <input
+            id={`${prefix}task-start-date-${task.id}`}
+            aria-label={`Start date${suffix} for ${task.title}`}
+            title="Start date"
+            type="date"
+            value={task.startDate ?? ''}
+            onChange={(event) =>
+              onChangeTaskStartDate(
+                task.id,
+                event.target.value || null,
+              )
+            }
+          />
+        </div>
+      ) : null}
+
+      {onChangeTaskDueDate ? (
+        <div className="task-quick-field task-date" data-placeholder={task.dueDate ? undefined : 'Set due date'}>
+          <label htmlFor={`${prefix}task-due-date-${task.id}`}>
+            Due date
+          </label>
+          <input
+            id={`${prefix}task-due-date-${task.id}`}
+            aria-label={`Due date${suffix} for ${task.title}`}
+            title="Due date"
+            type="date"
+            value={task.dueDate ?? ''}
+            onChange={(event) =>
+              onChangeTaskDueDate(
+                task.id,
+                event.target.value || null,
+              )
+            }
+          />
+        </div>
+      ) : null}
+    </>
+  )
+  return (
       <div className="task-quick-fields">
         {canChangeStatus && (
           <label className="task-quick-field">
             {inDetails && 'Status'}
             <select
-              id={`task-status-${task.id}`}
-              aria-label={`Status for ${task.title}`}
+              id={`${prefix}task-status-${task.id}`}
+              aria-label={`Status${suffix} for ${task.title}`}
               aria-describedby={onBoard ? `board-keyboard-help-${task.projectId}` : undefined}
               value={task.status}
               onChange={event => selectValue(event.target.value, taskStatuses, status => board.select(task, status, onBoard))}
@@ -293,8 +314,8 @@ export function TaskWorkItemControls({
             {inDetails && 'Priority'}
             <WorkspaceIcon name="flag" />
             <select
-              id={`task-priority-${task.id}`}
-              aria-label={`Priority for ${task.title}`}
+              id={`${prefix}task-priority-${task.id}`}
+              aria-label={`Priority${suffix} for ${task.title}`}
               value={task.priority}
               onChange={(event) =>
                 selectValue(event.target.value, taskPriorities, priority => onChangeTaskPriority(task.id, priority))
@@ -309,7 +330,7 @@ export function TaskWorkItemControls({
 
         {onBoard && (onChangeTaskStartDate || onChangeTaskDueDate) ? (
           <details className="board-dates" onToggle={event => setDatesOpen(event.currentTarget.open)}>
-            <summary aria-label={`Dates for ${task.title}`} title={previewDate}
+            <summary aria-label={`Dates${suffix} for ${task.title}`} title={previewDate}
               aria-description={previewDate && `${task.dueDate ? 'Due' : 'Starts'} ${previewDate}`}>
               <WorkspaceIcon name="calendar" />
               {previewDate ? `${task.dueDate ? 'Due' : 'Starts'} ${cardDate.format(new Date(previewDate))}` : 'Set dates'}
@@ -318,11 +339,5 @@ export function TaskWorkItemControls({
           </details>
         ) : dates}
       </div>
-
-      <TaskActionDisclosure menuRef={menuRef} onInspect={onInspect} onRename={onRename} task={task} onDuplicateTask={onDuplicateTask}
-        onSaveTaskTemplate={onSaveTaskTemplate} onArchiveTask={onArchiveTask}
-        onDeleteTask={onDeleteTask} reportError={reportError}
-        onTaskRemoved={onTaskRemoved} />
-    </>
   )
 }

@@ -13,8 +13,6 @@
   grid-row: 1;
 }
 .task-detail-panel .task-title-edit textarea:not(:hover,:focus) { border-color: transparent; background: transparent }
-.task-detail-panel .task-title-edit :is(button[type=submit],.discard-text) { grid-row: 2 }
-.task-detail-panel .task-title-edit .discard-text { grid-column: 2 }
 .task-detail-panel .text-property label { font-weight: 600; color: var(--ink) }
 .task-detail-panel .quick-entry { grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 6px }
 .task-checklist h3 { display: inline-block; margin-right: 8px }
@@ -63,3 +61,17 @@
   .hierarchy-order .workspace-native-drag { display: none }
   .hierarchy-order button, .project-lists li > button, .project-management .list-rename summary { min-width: 36px; min-height: 36px }
 }
+
+.task-detail-panel .task-quick-fields { padding: 12px; background: var(--paper); border-radius: 10px; gap: 10px }
+.task-detail-panel .task-quick-field { gap: 4px; margin: 0; color: var(--muted); font-size: 12px }
+.task-detail-panel .task-quick-field :is(input,select) { color: var(--ink); width: 100%; padding: 6px }
+.draft-actions { display: flex; gap: 6px; grid-column: 1/-1; align-items: center }
+.draft-actions small,.detail-subtasks small { font-weight: 400; margin-right: auto }
+.draft-actions button { padding: 4px 9px }
+.detail-subtasks li button,.parent-task { border: 0; background: transparent; padding: 8px 4px; text-align: left }
+.detail-subtasks li button { width: 100% }
+.detail-subtasks li small { margin: 0 0 0 auto; white-space: nowrap }
+.parent-task { color: var(--accent) }
+.parent-task svg { transform: rotate(180deg) }
+.detail-subtasks li svg { width: 13px }
+.detail-subtasks h3 small { margin-left: 6px }

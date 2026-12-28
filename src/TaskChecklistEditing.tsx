@@ -105,7 +105,9 @@ export function TaskChecklistEditor({ task, editing }: { task: Task; editing: Ed
                   <label className="sr" htmlFor={`checklist-edit-${task.id}-${item.id}`}>Checklist text for {item.text} in {task.title}</label>
                   <input id={`checklist-edit-${task.id}-${item.id}`} value={editing.itemText(task.id, item)}
                     onChange={event => editing.changeItem(task.id, item.id, event.target.value)} />
-                  <button type="submit" aria-label={`Save checklist item ${item.text}`} title="Save"><WorkspaceIcon name="check" /></button>
+                  {editing.itemText(task.id, item) !== item.text && (
+                    <button type="submit" aria-label={`Save checklist item ${item.text}`} title="Save"><WorkspaceIcon name="check" /></button>
+                  )}
                 </form>
               ) : null}
               {editing.canDelete ? (

@@ -22,7 +22,7 @@ it('indexes workspace tasks in source order, excluding archived branches from ac
   expect(index.tasksById.get('archived-child')).toBe(archivedChild)
   expect(index.activeTasksById.has('archived-child')).toBe(false)
   expect(index.listCounts.get('l')).toBe(2)
-  expect(index.subtaskCounts.get('root')).toBe(1)
+  expect(index.subtasksByParent.get('root')).toEqual([child])
   expect(index.listsByProject.get('p')).toEqual(state.lists)
   expect(groupByProject([root, child]).get('p')).toEqual([root, child])
 })
