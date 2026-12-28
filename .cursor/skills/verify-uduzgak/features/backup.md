@@ -12,7 +12,7 @@ Use `Export backup` in the Workspace data toolbar. Open a fresh browser context 
 ## Driving it with Playwright
 
 Run `python .cursor/skills/verify-uduzgak/scripts/verify.py --feature backup`.
-Create a Project and Task, click Export and capture the actual download. Read its JSON and verify version 1 and the synthetic Task. Open a separate isolated context, confirm the empty Workspace, select the downloaded file in `Import backup`, and confirm the Task status control is visible. Capture `backup-restored` evidence and retain the original JSON.
+Create a Project and Task, click Export and capture the actual download. Read its JSON and verify version 1 and the synthetic Task. Open a separate isolated context, confirm the empty Workspace, select the downloaded file in `Import backup`, cancel with Escape, then select the same file and choose `Replace workspace`. Confirm the Task status control is visible. Capture `backup-restored` evidence and retain the original JSON.
 
 Abort a workspace transaction after its write request succeeds. Check the unchanged durable document, retry, download the new recovery copy and verify its contents. Disable automatic copies, confirm deletion and check a stale tab cannot overwrite the successful retry.
 

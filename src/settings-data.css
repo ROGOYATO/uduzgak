@@ -118,3 +118,16 @@
   .local-recovery li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 8px }
   .local-recovery li button { grid-column: 2; grid-row: 1 / 3 }
 }
+
+.workspace-data-toolbar > :is([role=status],[role=alert]) { margin: 14px 0 0 }
+.backup-preview { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px }
+.backup-preview strong { font-size: 13px; overflow-wrap: anywhere }
+.backup-preview table { width: 100%; border-collapse: collapse; margin: 14px 0; font-variant-numeric: tabular-nums }
+.backup-preview :is(th,td) { padding: 6px 8px; font-size: 12px; text-align: right }
+.backup-preview th:first-child { text-align: left }
+.backup-preview tbody th { background: transparent; font-weight: 500 }
+.backup-preview td:last-child { color: var(--accent); font-weight: 600 }
+.backup-preview > div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end }
+.backup-preview .replace-workspace { background: #b52a46; color: white; border-color: transparent }
+.backup-preview .replace-workspace:hover:not(:disabled) { background: #92203b; color: white }
+.backup-preview thead th { white-space: nowrap }

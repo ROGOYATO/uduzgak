@@ -75,7 +75,7 @@ data. View-specific filters and sort restore when returning to a layout.
 | --- | --- |
 | Local Workspace | IndexedDB with separate task and activity records, validated documents, invalid-data recovery, save retries and stale-tab protection. Failed asynchronous saves leave edits in the tab for export. |
 | Preferences | Separate versioned document, best-effort persistence and stale Project repair |
-| Backups | Versioned JSON export/import of Workspace and preferences; invalid import retains current data |
+| Backups | Unencrypted versioned JSON export of workspace and preferences. Review counts and export time before explicit replacement. Cancellation and invalid files leave the workspace unchanged. |
 | Local recovery | Saved JSON sizes, opt-in rotation of three unencrypted IndexedDB copies, individual downloads and confirmed deletion |
 | Migration | Stepwise versioned migration framework; current format remains version 1 |
 | Room staging | Manual selection of Task title/status/priority; locally authenticated encryption; durable outbox |
