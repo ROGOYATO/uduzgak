@@ -11,7 +11,7 @@
 #workspace-setup > p { padding: 8px 20px; color: var(--ink); background: var(--tint) }
 .settings-layout {
   display: grid; grid-template-columns: 192px minmax(0,1fr);
-  min-height: 0; height: min(400px,70dvh);
+  min-height: 0; height: min(480px,70dvh);
 }
 .settings-jump {
   flex-direction: column; flex-wrap: nowrap; align-items: stretch;
@@ -26,7 +26,20 @@
 .settings-layout section { border: none; padding: 0 }
 .settings-layout h2 + p { margin: 5px 0 16px }
 .settings-layout section > form { padding-bottom: 16px; border-bottom: 1px solid var(--line) }
-.settings-layout form input, .settings-layout select { width: 100% }
+.settings-layout form input:not([type=checkbox]), .settings-layout select { width: 100% }
+#setup-automations .collection-heading { gap: 6px; margin-bottom: 12px }
+#setup-automations .collection-heading h2 { margin: 0; font-size: 18px }
+#setup-automations .collection-empty { padding: 26px 12px }
+#setup-automations .creation-form { grid-template-columns: minmax(0,1fr); align-items: start }
+#setup-automations .creation-form label[for] { margin-top: 5px }
+#setup-automations [role=alert] { color: var(--ink); background: var(--tint); padding: 10px; margin-bottom: 12px }
+#setup-automations article {
+  border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+#setup-automations fieldset { border: 1px solid var(--line); border-radius: 8px }
+#setup-automations .rule-fields { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px }
+#setup-automations .rule-fields button { justify-self: start }
 .settings-layout .named-collection li { display: flex; flex-wrap: wrap; gap: 5px; align-items: center }
 .settings-layout .named-collection li > span { flex: 1; font-size: 14px; margin-right: 0 }
 .settings-layout .named-collection li > button { padding: 6px; min-width: 30px; border: none }
@@ -87,7 +100,7 @@
 }
 @media (max-width: 640px) {
   #workspace-setup .settings-heading { padding: 12px }
-  .settings-layout { height: 70dvh; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) }
+  .settings-layout { height: 76dvh; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) }
   .settings-jump { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 8px; border: none; gap: 3px }
   .settings-jump button { padding: 8px 5px; gap: 5px; font-size: 12px }
   .settings-layout > div { padding: 14px }

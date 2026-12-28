@@ -25,7 +25,7 @@ the old browser storage. Export a backup before moving to another origin.
 
 - Organize Projects in optional Areas, Tasks in optional Lists, and nested Subtasks.
 - Manage checklists, relationships, tags, local assignees, fields, recurrence and time tracking.
-- Use List, Board, Calendar, Table, Timeline and Gantt views over the same Workspace.
+- Use List, Board, Calendar and Timeline. Choose Table under List or Gantt under Timeline. Manage Automations in Workspace settings.
 - Save filters/views, perform bulk actions, reuse templates and track Goals.
 - Recover, export or import a validated Workspace backup.
 - Optionally stage encrypted Task fields and manually upload or preview Room changes.

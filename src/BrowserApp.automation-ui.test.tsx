@@ -55,6 +55,8 @@ describe('Browser Automation editor', () => {
     const storage = storageWithReferences()
 
     render(<BrowserApp storage={storage} runtime={runtime} />)
+    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
+    await user.click(screen.getByRole('button', { name: 'Automations' }))
 
     expect(screen.getByRole('heading', { name: 'Automations' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'New rule' }))
@@ -114,6 +116,8 @@ describe('Browser Automation editor', () => {
     const storage = storageWithReferences()
 
     const first = render(<BrowserApp storage={storage} runtime={runtime} />)
+    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
+    await user.click(screen.getByRole('button', { name: 'Automations' }))
     await user.click(screen.getByRole('button', { name: 'New rule' }))
     await user.type(screen.getByLabelText('New automation name'), 'Reload me')
     await user.click(screen.getByRole('button', { name: 'Add automation' }))
@@ -128,6 +132,8 @@ describe('Browser Automation editor', () => {
     first.unmount()
 
     render(<BrowserApp storage={storage} runtime={runtime} />)
+    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
+    await user.click(screen.getByRole('button', { name: 'Automations' }))
 
     expect(screen.getByRole('heading', { name: 'Reload me' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Toggle rule Reload me' }))

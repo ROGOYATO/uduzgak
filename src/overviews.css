@@ -14,10 +14,10 @@
 .collection-empty svg { width: 54px; height: 54px; padding: 12px; margin-bottom: 14px; border-radius: 16px }
 .collection-empty p { max-width: 38ch; margin: 0 auto; line-height: 1.6 }
 .collection-item-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px }
-.workspace-secondary .collection-item-heading h3 { margin: 0; flex: 1 1 120px; overflow-wrap: anywhere }
+.collection-item-heading h3 { margin: 0; flex: 1 1 120px; overflow-wrap: anywhere }
 .collection-item-heading > span { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 12px; background: var(--line); color: var(--ink) }
 .collection-item-heading span[data-active=true] { color: #076147; background: #d1f7e7 }
-.workspace-secondary .rule-overview { margin: 0 0 0 44px }
+.rule-overview { margin: 0 0 0 44px }
 .collection-editor { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px }
 .collection-editor > button:last-child { margin-top: 16px; color: #bf3b57 }
 .collection-editor > label { margin-right: 10px }
@@ -64,10 +64,10 @@
   .collection-heading { gap: 6px }
   .collection-heading button { padding: 7px 9px }
   .rule-fields,.rule-trigger { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px }
-  .workspace-secondary :is(.rule-fields,.rule-trigger) select { max-width: 100%; width: 100% }
+  :is(.rule-fields,.rule-trigger) select { max-width: 100%; width: 100% }
   .rule-fields button { color: var(--accent); font-weight: 600 }
-  .workspace-secondary .rule-overview { margin-left: 0 }
-  .workspace-secondary .collection-item-heading h3 { flex-basis: calc(100% - 48px) }
+  .rule-overview { margin-left: 0 }
+  .collection-item-heading h3 { flex-basis: calc(100% - 48px) }
   .collection-item-heading button { margin-left: auto }
   .distribution { justify-content: center }
   .completion-ring { display: none }
@@ -89,9 +89,9 @@
 .collection-starters button:hover { border-color: var(--accent) }
 .collection-starters strong { color: var(--accent) }
 .collection-starters small { font-weight: 400 }
-.workspace-secondary .creation-help { grid-column: 1/-1; margin: 6px 0 0 }
+.creation-help { grid-column: 1/-1; margin: 6px 0 0 }
 @media (min-width: 980px) {
-  .creation-form > .creation-help { grid-row: 3 }
+  .workspace-secondary .creation-form > .creation-help { grid-row: 3 }
   .creation-form .rule-switch { align-self: center }
 }
 

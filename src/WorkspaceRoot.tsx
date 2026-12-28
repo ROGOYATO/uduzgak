@@ -3,9 +3,11 @@ import { useState, useSyncExternalStore } from 'react'
 import { sameScope } from './domain/workspace-task-lifecycle-reducer'
 import { App } from './App'
 import { WorkspaceSectionNavigation } from './WorkspaceSectionNavigation'
+import { AutomationPanel } from './AutomationPanel'
 import { WorkspaceSupplementalPanels } from './WorkspaceSupplementalPanels'
 import type { WorkspaceCommands } from './application/workspace-commands'
 import { executeWorkspaceCommand } from './application/guarded-workspace-commands'
+import type { WorkspaceState } from './domain/workspace'
 import type { WorkspaceStore } from './application/workspace-store'
 import { deriveDashboardViewModel } from './domain/dashboard'
 import { deriveWorkspaceReportingSnapshot } from './domain/reporting'
@@ -41,15 +43,11 @@ export function WorkspaceRoot({
     store.getState,
   )
   const [orderUndo, setOrderUndo] = useState<{ available: () => boolean; restore: () => boolean }>()
-  const [commandError, setCommandError] = useState<string | null>(null)
+  const { error: commandError, setError: setCommandError, runAction } = useWorkspaceAction()
   const reportDate = dashboardReportDate ?? localReportDate()
   const dashboard = deriveDashboardViewModel(
     deriveWorkspaceReportingSnapshot(state, reportDate),
   )
-
-  function runAction<T>(action: () => T): boolean {
-    return executeWorkspaceCommand(action, setCommandError).ok
-  }
 
   function reorder(id: string, action: () => void) {
     const before = store.getState()
@@ -82,6 +80,7 @@ export function WorkspaceRoot({
       {commandError ? <p role="alert">{commandError}</p> : null}
       <WorkspaceSectionNavigation hasDataSettings={hasDataSettings} />
       <App
+        automationSettings={<AutomationSettings state={state} commands={commands} />}
         state={state}
         onUndoOrder={orderUndo?.available() ? orderUndo.restore : undefined}
         initialViewPreferences={initialViewPreferences}
@@ -183,6 +182,33 @@ export function WorkspaceRoot({
       <div role="main" className="workspace-secondary">
         <WorkspaceSupplementalPanels reportDate={reportDate} state={state} dashboard={dashboard} commands={commands} runAction={runAction} />
       </div>
+    </>
+  )
+}
+
+function useWorkspaceAction() {
+  const [error, setError] = useState<string | null>(null)
+  function runAction<T>(action: () => T): boolean {
+    return executeWorkspaceCommand(action, setError).ok
+  }
+  return { error, setError, runAction }
+}
+
+function AutomationSettings({ state, commands }: { state: WorkspaceState, commands: WorkspaceCommands }) {
+  const { error, runAction } = useWorkspaceAction()
+  return (
+    <>
+      {error && <p role="alert">{error}</p>}
+      <AutomationPanel
+        state={state}
+        onAddAutomation={(name, input) => runAction(() => commands.addAutomation(name, input))}
+        onRenameAutomation={(automationId, name) => runAction(() => commands.renameAutomation(automationId, name))}
+        onSetAutomationEnabled={(automationId, enabled) => runAction(() => commands.setAutomationEnabled(automationId, enabled))}
+        onChangeAutomationTrigger={(automationId, trigger) => runAction(() => commands.changeAutomationTrigger(automationId, trigger))}
+        onChangeAutomationConditions={(automationId, conditions) => runAction(() => commands.changeAutomationConditions(automationId, conditions))}
+        onChangeAutomationActions={(automationId, actions) => runAction(() => commands.changeAutomationActions(automationId, actions))}
+        onDeleteAutomation={(automationId) => runAction(() => commands.deleteAutomation(automationId))}
+      />
     </>
   )
 }

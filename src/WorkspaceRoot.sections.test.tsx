@@ -23,11 +23,11 @@ it('exposes named navigation with real local targets for task and workspace sect
     ['Tasks', 'workspace-content'],
     ['Dashboard', 'workspace-dashboard'],
     ['Goals', 'workspace-goals'],
-    ['Automations', 'workspace-automations'],
   ]) {
     expect(nav.getByRole('link', { name }).getAttribute('href')).toBe(`#${target}`)
     expect(document.getElementById(target)).toBeTruthy()
   }
+  expect(nav.queryByRole('link', { name: /Rules|Automations/ })).toBeNull()
   expect(nav.queryByRole('link', { name: 'Data & sync' })).toBeNull()
 })
 

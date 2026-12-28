@@ -106,7 +106,7 @@ export function WorkspaceProjectNavigation({ colors, onSettings, creator, areas,
           {creator}
         </details>
       ) : null}
-      <button className="setup-trigger" type="button" onClick={onSettings} aria-haspopup="dialog" aria-label="Workspace settings" title="Areas, custom fields, people and tags">
+      <button className="setup-trigger" type="button" onClick={onSettings} aria-haspopup="dialog" aria-label="Workspace settings" title="Workspace settings">
         <WorkspaceIcon name="settings" /><span>Workspace settings</span>
       </button>
     </aside>

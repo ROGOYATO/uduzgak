@@ -65,9 +65,8 @@ th, .calendar-weekday { background: var(--paper); color: var(--muted); font-size
 progress { display: block; width: 100%; height: 10px; margin-top: 6px }
 @media (min-width: 980px) {
   .creation-form { display: grid; grid-template-columns: repeat(4,1fr) auto }
-  #workspace-automations .creation-form { grid-template-columns: 1fr 1fr 1fr auto auto }
-  .creation-form > * { grid-row: 2 }
-  .creation-form > label[for] { grid-row: 1 }
+  .workspace-secondary .creation-form > * { grid-row: 2 }
+  .workspace-secondary .creation-form > label[for] { grid-row: 1 }
 }
 @media (max-width: 979px) {
   #workspace-dashboard > section:nth-child(n) { grid-column: 1/-1 }
