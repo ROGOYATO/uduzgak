@@ -4,7 +4,11 @@
 .task-grip,.row-step,.task-work-item .relative-reorder > button {
   padding: 4px; border: 0; color: var(--muted); font-size: 12px; background: transparent;
 }
-.task-grip { order: -2; cursor: grab; padding-inline: 1px }
+.task-grip { order: -2; cursor: grab; padding-inline: 2px }
+.task-grip::before {
+  content: ""; width: 12px; height: 15px; forced-color-adjust: none;
+  background: radial-gradient(currentColor 1.4px, transparent 1.6px) 0 0 / 6px 5px;
+}
 .row-step { width: 22px; font-size: 15px }
 .task-work-item .relative-reorder > button { color: var(--accent); font-weight: 600 }
 .row-drop { position: absolute; z-index: 2; inset-inline: 0; height: 50% }
@@ -69,7 +73,7 @@
   .task-work-item:has(.task-grip) .task-detail-trigger { flex-basis: calc(100% - 110px) }
   .task-work-item:has(.task-grip) :is(.row-step,.relative-reorder > button) { min-width: 36px; min-height: 36px; background: var(--paper) }
   .task-work-item:has(.task-grip) .task-meta { order: 3; padding-left: 0 }
-  .task-work-item:has(.task-grip) .task-action-disclosure { margin-left: auto }
+  .task-work-item:has(.task-grip) .task-action-trigger { margin-left: auto }
   .workspace-bulk-actions { padding: 10px }
   .bulk-more { display: inline-flex }
   .bulk-fields:not(.expanded) .bulk-action-field:not(:has(#bulk-task-priority,#bulk-task-status)) { display: none }

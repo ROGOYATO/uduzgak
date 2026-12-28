@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { WorkspaceIcon } from './WorkspaceIcon'
 import { useTaskMenu } from './useTaskMenu'
 
 interface FieldProps {
@@ -17,7 +16,7 @@ export function TaskFieldMenu({ label, value, status, priority, children }: Fiel
       <button type="button" ref={trigger} aria-label={`${label}, ${value}`} aria-expanded={open} onClick={toggle}
         className={status || priority ? 'task-tag field-trigger' : 'date-trigger field-trigger'}
         data-status={status} data-priority={priority}>
-        {!status && !priority && <WorkspaceIcon name="calendar" />}{value}
+        {value}
       </button>
       {open && (
         <div ref={panel} className="task-action-options field-options" role="group" aria-label={label}>

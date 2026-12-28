@@ -1,7 +1,7 @@
 import { projectColorValue } from './domain/project-color'
 import { WorkflowControls } from './WorkflowBoard'
 import { FirstStep } from './FirstStep'
-import { WorkspaceIcon } from './WorkspaceIcon'
+import { WorkspaceIcon, taskIconMasks } from './WorkspaceIcon'
 import { ProjectHeading, ProjectTaskView } from './ProjectTaskView'
 import { GanttScheduleEditor } from './GanttScheduleEditor'
 import { TaskViewToolbar } from './TaskViewToolbar'
@@ -319,7 +319,7 @@ export function App({
       <header className="workspace-app-header">
         <h1>uduzgak</h1>
       </header>
-      <main data-view={taskViewMode} id="workspace-content" tabIndex={-1}
+      <main style={taskIconMasks} data-view={taskViewMode} id="workspace-content" tabIndex={-1}
         data-empty={firstProject ? 'workspace' : noTasks ? 'tasks' : undefined}
         className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
       <WorkspaceProjectNavigation colors={viewPreferences.projectColors} onSettings={() => settings.current?.showModal()} creator={creator} areas={areas} projects={activeProjects} selected={effectiveProjectView}

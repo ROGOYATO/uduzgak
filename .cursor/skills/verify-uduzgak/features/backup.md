@@ -16,7 +16,7 @@ Create a Project and Task, click Export and capture the actual download. Read it
 
 Abort a workspace transaction after its write request succeeds. Check the unchanged durable document, retry, download the new recovery copy and verify its contents. Disable automatic copies, confirm deletion and check a stale tab cannot overwrite the successful retry.
 
-Import 257 tasks, edit a task in the first group and reload. Restore the original single-task export and verify that no extra tasks remain after reload.
+Import 257 tasks and verify that Board, Table and List each render only 100 task entries. In List, edit a task in the first group and reload. Restore the original single-task export and verify that no extra tasks remain after reload.
 
 ## Gotchas
 

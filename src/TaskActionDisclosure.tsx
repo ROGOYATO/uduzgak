@@ -45,11 +45,11 @@ export function TaskActionDisclosure({
   }
 
   return (
-    <div className="task-action-disclosure">
+    <>
       <button type="button" ref={trigger} className="task-action-trigger"
         aria-label={`Task actions for ${task.title}`} aria-expanded={open}
         aria-controls={open ? `task-actions-${task.id}` : undefined}
-        onClick={toggle}><WorkspaceIcon name="more" /></button>
+        onClick={toggle} />
       {open ? (
         <div ref={panel} className="task-action-options" id={`task-actions-${task.id}`} role="group" aria-label={`Actions for ${task.title}`}>
           {onInspect && <button type="button" onClick={() => {close(); onInspect()}}><WorkspaceIcon name="panel" />Open details</button>}
@@ -72,6 +72,6 @@ export function TaskActionDisclosure({
           ) : null}
         </div>
       ) : null}
-    </div>
+    </>
   )
 }
