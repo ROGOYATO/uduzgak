@@ -1,3 +1,7 @@
+import { Pages } from './Pages'
+import type { PageCommands } from './Pages'
+import { Files } from './Files'
+import { Team } from './Team'
 import { projectColorValue } from './domain/project-color'
 import { WorkflowControls } from './WorkflowBoard'
 import { FirstStep } from './FirstStep'
@@ -31,7 +35,6 @@ import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import type { WorkspaceMetadataCommands } from './WorkspaceMetadataPanels'
 import { useTaskTextEditing } from './TaskTextEditing'
 import { ShortcutGuide, useWorkspaceShortcuts, WorkspaceDialog } from './WorkspaceShortcuts'
-import type { ReactElement } from 'react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { GanttViewControls } from './GanttViewControls'
 import { returnToTasks, WorkspaceSectionNavigation } from './WorkspaceSectionNavigation'
@@ -52,8 +55,8 @@ import { emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
 export interface AppProps extends TaskWorkItemCommands, ProjectManagementCommands, TaskDetailCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
+  pageCommands?: PageCommands
   hasDataSettings?: boolean
-  automationSettings?: ReactElement
   onUndoOrder?: () => boolean
   state?: WorkspaceState
   onRestoreProject?: (projectId: string) => void | boolean
@@ -71,8 +74,8 @@ export interface AppProps extends TaskWorkItemCommands, ProjectManagementCommand
 
 export function App({
   state = emptyWorkspace,
+  pageCommands,
   hasDataSettings,
-  automationSettings,
   onUndoOrder,
   onCreateTaskRelationship,
   onDeleteTaskRelationship,
@@ -334,9 +337,12 @@ export function App({
     <>
       <WorkspaceSectionNavigation hasDataSettings={hasDataSettings} onSettings={() => settings.current?.showModal()}
         allProjects={effectiveProjectView === 'all'} onAllProjects={() => selectProject('all')}>
-        <WorkspaceProjectNavigation {...navigation} colors={viewPreferences.projectColors} creator={creator}
+        <WorkspaceProjectNavigation {...navigation} pages={state.knowledgeDocuments} colors={viewPreferences.projectColors} creator={creator}
           areas={areas} counts={index.listCounts} />
       </WorkspaceSectionNavigation>
+      {pageCommands && <Pages state={state} commands={pageCommands} project={currentProject} select={selectProject} />}
+      <Files tasks={state.tasks} />
+      <Team people={people} />
       <main style={taskIconMasks} data-view={taskViewMode} id="workspace-content" tabIndex={-1}
         data-empty={firstProject ? 'workspace' : noTasks ? 'tasks' : undefined}
         className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
@@ -630,8 +636,6 @@ export function App({
       <WorkspaceDialog dialog={settings} id="workspace-setup" title="Workspace settings" closeLabel="Close settings">
         {error ? <p>{error}</p> : null}
         <WorkspaceMetadataPanels
-          automationSettings={automationSettings}
-          automationCount={state.automations?.length ?? 0}
           areas={areas}
           activeProjects={activeProjects}
           customFields={customFields}

@@ -1,0 +1,90 @@
+.page-tree { padding-left: 5px; margin-left: 6px; border-left: 1px solid var(--line) }
+.tree-node > details > .page-tree { margin-left: 21px; padding-left: 4px }
+.page-tree :is(a,button,summary) { font-size: 13px; display: flex; align-items: center; gap: 8px; padding: 7px; color: var(--muted); border-radius: 6px }
+.page-tree span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.page-tree svg, .hub svg { flex: none }
+.page-tree details[open] > summary { color: var(--ink); font-weight: 550 }
+.page-tree summary:hover { background: var(--line) }
+.page-tree details details details .page-tree { padding-left: 3px; margin-left: 3px }
+.hub { margin-left: var(--sidebar); background: var(--paper); min-height: 100dvh; padding: clamp(14px,3vw,40px); outline: none }
+.hub-inner { max-width: 1000px; margin: auto; display: flex; flex-direction: column; gap: 20px }
+.hub h2 { font-size: 24px; letter-spacing: -.035em }
+.hub-inner > header, .hub-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between }
+.hub-inner > header h2 { margin-right: auto }
+.hub a { font-weight: 500; font-size: 13px }
+.hub :is(button, input, textarea, select) { border-color: var(--line); min-height: 35px }
+.hub .grow { flex: 1 1 110px }
+.hub :is(.hub-box,.hub-list:not(:empty),.page-paper,.conversation,.empty-hub) {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2px 3px #15132903;
+}
+.hub-box { padding: 18px }
+.hub .primary { background: #6642dc; color: white; border-color: transparent; padding-inline: 14px }
+.hub .primary:hover:not(:disabled) { background: #5530c6; color: white }
+.hub-list li { display: flex; flex-wrap: wrap; gap: 10px; padding: 13px 18px; align-items: center }
+.hub-list li + li { border-top: 1px solid var(--line) }
+.hub-list li > svg { color: var(--accent) }
+.hub-list :is(a,.link) { font-weight: 600; color: var(--ink); border: none; padding: 0; min-height: 20px; text-align: left; font-size: 14px }
+.hub-list small { display: block; font-size: 12px; margin-top: 3px }
+.hub-list :is(a,.link):hover { color: var(--accent); background: transparent }
+.empty-hub { padding: 52px 16px; text-align: center; color: var(--muted) }
+.folder-input { display: flex; gap: 8px; flex-basis: 100% }
+.folder-input input { flex: 1 }
+.page-paper { padding: clamp(14px,4vw,56px); display: grid; gap: 16px }
+.page-paper .hub-row { justify-content: flex-start; color: var(--muted); font-size: 13px }
+.page-paper .hub-row select { margin-right: auto }
+.page-paper .page-title, .page-paper textarea { background: transparent; border: none; padding: 4px; color: var(--ink) }
+.page-paper .page-title { font-size: clamp(23px,3vw,34px); font-weight: 650; letter-spacing: -.04em; width: 100% }
+.page-paper textarea { font-size: 16px; line-height: 1.7; min-height: 45dvh }
+.preview { width: min(90vw,800px); border-radius: 14px; border: 1px solid var(--line); background: var(--surface); padding: 20px }
+.preview::backdrop { background: #19172c66 }
+.preview :is(img,video,audio) { display: block; margin: 15px auto 0; max-width: 100%; max-height: 68dvh }
+.preview pre { white-space: pre-wrap; max-height: 65dvh; overflow: auto }
+.join { max-width: 420px; margin: clamp(12px,8vh,80px) auto }
+.join form, .join label { display: grid; gap: 14px }
+.join label { font-weight: 500; color: var(--ink); gap: 5px }
+.join form > svg { background: var(--tint); color: var(--accent); border-radius: 12px; padding: 10px; width: 44px; height: 44px }
+.join .hub-box { padding: clamp(18px,3vw,32px) }
+.join h3 { font-size: 21px; margin-bottom: -10px }
+.join small { font-size: 12px; line-height: 1.55 }
+.team { height: calc(100dvh - 2 * clamp(14px,3vw,40px)); gap: 15px }
+.team header > button:not(.primary) { border: 0; background: transparent; color: var(--muted) }
+.channels { justify-content: flex-start }
+.channels select { min-width: min(170px,100%); color: var(--accent); font-weight: 600 }
+.conversation { display: flex; flex-direction: column; flex: 1; min-height: 340px; overflow: hidden }
+.conversation header { padding: 14px 20px; border-bottom: 1px solid var(--line) }
+.conversation .empty-hub { border: none; box-shadow: none }
+.posts { flex: 1; overflow-y: auto; padding: 16px 22px; min-height: 80px }
+.posts article { display: flex; gap: 12px; margin-block: 14px }
+.posts article p { white-space: pre-wrap; color: var(--ink); font-size: 14px; margin-top: 3px }
+.posts time { font-size: 11px; color: var(--muted); margin-left: 9px }
+.avatar { display: grid; place-items: center; height: 34px; flex: 0 0 34px; background: var(--tint); color: var(--accent); font-weight: 650; border-radius: 11px }
+.invite, .shared-file { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; margin-top: 6px }
+.invite svg { color: var(--accent) }
+.composer { display: flex; align-items: center; gap: 8px; margin: 12px 18px 18px; padding: 8px; border: 1px solid var(--line); border-radius: 12px }
+.composer:focus-within { border-color: var(--accent) }
+.composer textarea { flex: 1; resize: none; border: 0; padding: 6px 2px; font-size: 14px; outline: none }
+.share-picker { max-height: 36%; overflow: auto; padding: 12px 18px; border-top: 1px solid var(--line) }
+.share-picker > button { margin: 6px 6px 0 0 }
+.hub [role=alert], .conversation > p { padding: 8px 14px; color: var(--ink); background: var(--tint); border-radius: 8px }
+@media (max-width: 600px) {
+  .hub-inner { gap: 12px }
+  .hub-row > input, .hub-row > select { flex: 1 1 100% }
+  .hub-row > .grow { flex-basis: 100% }
+  .hub .channels select { flex: 1; min-width: 84px }
+  .hub-list li { padding: 12px; gap: 5px }
+  .hub-list .grow { flex-basis: 74px }
+  .posts, .conversation header { padding: 10px }
+  .composer { padding: 4px; margin: 6px; gap: 4px }
+  .composer button { padding-inline: 7px }
+  .posts article { gap: 8px }
+  .avatar { flex-basis: 26px; height: 26px; border-radius: 8px }
+}
+.conversation .channels { flex: 1; flex-wrap: nowrap }
+.conversation .channels select { min-width: 0; max-width: 54%; border: none; font-size: 16px; padding-left: 0; background: var(--surface); color: var(--ink) }
+.conversation .channels button { flex: none; border: none; color: var(--muted) }
+@media (max-width: 550px) {
+  .conversation .channels button { width: 32px; padding: 0; gap: 0; font-size: 0 }
+  .conversation .channels select { max-width: calc(100% - 38px); font-size: 14px }
+  .conversation header { gap: 5px }
+  .conversation header .primary { padding-inline: 8px }
+}

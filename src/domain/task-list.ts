@@ -1,4 +1,5 @@
 export interface TaskList {
+  folder?: string
   id: string
   projectId: string
   name: string

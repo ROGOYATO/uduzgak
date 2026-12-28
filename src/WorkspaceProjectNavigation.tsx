@@ -1,3 +1,6 @@
+import { PageTree, pagePath } from './PageTree'
+import { useFragment } from './WorkspaceSectionNavigation'
+import type { KnowledgeDocument } from './domain/knowledge-document'
 import type { ProjectColor } from './domain/project-color'
 import { projectColorValue } from './domain/project-color'
 import type { TaskList } from './domain/task-list'
@@ -15,6 +18,7 @@ interface ProjectSelection {
 }
 
 interface ProjectNavigationProps extends ProjectSelection {
+  pages?: ReadonlyArray<KnowledgeDocument>
   colors?: Record<string, ProjectColor>
   creator?: React.ReactNode
   areas: ReadonlyArray<Area>
@@ -26,7 +30,13 @@ function projectLabel(project: Project, count: number) {
 }
 
 /** The desktop project tree and narrow-screen picker use the same selection. */
-export function WorkspaceProjectNavigation({ colors, creator, areas, projects, selected, listId, listsByProject, counts, countTasks, onSelect }: ProjectNavigationProps) {
+export function WorkspaceProjectNavigation({ pages = [], colors, creator, areas, projects, selected, listId, listsByProject, counts, countTasks, onSelect }: ProjectNavigationProps) {
+  const active = useFragment()
+  const documents = new Map<string | undefined, Array<KnowledgeDocument>>()
+  for (const page of pages) {
+    if (!documents.has(page.projectId)) {documents.set(page.projectId, [])}
+    documents.get(page.projectId)?.push(page)
+  }
   const knownAreas = new Set(areas.map(area => area.id))
   const groups = new Map<string | undefined, Array<Project>>()
   for (const project of projects) {
@@ -39,6 +49,7 @@ export function WorkspaceProjectNavigation({ colors, creator, areas, projects, s
   function projectButton(project: Project) {
     const count = countTasks(project.id)
     const lists = listsByProject.get(project.id) ?? []
+    const projectPages = documents.get(project.id) ?? []
     const button = (
       <button type="button" className="workspace-project-choice" title={project.name}
         aria-label={projectLabel(project, count)} aria-pressed={selected === project.id && !listId}
@@ -49,15 +60,10 @@ export function WorkspaceProjectNavigation({ colors, creator, areas, projects, s
     )
     return <div className="tree-node" key={project.id}>
       {button}
-      {lists.length > 0 ? (
-        <details open={selected === project.id || undefined}>
+      {lists.length || projectPages.length ? (
+        <details open={selected === project.id || projectPages.some(page => active === pagePath(page.id)) || undefined}>
           <summary aria-label={`Lists in ${project.name}`} title="Toggle lists"><WorkspaceIcon name="chevron" /></summary>
-          {lists.map(list => (
-            <button key={list.id} type="button" className="workspace-project-choice tree-list"
-              aria-pressed={listId === list.id} title={list.name} onClick={() => onSelect(project.id, list.id)}>
-              <WorkspaceIcon name="list" /><span>{list.name}</span><small>{counts.get(list.id) ?? 0}</small>
-            </button>
-          ))}
+          <PageTree pages={projectPages} lists={lists} active={active} selectedList={listId} select={onSelect} counts={counts} />
         </details>
       ) : null}
     </div>
@@ -66,6 +72,7 @@ export function WorkspaceProjectNavigation({ colors, creator, areas, projects, s
   return (
     <div className="project-directory">
       <nav className="workspace-project-tree" aria-label="Projects">
+        {documents.has(undefined) && <PageTree pages={documents.get(undefined) ?? []} active={active} />}
         {projects.length > 0 && <h2>Projects</h2>}
         {areas.map(area => {
           const group = groups.get(area.id)

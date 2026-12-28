@@ -1,28 +1,20 @@
 import type { ActivityTrackableWorkspaceAction } from '../domain/workspace'
-import { executeAutomationTransaction } from './automation-execution'
-import type { WorkspaceRuntime } from './workspace-command-contract'
+import { workspaceReducer } from '../domain/workspace'
 import type { WorkspaceStore } from './workspace-store'
 
-export function createTrackedWorkspaceEdit(store: WorkspaceStore, runtime: WorkspaceRuntime) {
+export function createTrackedWorkspaceEdit(store: WorkspaceStore) {
   function prepare(action: ActivityTrackableWorkspaceAction, occurredAt: string) {
     const before = store.getState()
-    const budget = runtime.maxAutomationActionApplications ?? 100
-    const result = executeAutomationTransaction(before, {
-      action,
-      occurredAt,
-      maxActionApplications: budget,
-    })
-
+    const workspace = workspaceReducer(before, { type: 'workspace/taskActivityTracked', action, occurredAt })
     return {
-      workspace: result.workspace,
-      ranAutomation: result.context.remainingActionApplications !== budget,
+      workspace,
       commit() {
         if (store.getState() !== before) {
           throw new Error('Workspace changed before the edit could be committed')
         }
         store.dispatch({
-          type: 'workspace/automationTransactionCommitted',
-          workspace: result.workspace,
+          type: 'workspace/editCommitted',
+          workspace,
         })
       },
     }

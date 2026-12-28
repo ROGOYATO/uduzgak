@@ -1,0 +1,83 @@
+import { createKnowledgeDocument } from '../domain/knowledge-document'
+import type { WorkspaceCommands, WorkspaceRuntime } from './workspace-command-contract'
+import type { WorkspaceStore } from './workspace-store'
+
+type Commands = Pick<WorkspaceCommands,
+  | 'movePage'
+  | 'addKnowledgeDocument'
+  | 'renameKnowledgeDocument'
+  | 'changeKnowledgeDocumentContent'
+  | 'changeKnowledgeDocumentKind'
+  | 'changeKnowledgeDocumentSourceOfTruth'
+  | 'changeKnowledgeDocumentProject'
+  | 'deleteKnowledgeDocument'
+>
+
+export function createPageCommands(
+  store: WorkspaceStore,
+  runtime: WorkspaceRuntime,
+): Commands {
+  return {
+    movePage(kind, id, folder) {
+      store.dispatch({ type: 'page/moved', kind, id, folder })
+    },
+
+    addKnowledgeDocument(title, input) {
+      const document = createKnowledgeDocument({
+        id: runtime.nextId(),
+        title,
+        kind: input.kind,
+        content: input.content,
+        projectId: input.projectId,
+        sourceOfTruth: input.sourceOfTruth,
+      })
+
+      store.dispatch({ type: 'knowledgeDocument/added', document })
+      return document
+    },
+
+    renameKnowledgeDocument(documentId, title) {
+      store.dispatch({
+        type: 'knowledgeDocument/titleChanged',
+        documentId,
+        title,
+      })
+    },
+
+    changeKnowledgeDocumentContent(documentId, content) {
+      store.dispatch({
+        type: 'knowledgeDocument/contentChanged',
+        documentId,
+        content,
+      })
+    },
+
+    changeKnowledgeDocumentKind(documentId, kind) {
+      store.dispatch({
+        type: 'knowledgeDocument/kindChanged',
+        documentId,
+        kind,
+      })
+    },
+
+    changeKnowledgeDocumentSourceOfTruth(documentId, sourceOfTruth) {
+      store.dispatch({
+        type: 'knowledgeDocument/sourceOfTruthChanged',
+        documentId,
+        sourceOfTruth,
+      })
+    },
+
+    changeKnowledgeDocumentProject(documentId, projectId) {
+      store.dispatch({
+        type: 'knowledgeDocument/projectChanged',
+        documentId,
+        projectId,
+      })
+    },
+
+    deleteKnowledgeDocument(documentId) {
+      store.dispatch({ type: 'knowledgeDocument/deleted', documentId })
+    },
+  }
+}

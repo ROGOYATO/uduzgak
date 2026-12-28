@@ -49,6 +49,7 @@ export const emptyWorkspace: WorkspaceState = {
 }
 
 export type WorkspaceBaseAction =
+  | { type: 'page/moved'; kind: 'list' | 'page'; id: string; folder?: string }
   | { type: 'goal/added'; goal: Goal }
   | { type: 'goal/deleted'; goalId: string }
   | { type: 'goal/nameChanged'; goalId: string; name: string }
@@ -151,6 +152,7 @@ export type WorkspaceBaseAction =
       name: string
       sizeBytes: number
       mediaType?: string
+      fileId?: string
       now: string
     }
   | { type: 'task/attachmentDeleted'; taskId: string; attachmentId: string }
@@ -226,6 +228,6 @@ export type WorkspaceAction =
       action: ActivityTrackableWorkspaceAction
     }
   | {
-      type: 'workspace/automationTransactionCommitted'
+      type: 'workspace/editCommitted'
       workspace: WorkspaceState
     }

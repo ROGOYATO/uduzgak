@@ -58,7 +58,7 @@ export function useBoardStatusInteraction(tasks: Array<Task>, changeStatus?: Cha
       reversal: result.undo,
     } : null)
     setMessage(result.status !== status
-      ? `${task.title} status is ${labels[result.status]} after automation`
+      ? `${task.title} status is ${labels[result.status]}`
       : source === 'drop'
         ? `Moved ${task.title} into ${status}`
         : `Moved ${task.title} to ${labels[status]}`)

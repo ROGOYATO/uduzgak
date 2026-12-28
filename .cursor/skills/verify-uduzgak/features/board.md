@@ -17,5 +17,5 @@ Create the fixture through the UI, select Board, change the card status, verify 
 - Expand Dates on a Board card to edit the start and due dates.
 
 - Undo reverses a verified simple status change, not an entire activity transaction.
-- Automation or recurrence can make a status change non-reversible.
+- Recurrence can make a status change non-reversible.
 - A later Workspace mutation invalidates the receipt; view preferences alone do not.

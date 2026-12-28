@@ -2,29 +2,17 @@ import { useState, useSyncExternalStore } from 'react'
 
 import { sameScope } from './domain/workspace-task-lifecycle-reducer'
 import { App } from './App'
-import { AutomationPanel } from './AutomationPanel'
-import { WorkspaceSupplementalPanels } from './WorkspaceSupplementalPanels'
 import type { WorkspaceCommands } from './application/workspace-commands'
 import { executeWorkspaceCommand } from './application/guarded-workspace-commands'
-import type { WorkspaceState } from './domain/workspace'
 import type { WorkspaceStore } from './application/workspace-store'
-import { deriveDashboardViewModel } from './domain/dashboard'
-import { deriveWorkspaceReportingSnapshot } from './domain/reporting'
 import type { ViewPreferences } from './domain/view-preferences'
 
-function localReportDate(date = new Date()): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
 
 export interface WorkspaceRootProps {
   store: WorkspaceStore
   commands: WorkspaceCommands
   initialViewPreferences?: ViewPreferences
   onViewPreferencesChange?: (preferences: ViewPreferences) => void
-  dashboardReportDate?: string
   hasDataSettings?: boolean
 }
 
@@ -33,7 +21,6 @@ export function WorkspaceRoot({
   commands,
   initialViewPreferences,
   onViewPreferencesChange,
-  dashboardReportDate,
   hasDataSettings = false,
 }: WorkspaceRootProps) {
   const state = useSyncExternalStore(
@@ -43,10 +30,6 @@ export function WorkspaceRoot({
   )
   const [orderUndo, setOrderUndo] = useState<{ available: () => boolean; restore: () => boolean }>()
   const { error: commandError, setError: setCommandError, runAction } = useWorkspaceAction()
-  const reportDate = dashboardReportDate ?? localReportDate()
-  const dashboard = deriveDashboardViewModel(
-    deriveWorkspaceReportingSnapshot(state, reportDate),
-  )
 
   function reorder(id: string, action: () => void) {
     const before = store.getState()
@@ -79,7 +62,7 @@ export function WorkspaceRoot({
       {commandError ? <p role="alert">{commandError}</p> : null}
       <App
         hasDataSettings={hasDataSettings}
-        automationSettings={<AutomationSettings state={state} commands={commands} />}
+        pageCommands={commands}
         state={state}
         onUndoOrder={orderUndo?.available() ? orderUndo.restore : undefined}
         initialViewPreferences={initialViewPreferences}
@@ -178,9 +161,6 @@ export function WorkspaceRoot({
         onChangeTaskProject={(taskId, projectId) => runAction(() => commands.changeTaskProject(taskId, projectId))}
         onChangeTasksProject={(taskIds, projectId) => runAction(() => commands.changeTasksProject(taskIds, projectId))}
       />
-      <div role="main" className="workspace-secondary">
-        <WorkspaceSupplementalPanels reportDate={reportDate} state={state} dashboard={dashboard} commands={commands} runAction={runAction} />
-      </div>
     </>
   )
 }
@@ -191,23 +171,4 @@ function useWorkspaceAction() {
     return executeWorkspaceCommand(action, setError).ok
   }
   return { error, setError, runAction }
-}
-
-function AutomationSettings({ state, commands }: { state: WorkspaceState, commands: WorkspaceCommands }) {
-  const { error, runAction } = useWorkspaceAction()
-  return (
-    <>
-      {error && <p role="alert">{error}</p>}
-      <AutomationPanel
-        state={state}
-        onAddAutomation={(name, input) => runAction(() => commands.addAutomation(name, input))}
-        onRenameAutomation={(automationId, name) => runAction(() => commands.renameAutomation(automationId, name))}
-        onSetAutomationEnabled={(automationId, enabled) => runAction(() => commands.setAutomationEnabled(automationId, enabled))}
-        onChangeAutomationTrigger={(automationId, trigger) => runAction(() => commands.changeAutomationTrigger(automationId, trigger))}
-        onChangeAutomationConditions={(automationId, conditions) => runAction(() => commands.changeAutomationConditions(automationId, conditions))}
-        onChangeAutomationActions={(automationId, actions) => runAction(() => commands.changeAutomationActions(automationId, actions))}
-        onDeleteAutomation={(automationId) => runAction(() => commands.deleteAutomation(automationId))}
-      />
-    </>
-  )
 }

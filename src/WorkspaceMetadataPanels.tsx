@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react'
 import { useState } from 'react'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { CustomFieldDefinitions } from './CustomFieldDefinitions'
@@ -76,8 +75,6 @@ function NamedCollection({ kind, entries, create, rename, remove, move, projectC
 }
 
 interface WorkspaceMetadataPanelsProps extends WorkspaceMetadataCommands {
-  automationSettings?: ReactElement
-  automationCount: number
   areas: NonNullable<WorkspaceState['areas']>
   activeProjects: WorkspaceState['projects']
   customFields: NonNullable<WorkspaceState['customFields']>
@@ -88,7 +85,7 @@ interface WorkspaceMetadataPanelsProps extends WorkspaceMetadataCommands {
 }
 
 export function WorkspaceMetadataPanels({
-  automationSettings, automationCount, areas, activeProjects, customFields, people, tags, setError, clearTaskFieldDrafts,
+  areas, activeProjects, customFields, people, tags, setError, clearTaskFieldDrafts,
   onCreateArea, onRenameArea, onDeleteArea, onMoveArea,
   onCreatePerson, onRenamePerson, onDeletePerson,
   onCreateTag, onRenameTag, onDeleteTag,
@@ -103,7 +100,6 @@ export function WorkspaceMetadataPanels({
     { id: 'fields', title: 'Custom fields', icon: 'table', count: customFields.length, available: customFieldCommands.onCreateCustomField },
     { id: 'person', title: 'People', icon: 'people', count: people.length, available: onCreatePerson },
     { id: 'tag', title: 'Tags', icon: 'tag', count: tags.length, available: onCreateTag },
-    { id: 'automations', title: 'Automations', icon: 'workspace-automations', count: automationCount, available: automationSettings },
   ] as const
   const [selected, setSelected] = useState<typeof sections[number]['id']>('area')
   const available = sections.filter(section => section.available)
@@ -135,9 +131,6 @@ export function WorkspaceMetadataPanels({
         <NamedCollection kind="tag" entries={tags} create={onCreateTag} rename={onRenameTag}
           remove={onDeleteTag} setError={setError} />
       </div>
-      {automationSettings && <div id="setup-automations" hidden={current?.id !== 'automations'}>
-        {automationSettings}
-      </div>}
     </div>
   )
 }

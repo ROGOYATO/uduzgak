@@ -1,7 +1,7 @@
 import { createTrackedWorkspaceEdit } from './tracked-workspace-edit'
 import type { WorkspaceStore } from './workspace-store'
 import type { WorkspaceRuntime, WorkspaceCommands } from './workspace-command-contract'
-import { createKnowledgeAndRulesCommands } from './workspace-knowledge-and-rules-commands'
+import { createPageCommands } from './workspace-page-commands'
 import { createMetadataCommands } from './workspace-metadata-commands'
 import { createProjectsAndTemplatesCommands } from './workspace-projects-and-templates-commands'
 import { createTasksCommands } from './workspace-tasks-commands'
@@ -12,11 +12,11 @@ export function createWorkspaceCommands(
   store: WorkspaceStore,
   runtime: WorkspaceRuntime,
 ): WorkspaceCommands {
-  const edits = createTrackedWorkspaceEdit(store, runtime)
+  const edits = createTrackedWorkspaceEdit(store)
   const dispatchTracked = edits.dispatch
 
   return {
-    ...createKnowledgeAndRulesCommands(store, runtime),
+    ...createPageCommands(store, runtime),
     ...createMetadataCommands(store, runtime, dispatchTracked),
     ...createProjectsAndTemplatesCommands(store, runtime, dispatchTracked),
     ...createTasksCommands(store, runtime, edits),

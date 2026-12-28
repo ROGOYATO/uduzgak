@@ -19,14 +19,13 @@ it('exposes named navigation with real local targets for task and workspace sect
   })
   render(<WorkspaceRoot store={store} commands={commands} />)
   const nav = within(screen.getByRole('navigation', { name: 'Workspace sections' }))
-  expect(nav.getByRole('link', { name: 'Dashboard' }).getAttribute('href')).toBe('#workspace-dashboard')
+  for (const name of ['Team', 'Pages', 'Files']) {
+    expect(nav.getByRole('link', { name }).getAttribute('href')).toBe('#workspace-' + name.toLowerCase())
+  }
   expect(screen.getByRole('link', { name: 'Tasks' }).getAttribute('href')).toBe('#workspace-content')
   expect(nav.getByRole('navigation', { name: 'Projects' })).toBeTruthy()
   expect(nav.getByRole('button', { name: 'Workspace settings' })).toBeTruthy()
-  expect(nav.queryByRole('link', { name: /Goals|Rules|Automations/ })).toBeNull()
-  const dashboard = within(screen.getByRole('region', { name: 'Dashboard' }))
-  expect(dashboard.getByRole('link', { name: 'Goals' }).getAttribute('href')).toBe('#workspace-goals')
-  expect(screen.getByRole('link', { name: 'Back to dashboard' }).getAttribute('href')).toBe('#workspace-dashboard')
+  expect(nav.queryByRole('link', { name: /Dashboard|Goals|Rules|Automations/ })).toBeNull()
   expect(nav.queryByRole('link', { name: 'Data & sync' })).toBeNull()
 })
 

@@ -1,3 +1,4 @@
+import { inFolder } from './page-folder'
 import { deriveTaskActivityEntries } from './task-activity'
 import type { WorkspaceState, WorkspaceAction } from './workspace-model'
 import { reduceCollections } from './workspace-collections-reducer'
@@ -12,7 +13,7 @@ export function workspaceReducer(
   state: WorkspaceState,
   action: WorkspaceAction,
 ): WorkspaceState {
-  if (action.type === 'workspace/automationTransactionCommitted') {
+  if (action.type === 'workspace/editCommitted') {
     return action.workspace
   }
 
@@ -36,6 +37,11 @@ export function workspaceReducer(
   }
 
   switch (action.type) {
+    case 'page/moved': {
+      const { kind, id, folder } = action
+      if (kind === 'list') {return { ...state, lists: state.lists?.map(item => item.id === id ? inFolder(item, folder) : item) }}
+      return { ...state, knowledgeDocuments: state.knowledgeDocuments?.map(item => item.id === id ? inFolder(item, folder) : item) }
+    }
     case 'knowledgeDocument/added':
     case 'knowledgeDocument/titleChanged':
     case 'knowledgeDocument/contentChanged':

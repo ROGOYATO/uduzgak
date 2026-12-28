@@ -1,6 +1,4 @@
-import type { createAutomation, AutomationAction, AutomationCondition, AutomationTrigger } from '../domain/automation'
 import type { createChecklistItem } from '../domain/checklist'
-import type { createGoal, GoalTargetType } from '../domain/goal'
 import type { createKnowledgeDocument, KnowledgeDocumentKind } from '../domain/knowledge-document'
 import type { createCustomField, CustomFieldFormula, CustomFieldOption, CustomFieldType, CustomFieldValue } from '../domain/custom-field'
 import type { createArea } from '../domain/area'
@@ -16,10 +14,10 @@ import type { TaskStatusTransition } from './task-status-transition'
 export interface WorkspaceRuntime {
   nextId(): string
   now(): string
-  maxAutomationActionApplications?: number
 }
 
 export interface WorkspaceCommands {
+  movePage(kind: 'list' | 'page', id: string, folder?: string): void
   addKnowledgeDocument(
     title: string,
     input: {
@@ -41,43 +39,6 @@ export interface WorkspaceCommands {
     projectId: string | null,
   ): void
   deleteKnowledgeDocument(documentId: string): void
-  addGoal(
-    name: string,
-    input: {
-      description?: string
-      targetType: GoalTargetType
-      targetValue: number
-      currentValue: number
-    },
-  ): ReturnType<typeof createGoal>
-  renameGoal(goalId: string, name: string): void
-  changeGoalDescription(goalId: string, description: string | null): void
-  changeGoalTargetType(goalId: string, targetType: GoalTargetType): void
-  changeGoalValues(goalId: string, targetValue: number, currentValue: number): void
-  linkGoalTask(goalId: string, taskId: string): void
-  unlinkGoalTask(goalId: string, taskId: string): void
-  deleteGoal(goalId: string): void
-  addAutomation(
-    name: string,
-    input: {
-      enabled: boolean
-      trigger: AutomationTrigger
-      conditions?: Array<AutomationCondition>
-      actions?: Array<AutomationAction>
-    },
-  ): ReturnType<typeof createAutomation>
-  renameAutomation(automationId: string, name: string): void
-  setAutomationEnabled(automationId: string, enabled: boolean): void
-  changeAutomationTrigger(automationId: string, trigger: AutomationTrigger): void
-  changeAutomationConditions(
-    automationId: string,
-    conditions: Array<AutomationCondition>,
-  ): void
-  changeAutomationActions(
-    automationId: string,
-    actions: Array<AutomationAction>,
-  ): void
-  deleteAutomation(automationId: string): void
   addTaskRelationship(type: TaskRelationshipType, sourceTaskId: string, targetTaskId: string): ReturnType<typeof createTaskRelationship>
   deleteTaskRelationship(relationshipId: string): void
   addCustomField(name: string, type: CustomFieldType): ReturnType<typeof createCustomField>

@@ -1,3 +1,4 @@
+import { validFolder } from '../domain/page-folder'
 import { isRecord, hasOnlyKeys } from './raw-document'
 import { validateAutomation } from '../domain/automation'
 
@@ -20,6 +21,7 @@ function isValidKnowledgeDocument(value: unknown): boolean {
 
   try {
     validateKnowledgeDocument(value)
+    if (!validFolder(value.folder)) {return false}
     return true
   } catch {
     return false
@@ -71,7 +73,7 @@ function isValidTaskTimeEntry(value: unknown): value is TaskTimeEntry {
 
 function isValidTaskAttachment(value: unknown): value is TaskAttachment {
   return (
-    isRecord(value) &&
+    isRecord(value) && (value.fileId === undefined || typeof value.fileId === "string") &&
     typeof value.id === 'string' &&
     value.id.trim().length > 0 &&
     typeof value.name === 'string' &&
@@ -450,7 +452,7 @@ function isValidProjectTemplate(value: unknown): boolean {
 
 function isValidTaskList(value: unknown): boolean {
   return (
-    isRecord(value) &&
+    isRecord(value) && validFolder(value.folder) &&
     typeof value.id === 'string' &&
     value.id.trim().length > 0 &&
     typeof value.projectId === 'string' &&

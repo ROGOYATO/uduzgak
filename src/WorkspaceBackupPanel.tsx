@@ -4,15 +4,14 @@ import type { WorkspaceState } from './domain/workspace'
 import { parseWorkspaceBackup } from './persistence/workspace-backup'
 import { WorkspaceDataToolbar } from './WorkspaceDataToolbar'
 
-const fields = ['Projects', 'Lists', 'Tasks', 'Goals', 'Rules', 'Templates'] as const
+const fields = ['Projects', 'Lists', 'Tasks', 'Pages', 'Templates'] as const
 
 function counts(workspace: WorkspaceState) {
   return {
     Projects: workspace.projects.length,
     Lists: workspace.lists?.length ?? 0,
     Tasks: workspace.tasks.length,
-    Goals: workspace.goals?.length ?? 0,
-    Rules: workspace.automations?.length ?? 0,
+    Pages: workspace.knowledgeDocuments?.length ?? 0,
     Templates: (workspace.projectTemplates?.length ?? 0) + (workspace.taskTemplates?.length ?? 0),
   }
 }

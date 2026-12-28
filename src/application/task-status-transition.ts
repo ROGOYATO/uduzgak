@@ -46,26 +46,17 @@ export function createTaskStatusTransition(
     if (!after) {return undefined}
     const result: TaskStatusTransition = { status: after.status }
     if (
-      recurringCompletion || edit.ranAutomation || after.status !== status ||
+      recurringCompletion || after.status !== status ||
       (task.status === 'done' && task.recurrence !== undefined)
     ) {return result}
 
     const inverse = { type: 'task/statusChanged' as const, taskId, status: task.status }
-    // A rule may match the inverse even when it did not match the forward move.
-    // An unavailable inverse must not turn a committed move into a reported failure.
-    try {
-      if (edits.prepare(inverse, occurredAt).ranAutomation) {return result}
-    } catch {
-      return result
-    }
-
     const available = () => store.getState() === edit.workspace
     result.undo = {
       available,
       restore() {
         if (!available()) {return false}
         const reversal = edits.prepare(inverse, runtime.now())
-        if (reversal.ranAutomation) {return false}
         reversal.commit()
         return true
       },

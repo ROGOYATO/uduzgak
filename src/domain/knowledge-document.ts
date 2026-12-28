@@ -31,6 +31,7 @@ function createKnowledgeDocumentIdentity(
 export type KnowledgeDocumentKind = 'note' | 'doc'
 
 export interface KnowledgeDocument extends KnowledgeDocumentIdentity {
+  folder?: string
   kind: KnowledgeDocumentKind
   content: string
   projectId?: string

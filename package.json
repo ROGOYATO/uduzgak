@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "team": "npm run build && node server/run-team.mjs",
     "server:self-hosted": "node server/run-self-hosted.mjs",
     "relay": "node server/run-relay.mjs",
     "server:generate-room": "node server/generate-room.mjs",

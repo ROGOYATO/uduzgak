@@ -27,9 +27,6 @@
 [data-theme=dark] .calendar-tasks li { background: #373153; color: #d4c7ff }
 [data-theme=dark] .calendar-tasks [data-status=doing] { background: #203d61; color: #99d2ff }
 [data-theme=dark] .calendar-tasks [data-status=done] { background: #173e37; color: #89efd0 }
-[data-theme=dark] #workspace-dashboard article:nth-child(2) p { color: #89efd0 }
-[data-theme=dark] #workspace-dashboard article:nth-child(3) p { color: #99d2ff }
-[data-theme=dark] #workspace-dashboard article:nth-child(4) p { color: #ff90a4 }
 [data-theme=dark] :is(.workspace-secondary form,.task-detail-panel form) button[type=submit] { background: var(--tint); color: #e0d6ff }
 [data-theme=dark] :is(.task-tag[data-status=todo]) { background: #393553; color: #d7caff }
 [data-theme=dark] :is(.task-tag[data-status=doing]) { background: #203d61; color: #99d2ff }

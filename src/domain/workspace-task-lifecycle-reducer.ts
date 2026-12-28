@@ -164,6 +164,7 @@ export function reduceTaskLifecycle(
         name: action.name,
         sizeBytes: action.sizeBytes,
         mediaType: action.mediaType,
+        fileId: action.fileId,
         now: action.now,
       }))
 

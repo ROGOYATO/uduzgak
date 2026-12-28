@@ -7,10 +7,10 @@ import './styles.css'
 import './workspace-theme.css'
 import './workspace-views.css'
 import './task-actions.css'
-import './overviews.css'
 import './inspector.css'
 import './settings-data.css'
 import './appearance.css'
+import './collaboration.css'
 
 const rootElement = document.getElementById('root')
 

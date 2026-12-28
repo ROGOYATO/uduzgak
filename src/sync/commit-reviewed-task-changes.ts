@@ -1,6 +1,6 @@
 import type { WorkspaceStore } from '../application/workspace-store'
 import type { ActivityTrackableWorkspaceAction } from '../domain/workspace'
-import { executeAutomationTransaction } from '../application/automation-execution'
+import { workspaceReducer } from '../domain/workspace'
 import { createNextRecurringTaskOccurrence } from '../domain/task'
 import { planReviewedTaskChanges } from './apply-reviewed-task-changes'
 import type { PreviewedTaskChange } from './task-change-preview'
@@ -10,7 +10,7 @@ export function commitReviewedTaskChanges(
   store: WorkspaceStore,
   changes: ReadonlyArray<PreviewedTaskChange>,
   occurredAt: string,
-  options: { maxAutomationActionApplications?: number; nextId?: () => string } = {},
+  options: { nextId?: () => string } = {},
 ): number {
   if (changes.length === 0) {return 0}
   const instant = new Date(occurredAt)
@@ -37,12 +37,12 @@ export function commitReviewedTaskChanges(
         nextAction = { type: 'task/recurringCompleted', taskId: task.id, occurrence }
       }
     }
-    candidate = executeAutomationTransaction(candidate, {
+    candidate = workspaceReducer(candidate, {
+      type: 'workspace/taskActivityTracked',
       action: nextAction,
       occurredAt,
-      maxActionApplications: options.maxAutomationActionApplications ?? 100,
-    }).workspace
+    })
   }
-  store.dispatch({ type: 'workspace/automationTransactionCommitted', workspace: candidate })
+  store.dispatch({ type: 'workspace/editCommitted', workspace: candidate })
   return actions.length
 }

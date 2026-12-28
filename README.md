@@ -1,8 +1,7 @@
 # uduzgak
 
 Local-first project and task management, built with React, TypeScript and Vite.
-No account or server is required. Workspaces stay on the device unless the user
-explicitly exports data or stages and uploads selected encrypted Task fields.
+No account or server is required. Tasks and pages are local. Team messages and shared files go to your team server. Encrypted task exchange is a separate optional service.
 
 This is a ROGOYATO project. Development changes target the
 [ysoktar/uduzgak](https://github.com/ysoktar/uduzgak) fork, not the
@@ -25,13 +24,23 @@ the old browser storage. Export a backup before moving to another origin.
 
 - Organize Projects in optional Areas, Tasks in optional Lists, and nested Subtasks.
 - Manage checklists, relationships, tags, local assignees, fields, recurrence and time tracking.
-- Use List, Board, Calendar and Timeline. List combines editable columns and grouping. Timeline includes Gantt scheduling. Manage Automations in Workspace settings.
-- Save filters/views, perform bulk actions, reuse templates and track Goals.
+- Use List, Board, Calendar and Timeline. List combines editable columns and grouping. Timeline includes Gantt scheduling.
+- Save filters/views, perform bulk actions, reuse templates and organize notes, documents and task lists in folders.
 - Recover, export or import a validated Workspace backup.
 - Optionally stage encrypted Task fields and manually upload or preview Room changes.
 
 See [FEATURES.md](FEATURES.md) for the current feature inventory and limitations,
 and [PRODUCT.md](PRODUCT.md) for the confirmed product direction.
+
+## Team and files
+
+Open **Team** on the same origin as the host. Use a display name and the temporary team key shown in the server terminal. The dev server includes the Team API. For a local built copy use `npm run team` on Node 24. It serves the app and API at `http://127.0.0.1:4173`. A static build alone has no Team API.
+
+- **New channel** creates a channel shared by everyone with the team key. Enter sends a message. Shift+Enter adds a line. The paperclip shares a file from the device or the local Files collection.
+- **Meet** posts a fresh Jitsi invitation. **Join Meet** opens meet.jit.si in a new tab. The host may need to sign in. Anyone who obtains the link can attempt to join.
+- The key changes at restart unless the host explicitly sets `TEAM_KEY` to a long random secret (20–128 printable non-space ASCII characters). The browser keeps it in memory for the session. Display names are unverified. All channels share a single access boundary.
+- The server stores conversations and shared copies in plain SQLite at `~/.uduzgak/team.sqlite`. Set `TEAM_DIR` outside the served directory to isolate a team. Shared files are limited to 20 MiB each and 512 MiB total. The service has no per-member permissions or message retention controls. Use test data on a trusted host. For other devices use a trusted HTTPS reverse proxy to the built service. Keep the Vite dev server private.
+- **Files** keeps local originals in a separate IndexedDB database. Removing a task attachment leaves the file in Files. Download important files separately before changing origins or clearing browser data. Workspace JSON and recovery copies include page text and attachment references. They exclude file bytes and team history.
 
 ## Storage and sharing
 
@@ -71,7 +80,7 @@ synchronize the Workspace.
 | Path | Responsibility |
 | --- | --- |
 | `src/domain/` | Entities, invariants, reducers and pure projections |
-| `src/application/` | Store, commands, activity and automation transactions |
+| `src/application/` | Store, commands, activity and page editing |
 | `src/persistence/` | Versioned storage, backups and encrypted packet transport |
 | `src/sync/`, `src/p2p/` | Room envelopes, register changes, outbox and preview |
 | `src/BrowserApp.tsx` | Browser storage and application composition |

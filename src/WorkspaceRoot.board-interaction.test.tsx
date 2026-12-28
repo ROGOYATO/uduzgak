@@ -215,20 +215,3 @@ it('does not offer a partial reversal of recurring completion', async () => {
   expect(store.getState().tasks).toHaveLength(2)
   expect(undo()).toBeNull()
 })
-
-it('does not offer Undo when automation runs on either the forward or inverse move', async () => {
-  const { user, commands, store, task, status } = await fixture()
-  act(() => {commands.addAutomation('Priority when Doing', {
-    enabled: true,
-    trigger: { kind: 'task.statusChanged' },
-    conditions: [{ kind: 'status', status: 'doing' }],
-    actions: [{ kind: 'priority.set', priority: 'high' }],
-  })})
-  await user.selectOptions(selector(), 'doing')
-  expect(status()).toBe('doing')
-  expect(store.getState().tasks.find(t => t.id === task.id)?.priority).toBe('high')
-  expect(undo()).toBeNull()
-  await user.selectOptions(selector(), 'done')
-  expect(status()).toBe('done')
-  expect(undo()).toBeNull()
-})

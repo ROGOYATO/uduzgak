@@ -19,12 +19,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 | Relationships | Directional blocks, duplicates and references; symmetric related; inverse summaries; dependency-cycle rejection |
 | Recurrence | Completion creates a new daily, weekly or monthly occurrence; positive interval and due date required |
 | Time | Estimates, manual tracked minutes, start/stop timer and time-entry deletion |
-| Attachments | File metadata only; no file content, paths or remote storage |
+| Attachments | Multiple file selection, local binary storage, task download and unlink. Files supports drop, search, preview of common images, text, audio and video, download and deletion of unlinked files. |
 | Activity | Workspace-wide, append-only history of tracked edits. Open Activity to search changes or filter by type in a side panel. Newest first, 100 entries per page, with local dates and times. |
 
 ## Views and productivity
 
-One collapsible sidebar holds All projects, Dashboard and the project tree. Select a project from any screen or use the uduzgak logo to resume the current task view. Data & sync, settings and the theme switch sit at the bottom. Open Goals from Dashboard. Its progress card appears after the first goal is added. The theme switch remembers light or dark mode on this device. Create the first project in the center of the screen.
+One collapsible sidebar holds the project and page tree. Select a project from any screen or use the logo to resume the current task view. Team, Files, Data & sync, settings and the theme switch sit at the bottom. Create the first project in the center of the screen.
 Focus moves to the task name. For later projects use **New project** in the
 sidebar or the plus icon in the compact sidebar on narrow screens.
 
@@ -39,7 +39,7 @@ Use the pencil on a list to rename it. Move offers before and after destinations
 Right-click a List row or Board card or use its three-dot button to open
 details, rename, duplicate, save as a template, archive or delete. Escape
 returns focus to the button. Cards preview two lines of the description.
-**Workspace settings** shows one category at a time. Areas, custom fields, people, tags and Automations show counts. Open **Automations** here to manage rules. Switch categories without losing drafts. Use the pencil to rename an entry or expand a custom field to edit its definition.
+**Workspace settings** groups Areas, custom fields, people and tags. Switching categories preserves drafts.
 
 | Capability | Implemented behavior |
 | --- | --- |
@@ -51,15 +51,15 @@ returns focus to the button. Cards preview two lines of the description.
 | Preferences | Per-view filters/sort, shared project focus and List grouping; saved filter sets and saved views |
 | Bulk actions | Edit status and priority directly. On narrow screens, More fields reveals dates, tags, people, custom fields and project/list moves. Selection changes cancel pending delete confirmation. Archive, restore and delete apply to the selected visible tasks. |
 | Templates | Preview saved lists, tasks, subtasks and checklists before copying. Choose a destination for Task templates. Copies receive fresh IDs. |
-| Automations | Editable starter for prioritizing new tasks, paused by default. Collapsed trigger, condition and action summaries, incomplete-rule indicators, local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
-| Goals and dashboard | Guided manual or linked-Task goals with expandable editors, searchable pages of up to 100 tasks per linked goal, four task totals, completion percentage, status and priority bars, due dates and project progress. Open a task count, distribution or project to review matching tasks and change their status in a side panel. |
+| Pages | Create plain-text documents, notes and task lists. Search by name or page text. Use the folder action or enter a path such as Design/Research to group pages up to six levels deep. Empty folders disappear. Export text, move pages between projects and edit titles in place. |
+| Team | Shared channels, text chat, binary file transfer and Jitsi Meet invitations via a separate same-origin service. Channel data is shared with every team key holder. Tasks, pages and local files remain on the device unless explicitly shared. |
 
-List, Board, Calendar, Timeline, activity history, relationship targets and linked goals share previous, next and direct page controls.
+List, Board, Calendar, Timeline, activity history and relationship targets share previous, next and direct page controls.
 
 All views use the same filtered and ordered active Tasks. Gantt forecasts are
 derived, not saved schedule changes. Undo records a new edit and expires after the next workspace change.
 Board and inline status changes support Undo when neither direction triggers
-recurrence or automation effects.
+recurrence.
 
 Saved filter sets capture filters only; saved views also capture Project focus,
 sort and grouping. Neither changes the active view mode or copies Workspace
@@ -88,7 +88,7 @@ is enabled.
 
 ## Accessibility and interaction
 
-Tasks, Dashboard, Goals and Data & sync have separate
+Tasks, Team, Files, Pages and Data & sync have separate
 screens. Local URL fragments support direct links and browser history. Switching
 screens preserves in-memory editor drafts. Reloading restores saved data only.
 
@@ -103,6 +103,6 @@ completed mobile or accessibility audit.
 - Authenticated application accounts, membership, roles, invitations, comments, mentions and notifications.
 - Complete multi-device Workspace synchronization, conflict recovery, realtime collaboration and WebRTC transport.
 - Public integration API, OAuth, webhooks and integration framework.
-- Attachment content storage, secure invitations, credential revocation/rotation and production-grade deployment protections.
+- Secure invitations, individual credential revocation and production deployment protections.
 - Final original design system, touch-device verification and accessibility review.
 - Formal product-name clearance and public-release license review.

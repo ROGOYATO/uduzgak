@@ -17,6 +17,7 @@ export interface TaskTimeEntry {
 }
 
 export interface TaskAttachment {
+  fileId?: string
   id: string
   name: string
   sizeBytes: number
@@ -24,7 +25,7 @@ export interface TaskAttachment {
   addedAt: string
 }
 
-export type TaskAttachmentInput = Pick<TaskAttachment, 'name' | 'sizeBytes' | 'mediaType'>
+export type TaskAttachmentInput = Pick<TaskAttachment, 'name' | 'sizeBytes' | 'mediaType' | 'fileId'>
 
 export interface Task {
   id: string
@@ -630,6 +631,7 @@ export function addTaskAttachment(
     sizeBytes: input.sizeBytes,
     addedAt: input.now,
   }
+  if (input.fileId) {attachment.fileId = input.fileId}
   const mediaType = input.mediaType?.trim()
 
   if (mediaType) {

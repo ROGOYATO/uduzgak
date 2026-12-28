@@ -61,11 +61,11 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
   position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
 .skip-link:focus { position: fixed; z-index: 20; background: var(--surface); padding: 12px }
-.workspace-sidebar:is([data-section="workspace-content"], [data-section="workspace-data-sync"]) ~ .workspace-secondary:not(#workspace-data-sync),
+.workspace-sidebar:not([data-section="workspace-team"]) ~ #workspace-team,
+.workspace-sidebar:not([data-section="workspace-files"]) ~ #workspace-files,
+.workspace-sidebar:not([data-section="workspace-pages"]) ~ #workspace-pages,
 .workspace-sidebar:not([data-section="workspace-content"]) ~ #workspace-content,
-.workspace-sidebar:not([data-section="workspace-data-sync"]) ~ #workspace-data-sync,
-.workspace-sidebar:not([data-section="workspace-dashboard"]) ~ .workspace-secondary > #workspace-dashboard,
-.workspace-sidebar:not([data-section="workspace-goals"]) ~ .workspace-secondary > #workspace-goals {
+.workspace-sidebar:not([data-section="workspace-data-sync"]) ~ #workspace-data-sync {
   display: none;
 }
 .workspace-sidebar {
@@ -74,7 +74,7 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
   display: flex; flex-direction: column; overflow: auto; scrollbar-width: thin;
   container: sidebar / inline-size;
 }
-.workspace-sidebar[data-collapsed=true], .workspace-sidebar[data-collapsed=true] ~ :is(.workspace-shell,.workspace-secondary) {
+.workspace-sidebar[data-collapsed=true], .workspace-sidebar[data-collapsed=true] ~ :is(.workspace-shell,.workspace-secondary,.hub) {
   --sidebar: 54px;
   --compact-picker: block;
   --project-heading: none;
@@ -150,13 +150,11 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .workspace-project-group summary h3 { display: inline; margin: 0 4px }
 .tree-node { position: relative }
 .tree-node:has(details) > button { padding-left: 24px }
-.tree-node details summary {
+.tree-node > details > summary {
   display: grid; place-items: center; padding: 4px; position: absolute; left: 1px; top: 8px; color: var(--muted);
 }
-.tree-node summary svg { width: 14px; height: 14px }
-.tree-node details[open] summary svg { transform: rotate(90deg) }
-.tree-list { margin-left: 32px; width: calc(100% - 32px); padding: 7px 9px; color: var(--muted) }
-.tree-list svg { width: 14px }
+.tree-node > details > summary svg { width: 14px; height: 14px }
+.tree-node > details[open] > summary svg { transform: rotate(90deg) }
 .workspace-project-picker select + select { margin-top: 4px }
 input[type=checkbox] { border-radius: 4px; accent-color: var(--accent) }
 @supports (appearance: none) {

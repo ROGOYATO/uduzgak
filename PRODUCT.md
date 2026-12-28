@@ -16,14 +16,14 @@ are not implemented; the application must not imply they exist.
 
 Make project and task work easy to navigate, edit and review. The primary
 workflow starts from a project and its tasks, not a dashboard of statistics.
-Supplementary views support planning, reporting and automation.
+A single sidebar organizes projects, lists and text pages in folders. Team channels support chat, shared files and Meet invitations.
 
 ## Positioning
 
 The workspace runs locally without an account or mandatory backend. Local
-edits remain on the device unless the user explicitly exports a backup or
+task and page edits remain on the device unless the user explicitly exports a backup or
 stages and uploads selected encrypted Task fields. Remote previews are manual,
-authenticated and non-applying.
+authenticated and non-applying. Team names are self-reported. Team messages and files are shared through a separate keyed service.
 
 ## Operating Context
 

@@ -313,6 +313,7 @@ export function createTasksCommands(
         name: input.name,
         sizeBytes: input.sizeBytes,
         mediaType: input.mediaType,
+        fileId: input.fileId,
         now: runtime.now(),
       })
     },

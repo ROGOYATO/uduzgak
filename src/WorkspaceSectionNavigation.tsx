@@ -3,7 +3,8 @@ import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { WorkspaceIcon } from './WorkspaceIcon'
 
 function section(fragment: string, hasDataSettings: boolean) {
-  if (fragment === 'workspace-dashboard' || fragment === 'workspace-goals') {return fragment}
+  if (fragment.startsWith('workspace-pages/')) {return 'workspace-pages'}
+  if (fragment === 'workspace-team' || fragment === 'workspace-files' || fragment === 'workspace-pages') {return fragment}
   if (hasDataSettings && fragment === 'workspace-data-sync') {return fragment}
   return 'workspace-content'
 }
@@ -19,6 +20,10 @@ function subscribe(listener: () => void) {
 
 function readFragment() {
   return window.location.hash.slice(1)
+}
+
+export function useFragment() {
+  return useSyncExternalStore(subscribe, readFragment, () => '')
 }
 
 const themeKey = 'workspace-app.theme'
@@ -53,14 +58,15 @@ interface SidebarProps {
 
 export function WorkspaceSectionNavigation({ children, hasDataSettings = false, allProjects, onAllProjects, onSettings }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false)
-  const fragment = useSyncExternalStore(subscribe, readFragment, () => '')
+  const fragment = useFragment()
   const active = section(fragment, hasDataSettings)
   const tasks = active === 'workspace-content'
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
   useLayoutEffect(() => {
-    if (fragment !== active) {return}
-    document.getElementById(active)?.focus({ preventScroll: true })
+    if (fragment !== active && !fragment.startsWith('workspace-pages/')) {return}
+    const frame = requestAnimationFrame(() => document.getElementById(active)?.focus({ preventScroll: true }))
     document.documentElement.scrollTop = 0
+    return () => cancelAnimationFrame(frame)
   }, [active, fragment])
   return (
     <>
@@ -83,12 +89,18 @@ export function WorkspaceSectionNavigation({ children, hasDataSettings = false, 
             aria-pressed={tasks && allProjects} onClick={onAllProjects}>
             <WorkspaceIcon name="folder" /><span>All projects</span>
           </button>
-          <a title="Dashboard" aria-label="Dashboard" href="#workspace-dashboard"
-            aria-current={active === 'workspace-dashboard' ? 'page' : active === 'workspace-goals' ? 'location' : undefined}>
-            <WorkspaceIcon name="workspace-dashboard" /><span>Dashboard</span>
+          <a title="Pages" aria-label="Pages" href="#workspace-pages"
+            aria-current={active === 'workspace-pages' ? 'page' : undefined}>
+            <WorkspaceIcon name="page" /><span>Pages</span>
           </a>
           {children}
           <div className="sidebar-tools">
+            <a title="Team" aria-label="Team" href="#workspace-team" aria-current={active === 'workspace-team' ? 'page' : undefined}>
+              <WorkspaceIcon name="people" /><span>Team</span>
+            </a>
+            <a title="Files" aria-label="Files" href="#workspace-files" aria-current={active === 'workspace-files' ? 'page' : undefined}>
+              <WorkspaceIcon name="clip" /><span>Files</span>
+            </a>
             {hasDataSettings && <a title="Data & sync" aria-label="Data & sync" href="#workspace-data-sync"
               aria-current={active === 'workspace-data-sync' ? 'page' : undefined}>
               <WorkspaceIcon name="workspace-data-sync" /><span>Data &amp; sync</span>

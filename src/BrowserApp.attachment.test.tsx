@@ -3,7 +3,7 @@
 import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { BrowserApp } from './BrowserApp'
 import { createProject } from './domain/project'
@@ -11,6 +11,8 @@ import { createTask } from './domain/task'
 import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
 
 import { MemoryStore } from './MemoryStore.test-helper'
+
+vi.mock('./file-store', () => ({ addFile: async (file: File) => 'file-' + file.name }))
 
 function attachedWorkspace(title: string) {
   const project = createProject({
@@ -57,7 +59,7 @@ describe('BrowserApp Task attachment metadata', () => {
 
     expect(loadWorkspace(storage).tasks[0]?.attachments).toEqual([
       {
-        id: 'attachment-1',
+        id: 'attachment-1', fileId: 'file-report.pdf',
         name: 'report.pdf',
         sizeBytes: 5,
         mediaType: 'application/pdf',
@@ -66,13 +68,13 @@ describe('BrowserApp Task attachment metadata', () => {
     ])
     expect(screen.getByText('report.pdf')).toBeTruthy()
     expect(
-      screen.getByText('Attachment metadata only. File content is not stored.'),
+      screen.getByRole('button', { name: 'Download report.pdf' }),
     ).toBeTruthy()
 
     await user.upload(input, new File([], 'empty.txt'))
     const empty = loadWorkspace(storage).tasks[0]?.attachments?.[1]
     expect(empty).toEqual({
-      id: 'attachment-2', name: 'empty.txt', sizeBytes: 0,
+      id: 'attachment-2', fileId: 'file-empty.txt', name: 'empty.txt', sizeBytes: 0,
       addedAt: '2026-09-16T09:00:00.000Z',
     })
     expect(empty).not.toHaveProperty('path')
