@@ -1,23 +1,24 @@
 import type { ProjectColor } from './domain/project-color'
 import { projectColorValue } from './domain/project-color'
-import { useState } from 'react'
 import type { TaskList } from './domain/task-list'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import type { Area } from './domain/area'
 import type { Project } from './domain/project'
 
-interface ProjectNavigationProps {
-  colors?: Record<string, ProjectColor>
-  onSettings: () => void
-  creator?: React.ReactNode
-  areas: ReadonlyArray<Area>
+interface ProjectSelection {
   projects: ReadonlyArray<Project>
   selected: string
   countTasks: (projectId: string) => number
   listsByProject: ReadonlyMap<string, Array<TaskList>>
-  counts: ReadonlyMap<string, number>
   listId?: string
   onSelect: (projectId: string, listId?: string) => void
+}
+
+interface ProjectNavigationProps extends ProjectSelection {
+  colors?: Record<string, ProjectColor>
+  creator?: React.ReactNode
+  areas: ReadonlyArray<Area>
+  counts: ReadonlyMap<string, number>
 }
 
 function projectLabel(project: Project, count: number) {
@@ -25,8 +26,7 @@ function projectLabel(project: Project, count: number) {
 }
 
 /** The desktop project tree and narrow-screen picker use the same selection. */
-export function WorkspaceProjectNavigation({ colors, onSettings, creator, areas, projects, selected, listId, listsByProject, counts, countTasks, onSelect }: ProjectNavigationProps) {
-  const [collapsed, setCollapsed] = useState(false)
+export function WorkspaceProjectNavigation({ colors, creator, areas, projects, selected, listId, listsByProject, counts, countTasks, onSelect }: ProjectNavigationProps) {
   const knownAreas = new Set(areas.map(area => area.id))
   const groups = new Map<string | undefined, Array<Project>>()
   for (const project of projects) {
@@ -64,15 +64,9 @@ export function WorkspaceProjectNavigation({ colors, onSettings, creator, areas,
   }
 
   return (
-    <aside data-collapsed={collapsed} className="workspace-project-sidebar" aria-label="Project navigation">
-      <button type="button" className="collapse-tree" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}><WorkspaceIcon name="panel" /></button>
+    <div className="project-directory">
       <nav className="workspace-project-tree" aria-label="Projects">
-
-        <button type="button" className="workspace-project-choice" aria-pressed={selected === 'all'} onClick={() => onSelect('all')}>
-          <WorkspaceIcon name="folder" /> All projects
-        </button>
-        <h2>Projects</h2>
+        {projects.length > 0 && <h2>Projects</h2>}
         {areas.map(area => {
           const group = groups.get(area.id)
           return group ? (
@@ -84,31 +78,33 @@ export function WorkspaceProjectNavigation({ colors, onSettings, creator, areas,
         })}
         {groups.get(undefined)?.map(projectButton)}
       </nav>
-      <div className="workspace-project-picker">
-        <label htmlFor="project-view">View project</label>
-        <select id="project-view" value={selected} onChange={event => onSelect(event.target.value)}>
-          <option value="all">All projects</option>
-          {projects.map(project => {
-            const count = countTasks(project.id)
-            return <option key={project.id} value={project.id}>{projectLabel(project, count)}</option>
-          })}
-        </select>
-        {selected !== 'all' && listsByProject.get(selected)?.length ? (
-          <select aria-label="View list" value={listId ?? ''} onChange={event => onSelect(selected, event.target.value || undefined)}>
-            <option value="">All lists</option>
-            {listsByProject.get(selected)?.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}
-          </select>
-        ) : null}
-      </div>
       {projects.length > 0 && creator ? (
         <details id="new-project">
-          <summary aria-label="New project"><WorkspaceIcon name="plus" /> New project</summary>
+          <summary aria-label="New project" title="New project"><WorkspaceIcon name="plus" /><span>New project</span></summary>
           {creator}
         </details>
       ) : null}
-      <button className="setup-trigger" type="button" onClick={onSettings} aria-haspopup="dialog" aria-label="Workspace settings" title="Workspace settings">
-        <WorkspaceIcon name="settings" /><span>Workspace settings</span>
-      </button>
-    </aside>
+    </div>
+  )
+}
+
+export function WorkspaceProjectPicker({ projects, selected, listId, listsByProject, countTasks, onSelect }: ProjectSelection) {
+  return (
+    <div className="workspace-project-picker">
+      <label htmlFor="project-view">View project</label>
+      <select id="project-view" value={selected} onChange={event => onSelect(event.target.value)}>
+        <option value="all">All projects</option>
+        {projects.map(project => {
+          const count = countTasks(project.id)
+          return <option key={project.id} value={project.id}>{projectLabel(project, count)}</option>
+        })}
+      </select>
+      {selected !== 'all' && listsByProject.get(selected)?.length ? (
+        <select aria-label="View list" value={listId ?? ''} onChange={event => onSelect(selected, event.target.value || undefined)}>
+          <option value="">All lists</option>
+          {listsByProject.get(selected)?.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}
+        </select>
+      ) : null}
+    </div>
   )
 }

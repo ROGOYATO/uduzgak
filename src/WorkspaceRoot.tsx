@@ -2,7 +2,6 @@ import { useState, useSyncExternalStore } from 'react'
 
 import { sameScope } from './domain/workspace-task-lifecycle-reducer'
 import { App } from './App'
-import { WorkspaceSectionNavigation } from './WorkspaceSectionNavigation'
 import { AutomationPanel } from './AutomationPanel'
 import { WorkspaceSupplementalPanels } from './WorkspaceSupplementalPanels'
 import type { WorkspaceCommands } from './application/workspace-commands'
@@ -78,8 +77,8 @@ export function WorkspaceRoot({
   return (
     <>
       {commandError ? <p role="alert">{commandError}</p> : null}
-      <WorkspaceSectionNavigation hasDataSettings={hasDataSettings} />
       <App
+        hasDataSettings={hasDataSettings}
         automationSettings={<AutomationSettings state={state} commands={commands} />}
         state={state}
         onUndoOrder={orderUndo?.available() ? orderUndo.restore : undefined}

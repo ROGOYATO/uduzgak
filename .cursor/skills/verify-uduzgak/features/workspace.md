@@ -7,7 +7,7 @@
 - Reach task work immediately on desktop and mobile, navigate to Data & sync and back. Project management follows task work and has a direct link in the project header.
 - Display a long unbroken project name on Dashboard without horizontal page scrolling at 390 and 320 px.
 - Check that only the selected screen is visible, its navigation link is current and keyboard focus follows the target. Exercise Back and Forward and return to unsaved checklist and tracked-time drafts.
-- Confirm the navigation rail remains to the left of the workspace at every width and clears the focused task heading. Reject duplicate React keys during the browser journeys.
+- Check that one sidebar borders the workspace at every width. Collapse and expand it. Open Goals from Dashboard, return to Dashboard, open settings and select a project from the same sidebar. Reject duplicate React keys during the browser journeys.
 - Create a Project and Task through the normal forms.
 - Open the task Actions disclosure and press Escape to close it; low-frequency actions are not displayed by default.
 - At 320 px in both themes, a delayed scroll notification leaves the menu visible. Moving the trigger by scrolling closes the menu.

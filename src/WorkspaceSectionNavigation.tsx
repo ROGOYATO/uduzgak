@@ -2,12 +2,15 @@ import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
 
 import { WorkspaceIcon } from './WorkspaceIcon'
 
-const sections = [
-  ['workspace-content', 'Tasks'],
-  ['workspace-dashboard', 'Dashboard'],
-  ['workspace-goals', 'Goals'],
-  ['workspace-data-sync', 'Data & sync'],
-] as const
+function section(fragment: string, hasDataSettings: boolean) {
+  if (fragment === 'workspace-dashboard' || fragment === 'workspace-goals') {return fragment}
+  if (hasDataSettings && fragment === 'workspace-data-sync') {return fragment}
+  return 'workspace-content'
+}
+
+export function returnToTasks() {
+  if (section(readFragment(), true) !== 'workspace-content') {window.location.hash = 'workspace-content'}
+}
 
 function subscribe(listener: () => void) {
   window.addEventListener('hashchange', listener)
@@ -40,30 +43,63 @@ function ThemeSwitch() {
   </button>
 }
 
-export function WorkspaceSectionNavigation({ hasDataSettings = false }: { hasDataSettings?: boolean } = {}) {
+interface SidebarProps {
+  children: React.ReactNode
+  hasDataSettings?: boolean
+  allProjects: boolean
+  onAllProjects: () => void
+  onSettings: () => void
+}
+
+export function WorkspaceSectionNavigation({ children, hasDataSettings = false, allProjects, onAllProjects, onSettings }: SidebarProps) {
+  const [collapsed, setCollapsed] = useState(false)
   const fragment = useSyncExternalStore(subscribe, readFragment, () => '')
-  const links = sections.filter(([id]) => hasDataSettings || id !== 'workspace-data-sync')
-  // Project management, filters and other in-page anchors belong to Tasks.
-  const active = links.find(([id]) => id === fragment)?.[0] ?? 'workspace-content'
+  const active = section(fragment, hasDataSettings)
+  const tasks = active === 'workspace-content'
+  const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
   useLayoutEffect(() => {
-    if (fragment === active) {document.getElementById(active)?.focus()}
+    if (fragment !== active) {return}
+    document.getElementById(active)?.focus({ preventScroll: true })
+    document.documentElement.scrollTop = 0
   }, [active, fragment])
   return (
     <>
       <a className="skip-link" href={`#${active}`}>Skip to workspace content</a>
-      <nav data-section={active} aria-label="Workspace sections" className="workspace-section-nav">
-        <div className="brand-mark" aria-hidden="true">
-          <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-            <rect width="32" height="32" rx="10" fill="#7047ed" />
-            <path d="M8 9v8a8 8 0 0 0 16 0v-4" stroke="white" strokeWidth="4" strokeLinecap="round" />
-            <circle cx="24" cy="7" r="2.4" fill="#75f5c7" />
-          </svg>
-        </div>
-        {links.map(([id, label]) => (
-          <a key={id} title={label} aria-label={label} href={`#${id}`} aria-current={active === id ? 'page' : undefined}><WorkspaceIcon name={id} /><span>{label === 'Data & sync' ? 'Sync' : label}</span></a>
-        ))}
-        <ThemeSwitch />
-      </nav>
+      <div className="workspace-sidebar" data-section={active} data-collapsed={collapsed}>
+        <header className="workspace-app-header">
+          <a href="#workspace-content" title="Tasks" aria-label="Tasks">
+            <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" fill="none">
+              <rect width="32" height="32" rx="10" fill="#7047ed" />
+              <path d="M8 9v8a8 8 0 0 0 16 0v-4" stroke="white" strokeWidth="4" strokeLinecap="round" />
+              <circle cx="24" cy="7" r="2.4" fill="#75f5c7" />
+            </svg>
+            <h1>uduzgak</h1>
+          </a>
+          <button type="button" className="collapse-tree" aria-label={toggleLabel} title={toggleLabel}
+            aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}><WorkspaceIcon name="panel" /></button>
+        </header>
+        <nav aria-label="Workspace sections" className="workspace-section-nav">
+          <button type="button" className="workspace-project-choice" title="All projects" aria-label="All projects"
+            aria-pressed={tasks && allProjects} onClick={onAllProjects}>
+            <WorkspaceIcon name="folder" /><span>All projects</span>
+          </button>
+          <a title="Dashboard" aria-label="Dashboard" href="#workspace-dashboard"
+            aria-current={active === 'workspace-dashboard' ? 'page' : active === 'workspace-goals' ? 'location' : undefined}>
+            <WorkspaceIcon name="workspace-dashboard" /><span>Dashboard</span>
+          </a>
+          {children}
+          <div className="sidebar-tools">
+            {hasDataSettings && <a title="Data & sync" aria-label="Data & sync" href="#workspace-data-sync"
+              aria-current={active === 'workspace-data-sync' ? 'page' : undefined}>
+              <WorkspaceIcon name="workspace-data-sync" /><span>Data &amp; sync</span>
+            </a>}
+            <button className="setup-trigger" type="button" onClick={onSettings} aria-haspopup="dialog" aria-label="Workspace settings" title="Workspace settings">
+              <WorkspaceIcon name="settings" /><span>Settings</span>
+            </button>
+            <ThemeSwitch />
+          </div>
+        </nav>
+      </div>
     </>
   )
 }

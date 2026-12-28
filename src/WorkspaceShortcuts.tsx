@@ -11,11 +11,11 @@ export function useWorkspaceShortcuts() {
     function handleWorkspaceShortcut(event: KeyboardEvent) {
       const target = event.target
       const appMain = document.getElementById('workspace-content')
-      const appHeader = document.querySelector('.workspace-app-header')
+      const sidebar = document.querySelector('.workspace-sidebar')
       // oxlint-disable-next-line @nkzw/no-instanceof -- Same-document DOM event target must be narrowed before accessing DOM properties.
       if (target instanceof Node && target !== document.body &&
         target !== document.documentElement &&
-        !appMain?.contains(target) && !appHeader?.contains(target)) {return}
+        !appMain?.contains(target) && !sidebar?.contains(target)) {return}
       const slash = event.key === '/' && !event.ctrlKey && !event.metaKey
       const controlSearch = event.key.toLowerCase() === 'k' && (event.ctrlKey !== event.metaKey)
       // oxlint-disable-next-line @nkzw/no-instanceof -- Same-document event target must be a DOM element.

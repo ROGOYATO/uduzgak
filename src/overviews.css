@@ -40,7 +40,15 @@
   --high: #ef627e;
 }
 #workspace-dashboard .collection-heading { margin-bottom: 4px }
-#workspace-dashboard a { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 500 }
+#workspace-dashboard .projects:last-of-type { grid-column: 1/-1 }
+.dashboard-return { display: inline-block; margin-bottom: 18px; font-size: 13px }
+#workspace-dashboard .goals-link { margin-left: auto; padding: 6px 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 7px }
+#workspace-dashboard .goals-link:hover { background: var(--tint); text-decoration: none }
+@media (max-width: 460px) {
+  #workspace-dashboard .collection-heading h2 { flex-basis: 100% }
+  #workspace-dashboard .goals-link { margin: 0 auto 0 0 }
+}
+#workspace-dashboard a { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 500 }
 #workspace-dashboard a:hover { text-decoration: underline }
 .progress-list h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 6px }
 .progress-list.projects { --bar: var(--done) }

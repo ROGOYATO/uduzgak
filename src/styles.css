@@ -1,7 +1,6 @@
 :root {
   --surface: white;
-  --rail: 76px;
-  --tree: 220px;
+  --sidebar: 224px;
   --ink: #262633;
   --muted: #656579;
   --line: #e7e7ee;
@@ -62,60 +61,49 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
   position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
 .skip-link:focus { position: fixed; z-index: 20; background: var(--surface); padding: 12px }
-.workspace-section-nav:is([data-section="workspace-content"], [data-section="workspace-data-sync"]) ~ .workspace-secondary:not(#workspace-data-sync),
-.workspace-section-nav:not([data-section="workspace-content"]) ~ #workspace-content,
-.workspace-section-nav:not([data-section="workspace-data-sync"]) ~ #workspace-data-sync,
-.workspace-section-nav:not([data-section="workspace-dashboard"]) ~ .workspace-secondary > #workspace-dashboard,
-.workspace-section-nav:not([data-section="workspace-goals"]) ~ .workspace-secondary > #workspace-goals {
+.workspace-sidebar:is([data-section="workspace-content"], [data-section="workspace-data-sync"]) ~ .workspace-secondary:not(#workspace-data-sync),
+.workspace-sidebar:not([data-section="workspace-content"]) ~ #workspace-content,
+.workspace-sidebar:not([data-section="workspace-data-sync"]) ~ #workspace-data-sync,
+.workspace-sidebar:not([data-section="workspace-dashboard"]) ~ .workspace-secondary > #workspace-dashboard,
+.workspace-sidebar:not([data-section="workspace-goals"]) ~ .workspace-secondary > #workspace-goals {
   display: none;
 }
-.workspace-section-nav {
-  position: fixed;
-  inset: 0 auto 0 0;
-  width: var(--rail);
-  background: #f1eff9;
-  border-right: 1px solid #e5e2f2;
-  display: flex;
-  flex-direction: column;
-  padding: 12px 5px;
-  gap: 6px;
-  overflow: auto;
-  z-index: 4;
+.workspace-sidebar {
+  position: fixed; inset: 0 auto 0 0; z-index: 4;
+  width: var(--sidebar); background: var(--paper); border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; overflow: auto; scrollbar-width: thin;
+  container: sidebar / inline-size;
 }
-.brand-mark { text-align: center; margin: 4px 0 10px }
-.workspace-section-nav a {
-  color: #575568;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  border-radius: 10px;
-  padding: 9px 0;
-  font-size: 11px;
-  font-weight: 550;
+.workspace-sidebar[data-collapsed=true], .workspace-sidebar[data-collapsed=true] ~ :is(.workspace-shell,.workspace-secondary) {
+  --sidebar: 54px;
+  --compact-picker: block;
+  --project-heading: none;
 }
-.workspace-section-nav a svg { width: 21px; height: 21px }
-.workspace-section-nav a:last-of-type { margin-top: auto }
-.workspace-section-nav a:hover { background: #e9e6f4 }
-.workspace-section-nav a[aria-current] { color: #5a32d4; background: #e2dbff }
-.workspace-app-header { position: fixed; top: 0; left: var(--rail); padding: 15px 20px; z-index: 3; width: calc(var(--tree) - 48px); background: var(--paper) }
-.workspace-section-nav:not([data-section=workspace-content]) ~ .workspace-app-header { display: none }
-.workspace-shell, .workspace-secondary { margin-left: var(--rail) }
-.workspace-shell { display: grid; grid-template-columns: var(--tree) minmax(0,1fr); align-items: start }
-.workspace-project-sidebar, .task-detail-panel {
-  position: sticky; top: 0; height: 100dvh; overflow: auto; padding: 18px;
-}
-.workspace-project-sidebar {
-  background: var(--paper);
-  border-right: 1px solid var(--line);
-  padding: 68px 10px 12px;
-  display: flex;
-  flex-direction: column;
-}
-.workspace-project-choice, .setup-trigger, #new-project summary {
-  display: flex; align-items: center; justify-content: start; width: 100%;
+.workspace-shell, .workspace-secondary { margin-left: var(--sidebar) }
+.workspace-shell { display: grid; grid-template-columns: minmax(0,1fr); align-items: start }
+.workspace-app-header, .workspace-app-header a { display: flex; align-items: center; gap: 10px; color: var(--ink) }
+.workspace-app-header { padding: 16px 14px 18px 18px; justify-content: space-between }
+.workspace-app-header h1 { font-size: 19px; letter-spacing: -.04em }
+.collapse-tree, .theme-switch { background: transparent; color: var(--muted); border: none; padding: 8px }
+.workspace-section-nav { display: flex; flex-direction: column; flex: 1; padding: 0 10px 10px; gap: 2px }
+.workspace-project-choice, .setup-trigger, #new-project summary, .workspace-section-nav a {
+  display: flex; align-items: center; justify-content: start; width: 100%; color: var(--ink);
+  font-size: 13px; font-weight: 500; border-radius: 7px;
   gap: 10px; padding: 9px 10px; background: transparent; border: none;
 }
-.workspace-project-choice[aria-pressed=true] { color: #5b34cb; background: var(--tint); font-weight: 600 }
+.workspace-section-nav a:hover { background: var(--line) }
+.workspace-sidebar[data-section=workspace-content] .workspace-project-choice[aria-pressed=true],
+.workspace-section-nav a[aria-current] { color: var(--accent); background: var(--tint); font-weight: 600 }
+.sidebar-tools { margin-top: auto; border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-wrap: wrap }
+.sidebar-tools .setup-trigger { flex: 1 }
+#new-project summary { color: var(--muted) }
+@media (min-height: 440px) and (min-width: 861px) {
+  .workspace-sidebar[data-collapsed=false] .workspace-section-nav { min-height: 0 }
+  .workspace-sidebar[data-collapsed=false] .project-directory {
+    overflow-y: auto; scrollbar-width: thin; padding: 0 4px 16px; margin-inline: -4px;
+  }
+}
+.task-detail-panel { position: sticky; top: 0; height: 100dvh; overflow: auto; padding: 18px }
 .workspace-project-choice small { margin-left: auto; font-size: 12px; flex-shrink: 0; white-space: nowrap; font-variant-numeric: tabular-nums }
 .workspace-project-choice span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
 .project-dot {
@@ -124,52 +112,44 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .project-dot { margin-inline: 4px }
 .workspace-project-tree h2 { color: var(--muted); text-transform: uppercase; font-size: 11px; letter-spacing: .07em; margin: 26px 10px 7px }
 .workspace-project-group h3 { margin: 12px 10px 3px; font-size: 13px }
-.setup-trigger { margin-top: auto; flex: none }
 #new-project form { padding: 6px }
 #new-project form > * { width: 100% }
-.workspace-project-picker, [data-empty=workspace] .workspace-project-tree h2 { display: none }
+.workspace-project-picker { display: none; flex: 1; max-width: 320px; padding-block: 8px }
+.workspace-shell:not([data-empty=workspace]) .workspace-project-picker { display: var(--compact-picker, none) }
+.workspace-shell:not([data-empty=workspace]) .view-heading { display: var(--project-heading, flex) }
+.workspace-overview .activity-toggle { flex: none }
+.workspace-project-picker select { width: 100% }
 .workspace-main-content { container-type: inline-size; padding: 0 26px 40px }
 .workspace-setup { width: min(680px,92vw); max-height: 85dvh; border: none; border-radius: 14px; padding: 24px; box-shadow: 0 14px 70px #26234424 }
 .workspace-setup::backdrop { background: #25223a45 }
 .settings-heading, .task-detail-heading { display: flex; justify-content: space-between; align-items: center }
 @media (min-width: 1080px) {
-  .workspace-shell-with-detail { grid-template-columns: var(--tree) minmax(0,1fr) clamp(310px,27vw,430px) }
+  .workspace-shell-with-detail { grid-template-columns: minmax(0,1fr) clamp(310px,27vw,430px) }
 }
 @media (max-width: 1079px) {
-  .task-detail-panel { position: fixed; inset: 0 0 0 auto; width: min(420px,100% - var(--rail)); z-index: 3; box-shadow: -10px 0 40px #16163620 }
+  .task-detail-panel { position: fixed; inset: 0 0 0 auto; width: min(420px,100% - 48px); z-index: 3; box-shadow: -10px 0 40px #16163620 }
 }
 @media (max-width: 860px) {
-  :root { --rail: 46px }
-  .workspace-section-nav a span, .workspace-app-header, .workspace-project-tree { display: none }
-  .workspace-section-nav a { padding: 12px 0 }
-  .workspace-shell { display: block }
-  .workspace-project-sidebar { position: static; height: auto; flex-flow: row wrap; align-items: center; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line) }
-  .workspace-project-picker { display: block; flex: 1 }
-  .workspace-project-picker select { width: 100% }
-  .setup-trigger { margin: 0; width: auto }
-  .setup-trigger span, #new-project:not([open]) summary { font-size: 0; gap: 0 }
-  #new-project[open] { order: 2; width: 100% }
+  :root { --sidebar: 48px; --compact-picker: block; --project-heading: none }
+  .workspace-app-header .collapse-tree { display: none }
   .workspace-main-content { padding-inline: 12px }
 }
-
-/* Keep the section rail available when the project tree is tucked away. */
-.collapse-tree { display: none }
-@media (min-width: 861px) {
-  .collapse-tree {
-    display: flex; position: absolute; top: 16px; right: 10px; z-index: 4;
-    border: 0; background: transparent; padding: 7px; color: var(--muted);
+@container sidebar (max-width: 60px) {
+  .workspace-app-header { flex-direction: column; padding: 12px 0 }
+  .workspace-app-header h1, .workspace-section-nav span, .workspace-project-tree { display: none }
+  .workspace-section-nav { padding-inline: 4px }
+  .workspace-section-nav :is(a,button), #new-project summary { justify-content: center; padding: 12px 0 }
+  .sidebar-tools { flex-direction: column }
+  #new-project form {
+    position: fixed; left: calc(var(--sidebar) + 6px); top: min(160px, 25vh); width: min(240px, 100vw - 72px);
+    padding: 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line);
+    box-shadow: 0 6px 24px #20233a20;
   }
-  .workspace-app-header { pointer-events: none }
-  .workspace-shell:has([data-collapsed=true]) { --tree: 50px }
-  .workspace-app-header:has(+ .workspace-shell [data-collapsed=true]),
-  .workspace-project-sidebar[data-collapsed=true] > :not(.collapse-tree,.setup-trigger),
-  [data-collapsed=true] .setup-trigger span { display: none }
-  [data-collapsed=true] .setup-trigger { padding-inline: 6px }
 }
 .workspace-project-group summary { padding: 6px 10px }
 .workspace-project-group summary h3 { display: inline; margin: 0 4px }
 .tree-node { position: relative }
-.tree-node > button { padding-left: 24px }
+.tree-node:has(details) > button { padding-left: 24px }
 .tree-node details summary {
   display: grid; place-items: center; padding: 4px; position: absolute; left: 1px; top: 8px; color: var(--muted);
 }
@@ -178,7 +158,6 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .tree-list { margin-left: 32px; width: calc(100% - 32px); padding: 7px 9px; color: var(--muted) }
 .tree-list svg { width: 14px }
 .workspace-project-picker select + select { margin-top: 4px }
-.workspace-project-sidebar { scrollbar-width: thin }
 input[type=checkbox] { border-radius: 4px; accent-color: var(--accent) }
 @supports (appearance: none) {
   @media (forced-colors: none) {

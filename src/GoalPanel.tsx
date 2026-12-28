@@ -202,6 +202,7 @@ export function GoalPanel({
 
   return (
     <section id="workspace-goals" tabIndex={-1} aria-label="Goals">
+      <a href="#workspace-dashboard" className="dashboard-return">Back to dashboard</a>
       <CollectionHeader title="Goals" headingId="goals-heading" icon="workspace-goals"
         count={state.goals?.length ?? 0} action="New goal" onCreate={addGoal}
         hint="Choose how to measure progress."

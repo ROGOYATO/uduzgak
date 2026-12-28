@@ -34,7 +34,8 @@ import { ShortcutGuide, useWorkspaceShortcuts, WorkspaceDialog } from './Workspa
 import type { ReactElement } from 'react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { GanttViewControls } from './GanttViewControls'
-import { WorkspaceProjectNavigation } from './WorkspaceProjectNavigation'
+import { returnToTasks, WorkspaceSectionNavigation } from './WorkspaceSectionNavigation'
+import { WorkspaceProjectNavigation, WorkspaceProjectPicker } from './WorkspaceProjectNavigation'
 import { useGanttInteraction } from './GanttInteraction'
 import { TaskPager } from './TaskPager'
 import { useTaskPage } from './useTaskPage'
@@ -51,6 +52,7 @@ import { emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
 export interface AppProps extends TaskWorkItemCommands, ProjectManagementCommands, TaskDetailCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
+  hasDataSettings?: boolean
   automationSettings?: ReactElement
   onUndoOrder?: () => boolean
   state?: WorkspaceState
@@ -69,6 +71,7 @@ export interface AppProps extends TaskWorkItemCommands, ProjectManagementCommand
 
 export function App({
   state = emptyWorkspace,
+  hasDataSettings,
   automationSettings,
   onUndoOrder,
   onCreateTaskRelationship,
@@ -303,7 +306,21 @@ export function App({
     if (added) {document.getElementById(`task-title-${added.id}`)?.focus()}
   }, [activeProjects])
 
+  function selectProject(projectView: string, listView?: string) {
+    returnToTasks()
+    setShowProjects(true)
+    setDetailTaskId(null)
+    updatePreferences({ projectView, listView })
+  }
+
+  const navigation = {
+    projects: activeProjects, selected: effectiveProjectView, listId: focusedList?.id,
+    listsByProject: index.listsByProject, onSelect: selectProject,
+    countTasks: (projectId: string) => index.tasksByProject.get(projectId)?.length ?? 0,
+  }
+
   const creator = onCreateProject ? <ProjectCreator editing={hierarchy.project} onCreated={() => {
+    returnToTasks()
     previousProjects.current = index.activeProjectIds
     document.getElementById('new-project')?.removeAttribute('open')
     setShowProjects(true)
@@ -315,18 +332,17 @@ export function App({
 
   return (
     <>
-      <header className="workspace-app-header">
-        <h1>uduzgak</h1>
-      </header>
+      <WorkspaceSectionNavigation hasDataSettings={hasDataSettings} onSettings={() => settings.current?.showModal()}
+        allProjects={effectiveProjectView === 'all'} onAllProjects={() => selectProject('all')}>
+        <WorkspaceProjectNavigation {...navigation} colors={viewPreferences.projectColors} creator={creator}
+          areas={areas} counts={index.listCounts} />
+      </WorkspaceSectionNavigation>
       <main style={taskIconMasks} data-view={taskViewMode} id="workspace-content" tabIndex={-1}
         data-empty={firstProject ? 'workspace' : noTasks ? 'tasks' : undefined}
         className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
-      <WorkspaceProjectNavigation colors={viewPreferences.projectColors} onSettings={() => settings.current?.showModal()} creator={creator} areas={areas} projects={activeProjects} selected={effectiveProjectView}
-        listsByProject={index.listsByProject} counts={index.listCounts} listId={focusedList?.id}
-        countTasks={projectId => index.tasksByProject.get(projectId)?.length ?? 0}
-        onSelect={(projectId, listView) => {setShowProjects(true); setDetailTaskId(null); updatePreferences({ projectView: projectId, listView })}} />
       <div className="workspace-main-content">
       <div className="workspace-overview">
+        <WorkspaceProjectPicker {...navigation} />
         <div className="view-heading">{currentProject
           ? <span className="project-dot" aria-hidden="true" style={{ backgroundColor: projectColorValue(currentProject.id, viewPreferences.projectColors) }} />
           : <WorkspaceIcon name="folder" />}{currentProject?.name ?? 'All projects'}{focusedList ? <><WorkspaceIcon name="chevron" />{focusedList.name}</> : null}</div>
@@ -582,6 +598,35 @@ export function App({
       </div>
       </div>
       <ShortcutGuide dialog={help} />
+      {selectedTask ? (
+        <TaskDetailPanel task={selectedTask} people={people} tags={tags} customFields={customFields}
+          parent={selectedTask.parentTaskId ? index.activeTasksById.get(selectedTask.parentTaskId) : undefined}
+          subtasks={index.subtasksByParent.get(selectedTask.id) ?? []} onNavigate={setDetailTaskId}
+          lists={index.listsByProject.get(selectedTask.projectId) ?? []} activeProjects={activeProjects}
+          relationshipEditing={relationshipEditing} customFieldEditing={customFieldEditing}
+          subtaskEditing={hierarchy.task} taskChecklistEditing={taskChecklistEditing}
+          textEditing={textEditing} taskTimeEditing={taskTimeEditing}
+          onChangeTaskAssignee={onChangeTaskAssignee} onChangeTaskTag={onChangeTaskTag}
+          onChangeTaskList={onChangeTaskList} onChangeTaskProject={onChangeTaskProject}
+          onAddTaskAttachment={onAddTaskAttachment} onDeleteTaskAttachment={onDeleteTaskAttachment}
+          onChangeTaskRecurrence={onChangeTaskRecurrence}
+          reportError={setError} onClose={closeTaskDetails}>
+          {taskViewMode !== 'list' && taskViewMode !== 'board' ? (
+            <section key={selectedTask.id} className="task-detail-quick-edit" aria-label="Task properties">
+              {taskViewMode === 'timeline' ? (
+                <GanttScheduleEditor
+                  task={selectedTask} gantt={gantt} onChangeTaskMilestone={onChangeTaskMilestone}
+                  onChangeTaskStartDate={onChangeTaskStartDate} onChangeTaskDueDate={onChangeTaskDueDate}
+                  onCaptureTaskGanttBaseline={onCaptureTaskGanttBaseline} />
+              ) : null}
+              <TaskWorkItemControls {...taskWorkItemProps(selectedTask)}
+                onChangeTaskStartDate={taskViewMode === 'timeline' && gantt.canSchedule ? undefined : onChangeTaskStartDate}
+                onChangeTaskDueDate={taskViewMode === 'timeline' && gantt.canSchedule ? undefined : onChangeTaskDueDate} />
+            </section>
+          ) : <TaskQuickFields inspector {...taskWorkItemProps(selectedTask)} />}
+        </TaskDetailPanel>
+      ) : null}
+    </main>
       <WorkspaceDialog dialog={settings} id="workspace-setup" title="Workspace settings" closeLabel="Close settings">
         {error ? <p>{error}</p> : null}
         <WorkspaceMetadataPanels
@@ -614,35 +659,6 @@ export function App({
           onRenameTag={onRenameTag}
         />
       </WorkspaceDialog>
-      {selectedTask ? (
-        <TaskDetailPanel task={selectedTask} people={people} tags={tags} customFields={customFields}
-          parent={selectedTask.parentTaskId ? index.activeTasksById.get(selectedTask.parentTaskId) : undefined}
-          subtasks={index.subtasksByParent.get(selectedTask.id) ?? []} onNavigate={setDetailTaskId}
-          lists={index.listsByProject.get(selectedTask.projectId) ?? []} activeProjects={activeProjects}
-          relationshipEditing={relationshipEditing} customFieldEditing={customFieldEditing}
-          subtaskEditing={hierarchy.task} taskChecklistEditing={taskChecklistEditing}
-          textEditing={textEditing} taskTimeEditing={taskTimeEditing}
-          onChangeTaskAssignee={onChangeTaskAssignee} onChangeTaskTag={onChangeTaskTag}
-          onChangeTaskList={onChangeTaskList} onChangeTaskProject={onChangeTaskProject}
-          onAddTaskAttachment={onAddTaskAttachment} onDeleteTaskAttachment={onDeleteTaskAttachment}
-          onChangeTaskRecurrence={onChangeTaskRecurrence}
-          reportError={setError} onClose={closeTaskDetails}>
-          {taskViewMode !== 'list' && taskViewMode !== 'board' ? (
-            <section key={selectedTask.id} className="task-detail-quick-edit" aria-label="Task properties">
-              {taskViewMode === 'timeline' ? (
-                <GanttScheduleEditor
-                  task={selectedTask} gantt={gantt} onChangeTaskMilestone={onChangeTaskMilestone}
-                  onChangeTaskStartDate={onChangeTaskStartDate} onChangeTaskDueDate={onChangeTaskDueDate}
-                  onCaptureTaskGanttBaseline={onCaptureTaskGanttBaseline} />
-              ) : null}
-              <TaskWorkItemControls {...taskWorkItemProps(selectedTask)}
-                onChangeTaskStartDate={taskViewMode === 'timeline' && gantt.canSchedule ? undefined : onChangeTaskStartDate}
-                onChangeTaskDueDate={taskViewMode === 'timeline' && gantt.canSchedule ? undefined : onChangeTaskDueDate} />
-            </section>
-          ) : <TaskQuickFields inspector {...taskWorkItemProps(selectedTask)} />}
-        </TaskDetailPanel>
-      ) : null}
-    </main>
     </>
   )
 }

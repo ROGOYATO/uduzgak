@@ -63,6 +63,7 @@ describe('DashboardPanel Project and Goal progress', () => {
       />,
     )
     expect(screen.getByText('No active Projects')).toBeTruthy()
-    expect(screen.getByText('No Goals')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Goal progress' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Goals' })).toBeTruthy()
   })
 })

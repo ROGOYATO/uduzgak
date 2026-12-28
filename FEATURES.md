@@ -24,9 +24,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 
 ## Views and productivity
 
-The left rail switches between Tasks, Dashboard, Goals and Sync (Data & sync). The theme switch remembers light or dark mode on this device. Create the first project in the center of the screen.
+One collapsible sidebar holds All projects, Dashboard and the project tree. Select a project from any screen or use the uduzgak logo to resume the current task view. Data & sync, settings and the theme switch sit at the bottom. Open Goals from Dashboard. Its progress card appears after the first goal is added. The theme switch remembers light or dark mode on this device. Create the first project in the center of the screen.
 Focus moves to the task name. For later projects use **New project** in the
-sidebar or the plus icon beside the project picker on narrow screens.
+sidebar or the plus icon in the compact sidebar on narrow screens.
 
 Use **Shift+N** for task entry, **Shift+F** to toggle filters and **?** for shortcuts. In a task description, Ctrl+Enter or Cmd+Enter saves the draft. The toolbar includes saved views and filter sets, and individual active filters can be removed directly.
 

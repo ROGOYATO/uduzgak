@@ -313,14 +313,22 @@ def run_feature(feature, browser, url, evidence):
         create_workspace(page)
         if feature == 'workspace':
             nav = page.get_by_role('navigation', name='Workspace sections')
+            sidebar = page.locator('.workspace-sidebar')
+            expect(nav.get_by_role('link', name='Goals', exact=True)).to_have_count(0)
+            expect(nav.get_by_role('navigation', name='Projects')).to_be_visible()
+            sidebar.get_by_role('button', name='Collapse sidebar').click()
+            expect(nav.get_by_role('navigation', name='Projects')).to_be_hidden()
+            expect(page.get_by_label('View project', exact=True)).to_be_visible()
+            expect(nav.get_by_role('link', name='Dashboard')).to_be_visible()
+            sidebar.get_by_role('button', name='Expand sidebar').click()
             expect(page.locator('#workspace-dashboard')).to_be_hidden()
             expect(page.locator('#workspace-data-sync')).to_be_hidden()
             for width in (1440, 390, 320):
                 page.set_viewport_size({'width': width, 'height': 900})
                 page.evaluate('window.scrollTo(0, 0)')
-                rail = nav.bounding_box()
+                rail = sidebar.bounding_box()
                 assert rail['x'] == 0 and rail['height'] > rail['width']
-                assert page.locator('.workspace-main-content').bounding_box()['x'] >= rail['width']
+                assert page.locator('.workspace-main-content').bounding_box()['x'] == rail['width']
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.get_by_role('link', name='Data & sync', exact=True).click()
                 expect(page.get_by_role('heading', name='Data & sync', exact=True)).to_be_in_viewport()
@@ -356,12 +364,14 @@ def run_feature(feature, browser, url, evidence):
             tracked.fill('15')
             expect(nav.get_by_role('link', name='Automations')).to_have_count(0)
             for name in ('Dashboard', 'Goals'):
-                link = nav.get_by_role('link', name=name, exact=True)
+                dashboard = nav.get_by_role('link', name='Dashboard', exact=True)
+                link = dashboard if name == 'Dashboard' else page.locator('#workspace-dashboard').get_by_role('link', name='Goals', exact=True)
+                target = link.get_attribute('href')
                 link.click()
-                expect(link).to_have_attribute('aria-current', 'page')
+                expect(dashboard).to_have_attribute('aria-current', 'page' if name == 'Dashboard' else 'location')
                 region = page.get_by_role('main').get_by_role('region', name=name, exact=True)
                 expect(region).to_be_focused()
-                expect(skip).to_have_attribute('href', link.get_attribute('href'))
+                expect(skip).to_have_attribute('href', target)
                 expect(page.locator('div.workspace-secondary > section:visible')).to_have_count(1)
                 expect(page.locator('#workspace-content')).to_be_hidden()
                 if name == 'Dashboard':
@@ -375,7 +385,12 @@ def run_feature(feature, browser, url, evidence):
             expect(page.get_by_role('region', name='Dashboard', exact=True)).to_be_visible()
             page.go_forward()
             expect(page.get_by_role('region', name='Goals', exact=True)).to_be_visible()
-            nav.get_by_role('link', name='Tasks', exact=True).click()
+            page.get_by_role('link', name='Back to dashboard').click()
+            expect(page.get_by_role('region', name='Goal progress')).to_have_count(0)
+            page.get_by_role('button', name='Workspace settings').click()
+            expect(page.get_by_role('dialog', name='Workspace settings')).to_be_visible()
+            page.keyboard.press('Escape')
+            page.get_by_role('link', name='View tasks', exact=True).click()
             expect(checklist).to_have_value('Review verification')
             expect(tracked).to_have_value('15')
             page.get_by_role('button', name='Board', exact=True).click()
@@ -537,14 +552,26 @@ def run_feature(feature, browser, url, evidence):
             snapshot(page, evidence, 'workspace-relationship-reload')
 
             long_name = 'YörüngeHesaplamalarıİçinÖlçümSonuçları_2026_Revizyon_23'
-            page.get_by_text('New project', exact=True).click()
+            page.set_viewport_size({'width': 320, 'height': 640})
+            page.get_by_label('New project', exact=True).click()
+            expect(page.get_by_label('Project name', exact=True)).to_be_in_viewport(ratio=1)
             page.get_by_label('Project name', exact=True).fill(long_name)
             page.get_by_role('button', name='Add project', exact=True).click()
+            expect(page.get_by_label(f'Task title for {long_name}', exact=True)).to_be_focused()
+            page.set_viewport_size({'width': 1440, 'height': 1000})
             page.get_by_role('link', name='Dashboard', exact=True).click()
             expect(page.locator('#workspace-dashboard').get_by_text(long_name)).to_be_visible()
+            nav.get_by_role('button', name=f'{long_name} (0 tasks)', exact=True).click()
+            expect(page.get_by_role('heading', name=long_name, exact=True)).to_be_visible()
+            expect(page.locator('#workspace-dashboard')).to_be_hidden()
             for width in (390, 320):
-                page.set_viewport_size({'width': width, 'height': 900})
+                page.set_viewport_size({'width': width, 'height': 480})
+                page.evaluate('window.scrollTo(0, document.body.scrollHeight)')
+                nav.get_by_role('link', name='Dashboard').click()
+                expect(page.get_by_role('heading', name='Dashboard', exact=True)).to_be_in_viewport(ratio=1)
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), width
+                page.get_by_role('link', name='View tasks').click()
+                expect(page.get_by_role('heading', name=long_name, exact=True)).to_be_visible()
 
         elif feature == 'board':
             page.get_by_role('button', name='Board', exact=True).click()

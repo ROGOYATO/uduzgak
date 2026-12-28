@@ -67,6 +67,7 @@ export function DashboardPanel({ dashboard, source }: DashboardPanelProps) {
     <section id="workspace-dashboard" tabIndex={-1} aria-labelledby="dashboard-heading">
       <header className="collection-heading">
         <h2 id="dashboard-heading">Dashboard</h2>
+        <a href="#workspace-goals" className="goals-link"><WorkspaceIcon name="workspace-goals" /> Goals</a>
         <a href="#workspace-content">View tasks <WorkspaceIcon name="chevron" /></a>
       </header>
       <div aria-label="Dashboard KPIs">
@@ -122,9 +123,8 @@ export function DashboardPanel({ dashboard, source }: DashboardPanelProps) {
         </div>
       </section>
 
-      <section className="progress-list" aria-label="Goal progress">
-        <h3>Goal progress <a href="#workspace-goals">View goals <WorkspaceIcon name="chevron" /></a></h3>
-        {dashboard.goals.length === 0 ? <p>No Goals</p> : null}
+      {dashboard.goals.length > 0 && <section className="progress-list" aria-label="Goal progress">
+        <h3>Goal progress</h3>
         <div>
           {dashboard.goals.map((goal) => (
             <p key={goal.goalId}>
@@ -133,7 +133,7 @@ export function DashboardPanel({ dashboard, source }: DashboardPanelProps) {
             </p>
           ))}
         </div>
-      </section>
+      </section>}
       {source && (
         <dialog ref={dialog} className="side-panel report-panel" closedby="any" aria-labelledby="report-title"
           onClose={() => setSelection(undefined)}>

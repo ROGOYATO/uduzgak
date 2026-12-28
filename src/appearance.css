@@ -1,4 +1,3 @@
-.theme-switch { background: transparent; border: 0; padding: 10px 0; color: var(--muted) }
 :root[data-theme=dark] {
   color-scheme: dark;
   --surface: #20212c;
@@ -13,9 +12,8 @@
 [data-theme=dark] :is(button,input,textarea,select,dialog) { border-color: var(--line); color: var(--ink) }
 [data-theme=dark] :is(button,summary):hover:not(:disabled) { background: #37374b; color: var(--ink) }
 [data-theme=dark] button[type=submit] { background: #6841df; color: white }
-[data-theme=dark] .workspace-section-nav { background: #14141e; border-color: var(--line) }
 [data-theme=dark] .workspace-section-nav a { color: var(--muted) }
-[data-theme=dark] :is(.workspace-section-nav a:hover,.workspace-section-nav a[aria-current],button[aria-pressed=true],.task-detail-panel fieldset label:has(:checked)) {
+[data-theme=dark] :is(.workspace-section-nav a:hover,.workspace-section-nav a[aria-current],button[aria-pressed=true]:not(.workspace-project-choice),.task-detail-panel fieldset label:has(:checked)) {
   color: #d7caff; background: var(--tint); border-color: transparent;
 }
 [data-theme=dark] :is(.task-work-item:has(.task-selection:checked),.task-work-item:has(.task-detail-trigger[aria-expanded=true]),.task-gantt-summary li:hover,.calendar-day[aria-current=date]) { background: var(--tint) }
