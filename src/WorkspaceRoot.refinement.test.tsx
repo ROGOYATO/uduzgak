@@ -212,6 +212,7 @@ it('keeps separate drafts when navigating between a parent and its subtasks', ()
 
 it('updates table cells without opening details and returns focus on Escape', () => {
   const { store } = fixture()
+  click('List layouts')
   click('Table')
   click('Change status for Review, To do')
   click('Doing')
@@ -244,6 +245,8 @@ it.each(['Calendar', 'Timeline'])('schedules undated work directly in %s', view 
 
 it('keeps example rules paused and lets the user start with linked goals', () => {
   const { store } = fixture()
+  click('Workspace settings')
+  click('Automations')
   click('Prioritize new tasks')
   expect(store.getState().automations ?? []).toHaveLength(0)
   expect(screen.getByLabelText('New automation enabled')).toHaveProperty('checked', false)
@@ -251,9 +254,29 @@ it('keeps example rules paused and lets the user start with linked goals', () =>
   expect(store.getState().automations?.[0]).toMatchObject({
     trigger: { kind: 'task.created' }, enabled: false, actions: [{ kind: 'priority.set', priority: 'high' }],
   })
+  click('Close settings')
   click('Track linked tasks')
   expect(screen.getByLabelText('New Goal target type')).toHaveProperty('value', 'linkedTasks')
   fill('New Goal name', 'Release')
   click('Add Goal')
   expect(store.getState().goals?.[0]?.targetType).toBe('linkedTasks')
+})
+
+it('keeps alternate layouts under their parent view and restores keyboard focus', () => {
+  fixture()
+  for (const [parent, alternate] of [['List', 'Table'], ['Timeline', 'Gantt']]) {
+    const layouts = parent + ' layouts'
+    const trigger = screen.getByRole('button', { name: layouts })
+    expect(screen.queryByRole('button', { name: alternate })).toBeNull()
+    click(layouts)
+    fireEvent.keyDown(screen.getByRole('button', { name: alternate }), { key: 'Escape' })
+    expect(document.activeElement).toBe(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    click(layouts)
+    click(alternate)
+    expect(document.activeElement).toBe(trigger)
+    expect(screen.getByLabelText('Task view')).toHaveProperty('value', alternate.toLowerCase())
+    click(parent)
+    expect(screen.getByLabelText('Task view')).toHaveProperty('value', parent.toLowerCase())
+  }
 })

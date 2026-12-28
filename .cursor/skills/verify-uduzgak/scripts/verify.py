@@ -109,6 +109,13 @@ def stored_workspace(page):
     })""")
 
 
+def switch_layout(page, mode):
+    parent = {'Table': 'List', 'Gantt': 'Timeline'}.get(mode)
+    if parent:
+        page.get_by_role('button', name=f'{parent} layouts', exact=True).click()
+    page.get_by_role('button', name=mode, exact=True).click()
+
+
 def verify_large_import(page, target, evidence):
     backup = json.loads(target.read_text(encoding='utf-8'))
     task = backup['workspace']['tasks'][0]
@@ -126,7 +133,7 @@ def verify_large_import(page, target, evidence):
 
     restore(large, 257)
     for mode in ('Board', 'Table', 'List'):
-        page.get_by_role('button', name=mode, exact=True).click()
+        switch_layout(page, mode)
         expect(page.locator('[id^="task-open-"]')).to_have_count(100)
     status = page.get_by_label('Status for Row 0', exact=True)
     status.select_option('doing')
@@ -354,7 +361,8 @@ def run_feature(feature, browser, url, evidence):
             checklist.fill('Review verification')
             page.locator(".task-tools summary").filter(has_text="Time tracking").click()
             tracked.fill('15')
-            for name in ('Dashboard', 'Goals', 'Automations'):
+            expect(nav.get_by_role('link', name='Automations')).to_have_count(0)
+            for name in ('Dashboard', 'Goals'):
                 link = nav.get_by_role('link', name=name, exact=True)
                 link.click()
                 expect(link).to_have_attribute('aria-current', 'page')
@@ -371,9 +379,9 @@ def run_feature(feature, browser, url, evidence):
                     page.keyboard.press('Escape')
                     expect(metric).to_be_focused()
             page.go_back()
-            expect(page.get_by_role('region', name='Goals', exact=True)).to_be_visible()
+            expect(page.get_by_role('region', name='Dashboard', exact=True)).to_be_visible()
             page.go_forward()
-            expect(page.get_by_role('region', name='Automations', exact=True)).to_be_visible()
+            expect(page.get_by_role('region', name='Goals', exact=True)).to_be_visible()
             nav.get_by_role('link', name='Tasks', exact=True).click()
             expect(checklist).to_have_value('Review verification')
             expect(tracked).to_have_value('15')
@@ -398,7 +406,7 @@ def run_feature(feature, browser, url, evidence):
             target_box = calendar_target.bounding_box()
             assert target_box and min(target_box['width'], target_box['height']) >= 24
             for mode, role in [('table', 'table'), ('timeline', 'list')]:
-                page.get_by_role('button', name=mode.capitalize(), exact=True).click()
+                switch_layout(page, mode.capitalize())
                 view = page.get_by_role(role, name=f'Task {mode} for {PROJECT}', exact=True)
                 expect(view.get_by_role('button', name=f'Open details for {TASK}', exact=True)).to_be_visible()
                 expect(page.get_by_role('button', name=f'Open details for {TASK}', exact=True)).to_have_count(1)
@@ -415,6 +423,16 @@ def run_feature(feature, browser, url, evidence):
             expect(page.get_by_label(f'Checklist progress for {TASK}')).to_have_text('0/1 checklist items complete')
             expect(page.get_by_text(f'Tracked time for {TASK}: 15 minutes', exact=True)).to_be_visible()
             page.get_by_role('button', name='Workspace settings', exact=True).click()
+            settings = page.get_by_role('dialog', name='Workspace settings')
+            settings.get_by_role('button', name='Automations', exact=True).click()
+            settings.get_by_role('button', name='New rule', exact=True).click()
+            draft = settings.get_by_label('New automation name', exact=True)
+            draft.fill('Review new tasks')
+            settings.get_by_role('button', name='Tags', exact=True).click()
+            expect(draft).to_be_hidden()
+            settings.get_by_role('button', name='Automations', exact=True).click()
+            expect(draft).to_have_value('Review new tasks')
+            settings.get_by_role('button', name='Cancel', exact=True).click()
             page.get_by_role('button', name='People', exact=True).click()
             person = page.get_by_label('Person name', exact=True)
             person.fill('Unsaved person')
@@ -572,7 +590,7 @@ def run_feature(feature, browser, url, evidence):
             page.reload(wait_until='domcontentloaded')
             expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_count(2)
         elif feature == 'gantt':
-            page.get_by_role('button', name='Gantt', exact=True).click()
+            switch_layout(page, 'Gantt')
             page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
             page.get_by_label(f'Gantt start for {TASK}', exact=True).fill('2026-12-06')
             page.get_by_label(f'Gantt due for {TASK}', exact=True).fill('2026-12-08')
@@ -589,7 +607,7 @@ def run_feature(feature, browser, url, evidence):
             snapshot(page, evidence, 'gantt-calendar')
             page.get_by_role('button', name='List', exact=True).click()
             expect(page.get_by_role('list', name=f'Task Gantt for {PROJECT}', exact=True)).to_have_count(0)
-            page.get_by_role('button', name='Gantt', exact=True).click()
+            switch_layout(page, 'Gantt')
             expect(workweek).to_have_attribute('aria-pressed', 'true')
             page.reload(wait_until='domcontentloaded')
             page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()

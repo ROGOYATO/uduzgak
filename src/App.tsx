@@ -31,6 +31,7 @@ import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import type { WorkspaceMetadataCommands } from './WorkspaceMetadataPanels'
 import { useTaskTextEditing } from './TaskTextEditing'
 import { ShortcutGuide, useWorkspaceShortcuts, WorkspaceDialog } from './WorkspaceShortcuts'
+import type { ReactElement } from 'react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { GanttViewControls } from './GanttViewControls'
 import { WorkspaceProjectNavigation } from './WorkspaceProjectNavigation'
@@ -50,6 +51,7 @@ import { emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
 export interface AppProps extends TaskWorkItemCommands, ProjectManagementCommands, TaskDetailCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
+  automationSettings?: ReactElement
   onUndoOrder?: () => boolean
   state?: WorkspaceState
   onRestoreProject?: (projectId: string) => void | boolean
@@ -67,6 +69,7 @@ export interface AppProps extends TaskWorkItemCommands, ProjectManagementCommand
 
 export function App({
   state = emptyWorkspace,
+  automationSettings,
   onUndoOrder,
   onCreateTaskRelationship,
   onDeleteTaskRelationship,
@@ -583,6 +586,8 @@ export function App({
       <WorkspaceDialog dialog={settings} id="workspace-setup" title="Workspace settings" closeLabel="Close settings">
         {error ? <p>{error}</p> : null}
         <WorkspaceMetadataPanels
+          automationSettings={automationSettings}
+          automationCount={state.automations?.length ?? 0}
           areas={areas}
           activeProjects={activeProjects}
           customFields={customFields}

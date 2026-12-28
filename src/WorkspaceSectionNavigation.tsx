@@ -6,7 +6,6 @@ const sections = [
   ['workspace-content', 'Tasks'],
   ['workspace-dashboard', 'Dashboard'],
   ['workspace-goals', 'Goals'],
-  ['workspace-automations', 'Automations'],
   ['workspace-data-sync', 'Data & sync'],
 ] as const
 
@@ -61,7 +60,7 @@ export function WorkspaceSectionNavigation({ hasDataSettings = false }: { hasDat
           </svg>
         </div>
         {links.map(([id, label]) => (
-          <a key={id} title={label} aria-label={label} href={`#${id}`} aria-current={active === id ? 'page' : undefined}><WorkspaceIcon name={id} /><span>{label === 'Automations' ? 'Rules' : label === 'Data & sync' ? 'Sync' : label}</span></a>
+          <a key={id} title={label} aria-label={label} href={`#${id}`} aria-current={active === id ? 'page' : undefined}><WorkspaceIcon name={id} /><span>{label === 'Data & sync' ? 'Sync' : label}</span></a>
         ))}
         <ThemeSwitch />
       </nav>

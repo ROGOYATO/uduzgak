@@ -66,8 +66,7 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .workspace-section-nav:not([data-section="workspace-content"]) ~ #workspace-content,
 .workspace-section-nav:not([data-section="workspace-data-sync"]) ~ #workspace-data-sync,
 .workspace-section-nav:not([data-section="workspace-dashboard"]) ~ .workspace-secondary > #workspace-dashboard,
-.workspace-section-nav:not([data-section="workspace-goals"]) ~ .workspace-secondary > #workspace-goals,
-.workspace-section-nav:not([data-section="workspace-automations"]) ~ .workspace-secondary > #workspace-automations {
+.workspace-section-nav:not([data-section="workspace-goals"]) ~ .workspace-secondary > #workspace-goals {
   display: none;
 }
 .workspace-section-nav {

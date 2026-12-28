@@ -1,12 +1,50 @@
 import { useState } from 'react'
 import type { RefObject } from 'react'
 import type { useTaskViewPreferences } from './useTaskViewPreferences'
+import { useTaskMenu } from './useTaskMenu'
+import type { TaskViewMode } from './domain/view-preferences'
 import { isTaskViewMode } from './domain/view-preferences'
 import { selectValue, taskStatuses, taskPriorities } from './select-value'
 
 import { WorkspaceIcon } from './WorkspaceIcon'
 
-const views = ['list', 'board', 'calendar', 'table', 'timeline', 'gantt'] as const
+const views = [
+  { mode: 'list', alternate: 'table' },
+  { mode: 'board' },
+  { mode: 'calendar' },
+  { mode: 'timeline', alternate: 'gantt' },
+] as const
+
+function label(mode: TaskViewMode) {
+  return mode[0].toUpperCase() + mode.slice(1)
+}
+
+function LayoutChoice({ primary, alternate, current, onChange }: {
+  primary: TaskViewMode
+  alternate: TaskViewMode
+  current: TaskViewMode
+  onChange: (mode: TaskViewMode) => void
+}) {
+  const { open, trigger, panel, toggle, close } = useTaskMenu(undefined, 'start')
+  const title = label(primary) + ' layouts'
+  const active = current === alternate
+  return (
+    <>
+      <button type="button" ref={trigger} className="layout-trigger" aria-label={title} aria-description={active ? label(alternate) + ' selected' : undefined}
+        title={title} aria-expanded={open} onClick={toggle}>
+        {active && <span>{label(alternate)}</span>}<WorkspaceIcon name="chevron" />
+      </button>
+      {open && <div ref={panel} className="task-action-options layout-options" role="group" aria-label={title}>
+        {[primary, alternate].map(mode => (
+          <button key={mode} type="button" aria-pressed={mode === current}
+            onClick={() => {onChange(mode); close(true)}}>
+            <WorkspaceIcon name={mode} />{label(mode)}
+          </button>
+        ))}
+      </div>}
+    </>
+  )
+}
 
 interface TaskViewToolbarProps {
   resultCount: number
@@ -42,11 +80,16 @@ export function TaskViewToolbar({ resultCount, onHelp, view, taskSearchRef, show
     <>
       <div className="view-bar">
         <div role="group" aria-label="Task views" className="view-switcher">
-          {views.map(mode => (
-            <button type="button" key={mode} aria-pressed={taskViewMode === mode}
-              onClick={() => changeTaskViewMode(mode)}>
-              <WorkspaceIcon name={mode} />{mode[0]?.toUpperCase()}{mode.slice(1)}
-            </button>
+          {views.map(view => (
+            <div key={view.mode} className="view-tab" data-active={taskViewMode === view.mode ||
+              ('alternate' in view && taskViewMode === view.alternate)}>
+              <button type="button" aria-pressed={taskViewMode === view.mode}
+                onClick={() => changeTaskViewMode(view.mode)}>
+                <WorkspaceIcon name={view.mode} />{label(view.mode)}
+              </button>
+              {'alternate' in view && <LayoutChoice primary={view.mode} alternate={view.alternate}
+                current={taskViewMode} onChange={changeTaskViewMode} />}
+            </div>
           ))}
         </div>
         <div className="workspace-toolbar" role="region" aria-label="Task toolbar">
@@ -96,7 +139,12 @@ export function TaskViewToolbar({ resultCount, onHelp, view, taskSearchRef, show
                 if (isTaskViewMode(event.target.value)) {changeTaskViewMode(event.target.value)}
               }}
             >
-              {views.map(mode => <option key={mode} value={mode}>{mode[0]?.toUpperCase()}{mode.slice(1)}</option>)}
+              {views.map(view => 'alternate' in view ? (
+                <optgroup key={view.mode} label={label(view.mode) + ' layouts'}>
+                  <option value={view.mode}>{label(view.mode)}</option>
+                  <option value={view.alternate}>{label(view.alternate)}</option>
+                </optgroup>
+              ) : <option key={view.mode} value={view.mode}>{label(view.mode)}</option>)}
             </select>
           </div>
           {(savedViews.length > 0 || savedFilterSets.length > 0) && (

@@ -7,7 +7,7 @@
 .workspace-overview { min-height: 60px; justify-content: space-between }
 .view-heading { font-size: 19px; font-weight: 650; letter-spacing: -.03em }
 .view-heading svg { color: var(--accent); width: 21px; height: 21px }
-.activity-toggle,.toggle-projects,.task-action-trigger,.task-detail-trigger,.view-switcher button {
+.activity-toggle,.toggle-projects,.task-action-trigger,.task-detail-trigger,.view-tab > button {
   border: none; background: transparent; color: var(--muted);
 }
 .view-bar { margin-bottom: 12px; border-bottom: 1px solid var(--line) }
@@ -21,8 +21,17 @@
 @container (min-width: 611px) and (max-width: 929px) {
   .view-switcher { border-bottom: 1px solid var(--line) }
 }
-.view-switcher button { border-radius: 0; border-bottom: 2px solid transparent; padding: 10px 8px; margin-bottom: -1px }
-.view-switcher button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); font-weight: 650 }
+.view-tab { display: flex; border-bottom: 2px solid transparent; margin-bottom: -1px }
+.view-tab > button { padding: 10px 8px }
+.view-tab[data-active=true] { border-color: var(--accent) }
+.view-tab[data-active=true] > button { color: var(--accent); font-weight: 650 }
+.view-tab:has(.layout-trigger) > button:first-child { padding-right: 3px }
+.view-tab > .layout-trigger { min-width: 26px; padding-inline: 5px; gap: 4px; font-size: 12px }
+.layout-trigger span { border-left: 1px solid var(--line); padding-left: 7px }
+.layout-trigger svg { width: 13px; transform: rotate(90deg) }
+.layout-trigger[aria-expanded=true] svg { transform: rotate(-90deg) }
+.layout-options.task-action-options { width: 158px }
+.layout-options button[aria-pressed=true] { color: var(--accent); background: var(--tint) }
 .workspace-toolbar { padding: 6px 0; flex-wrap: wrap; gap: 7px }
 .workspace-search-field { flex: 1 1 140px }
 .workspace-search-input { max-width: 320px; position: relative; color: var(--muted) }

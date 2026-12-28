@@ -24,22 +24,23 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 
 ## Views and productivity
 
-The left rail switches between Tasks, Dashboard, Goals, Rules (Automations)
-and Sync (Data & sync). The theme switch remembers light or dark mode on this device. Create the first project in the center of the screen.
+The left rail switches between Tasks, Dashboard, Goals and Sync (Data & sync). The theme switch remembers light or dark mode on this device. Create the first project in the center of the screen.
 Focus moves to the task name. For later projects use **New project** in the
 sidebar or the plus icon beside the project picker on narrow screens.
 
 Use **Shift+N** for task entry, **Shift+F** to toggle filters and **?** for shortcuts. In a task description, Ctrl+Enter or Cmd+Enter saves the draft. The toolbar includes saved views and filter sets, and individual active filters can be removed directly.
 
-Use the view tabs or compact selector and **Filter** to sort, filter or save a
-view. Open a task by title to edit it on the right. The three dots beside
+The four primary views are **List**, **Board**, **Calendar** and **Timeline**.
+Open the arrow beside **List** for **Table**, or beside **Timeline** for **Gantt**.
+The compact selector groups these layouts under the same names.
+Use **Filter** to sort, filter or save a view. Open a task by title to edit it on the right. The three dots beside
 the project name open **Manage project** for lists and project settings.
 Choose one of eight project colors there or reset to the stable default.
 Use the pencil on a list to rename it. Move offers before and after destinations. In task details, expand Relationships, Time tracking, Attachments or Location and recurrence to edit those fields. With more than 100 relationship targets, search by title or page through the results. Your current selection stays available across searches.
 Right-click a List row or Board card or use its three-dot button to open
 details, rename, duplicate, save as a template, archive or delete. Escape
 returns focus to the button. Cards preview two lines of the description.
-**Workspace settings** shows one category at a time. Areas, custom fields, people and tags show counts. Switch categories without losing drafts. Use the pencil to rename an entry or expand a custom field to edit its definition.
+**Workspace settings** shows one category at a time. Areas, custom fields, people, tags and Automations show counts. Open **Automations** here to manage rules. Switch categories without losing drafts. Use the pencil to rename an entry or expand a custom field to edit its definition.
 
 | Capability | Implemented behavior |
 | --- | --- |
@@ -90,7 +91,7 @@ is enabled.
 
 ## Accessibility and interaction
 
-Tasks, Dashboard, Goals, Automations and Data & sync have separate
+Tasks, Dashboard, Goals and Data & sync have separate
 screens. Local URL fragments support direct links and browser history. Switching
 screens preserves in-memory editor drafts. Reloading restores saved data only.
 
