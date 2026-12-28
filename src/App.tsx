@@ -450,12 +450,6 @@ export function App({
                 <ProjectHeading section={section} color={projectColorValue(project.id, viewPreferences.projectColors)} />
                 {noTasks && visibleProjects.length === 1 && taskViewMode !== 'board' ? <FirstStep>{composer}</FirstStep> : composer}
               </div>
-              <ProjectTaskView section={section} interaction={compactInteraction} itemProps={taskWorkItemProps}
-                grouped={taskGroup !== 'none'} bulk={bulkSelectionMode}
-                calendar={{ focus: calendarMonths.get(project.id) ?? '', onDueDate: onChangeTaskDueDate,
-                  setFocus: month => changeCalendarMonth(project.id, month) }}
-                schedule={{ relationships, gantt }} board={board} field={boardField}
-                onChangeField={onChangeTaskCustomFieldValue} clearFilters={filtersActive ? resetBoardFilters : undefined} />
               <WorkspaceProjectManagement project={project} activeProjects={activeProjects}
                 color={viewPreferences.projectColors?.[project.id]}
                 onColorChange={color => {
@@ -475,6 +469,12 @@ export function App({
                 onProjectRemoved={projectId => {
                   if (effectiveProjectView === projectId) {updatePreferences({ projectView: 'all', listView: undefined })}
                 }} />
+              <ProjectTaskView section={section} interaction={compactInteraction} itemProps={taskWorkItemProps}
+                grouped={taskGroup !== 'none'} bulk={bulkSelectionMode}
+                calendar={{ focus: calendarMonths.get(project.id) ?? '', onDueDate: onChangeTaskDueDate,
+                  setFocus: month => changeCalendarMonth(project.id, month) }}
+                schedule={{ relationships, gantt }} board={board} field={boardField}
+                onChangeField={onChangeTaskCustomFieldValue} clearFilters={filtersActive ? resetBoardFilters : undefined} />
             </section>
           )
         })

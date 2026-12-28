@@ -34,7 +34,18 @@
 .task-tools details > :last-child { padding: 6px 2px 18px; border: none; color: var(--muted); font-size: 12px }
 .task-tools .time-tools li { display: flex; justify-content: space-between; align-items: center; margin-block: 6px }
 .project-management[open] { border: 1px solid var(--line); container-type: inline-size }
-.project-management > summary { margin-bottom: 10px }
+.project-management > summary { display: flex; gap: 12px; align-items: center; margin-bottom: 8px }
+.project-management > summary h3 { color: var(--ink) }
+.project-management > summary span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.project-management > summary svg { margin-left: auto }
+.project-config { display: grid; gap: 0 24px }
+@container (min-width: 860px) {
+  .project-config { grid-template-columns: 1fr 1fr }
+  .project-config .project-lists { border: 0; border-left: 1px solid var(--line); padding: 0 0 12px 24px }
+  .project-config form { grid-template-columns: minmax(0,1fr) auto }
+  .project-config form label { grid-column: 1/-1 }
+  .project-config form textarea { min-height: 70px }
+}
 .project-options, .hierarchy-order, .project-lists li, .hierarchy-order .relative-reorder-destinations > div {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
 }
@@ -49,7 +60,7 @@
 .hierarchy-order .relative-reorder:has([aria-expanded=true]) { order: 2; flex-basis: 100% }
 .hierarchy-order .relative-reorder-destinations > div { padding: 8px 0; border-bottom: 1px solid var(--line) }
 .hierarchy-order .relative-reorder-destinations span { flex: 1; font-size: 13px }
-.project-actions button:last-child { margin-left: auto }
+.project-actions .delete-project { margin-left: auto }
 @container (max-width: 540px) {
   .project-management .project-lists li > span { flex-basis: 70px; margin-right: 0 }
   .project-lists .hierarchy-order { order: 1; flex-basis: 100% }
@@ -75,3 +86,28 @@
 .parent-task svg { transform: rotate(180deg) }
 .detail-subtasks li svg { width: 13px }
 .detail-subtasks h3 small { margin-left: 6px }
+
+.workspace-templates { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(370px,100%),1fr)); gap: 20px; margin-block: 24px }
+.template-group { container-type: inline-size }
+@container (max-width: 380px) {
+  .project-management > summary { display: grid; gap: 2px 8px; grid-template-columns: 1fr auto }
+  .project-management > summary h3 { margin: 0 }
+  .project-management > summary svg { grid-column: 2; grid-row: 1/3 }
+}
+.template-group > ul { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(350px,100%),1fr)); gap: 14px; margin-top: 12px; align-items: start }
+.template-group > ul > li { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 10px 14px; padding: 16px; border-radius: 10px; border: 1px solid var(--line) }
+.template-group li > :is(strong,details,.template-actions) { grid-column: 1/-1 }
+.template-actions,.template-preview summary { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.template-actions { justify-content: space-between; border-top: 1px solid var(--line); padding-top: 12px }
+.template-actions [aria-label^=Create] { color: var(--accent); background: var(--tint); border-color: transparent; font-weight: 600 }
+.template-actions [aria-label^=Delete] { border: 0; color: var(--muted) }
+.template-preview summary { padding: 8px 0; font-weight: 400 }
+.template-preview summary span { color: var(--ink); font-weight: 600; margin-right: auto }
+.template-preview[open] summary svg { transform: rotate(90deg) }
+.template-contents { background: var(--paper); border-radius: 8px; max-height: min(54vh,440px); overflow: auto; padding: 6px 12px; font-size: 13px }
+.template-contents > p { padding: 6px 0 }
+.template-contents li { display: grid; gap: 4px; padding: 9px 0 }
+.template-contents li + li { border-top: 1px solid var(--line) }
+@container (max-width: 300px) {
+  .template-group > ul > li { grid-template-columns: minmax(0,1fr); padding: 12px; gap: 6px }
+}

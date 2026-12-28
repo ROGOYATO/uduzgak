@@ -24,7 +24,14 @@ export function ProjectHeading({ section, color }: { section: ProjectSection; co
       </p>
       <p className="project-visible-count">Showing {tasks.length} of {total} tasks</p>
       <a className="project-management-link" aria-label="Manage project" title="Manage project"
-        onClick={() => document.getElementById(`project-management-${project.id}`)?.setAttribute('open', '')}
+        aria-controls={`project-management-${project.id}`}
+        onClick={event => {
+          const panel = document.getElementById(`project-management-${project.id}`)
+          if (!panel) {return}
+          event.preventDefault()
+          panel.setAttribute('open', '')
+          panel.querySelector('summary')?.focus()
+        }}
         href={`#project-management-${encodeURIComponent(project.id)}`}>
         <WorkspaceIcon name="more" />
       </a>
