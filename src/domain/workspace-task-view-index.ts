@@ -21,7 +21,7 @@ export function deriveWorkspaceTaskIndex(state: WorkspaceState) {
   const tasksById = new Map<string, Task>()
   const activeTasksById = new Map<string, Task>()
   const listCounts = new Map<string, number>()
-  const subtaskCounts = new Map<string, number>()
+  const subtasksByParent = new Map<string, Array<Task>>()
   for (const task of state.tasks) {
     tasksById.set(task.id, task)
     if (!activeProjectIds.has(task.projectId)) {continue}
@@ -32,7 +32,11 @@ export function deriveWorkspaceTaskIndex(state: WorkspaceState) {
     activeTasks.push(task)
     activeTasksById.set(task.id, task)
     if (task.listId !== undefined) {listCounts.set(task.listId, (listCounts.get(task.listId) ?? 0) + 1)}
-    if (task.parentTaskId !== undefined) {subtaskCounts.set(task.parentTaskId, (subtaskCounts.get(task.parentTaskId) ?? 0) + 1)}
+    if (task.parentTaskId !== undefined) {
+      const children = subtasksByParent.get(task.parentTaskId)
+      if (children) {children.push(task)}
+      else {subtasksByParent.set(task.parentTaskId, [task])}
+    }
   }
   const relationshipsByTask = new Map<string, Array<TaskRelationship>>()
   for (const relationship of state.relationships ?? []) {
@@ -44,5 +48,5 @@ export function deriveWorkspaceTaskIndex(state: WorkspaceState) {
 
   const archivedTaskRoots = archivedTasks.filter(task => task.parentTaskId === undefined || tasksById.get(task.parentTaskId)?.archivedAt === undefined)
   return { activeProjects, archivedProjects, activeProjectIds, activeTasks, archivedTaskRoots, tasksById, activeTasksById,
-    relationshipsByTask, listCounts, subtaskCounts, tasksByProject: groupByProject(activeTasks), listsByProject: groupByProject(state.lists ?? []) }
+    relationshipsByTask, listCounts, subtasksByParent, tasksByProject: groupByProject(activeTasks), listsByProject: groupByProject(state.lists ?? []) }
 }

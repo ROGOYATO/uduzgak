@@ -5,7 +5,7 @@ import { WorkspaceIcon } from './WorkspaceIcon'
 import { ProjectHeading, ProjectTaskView } from './ProjectTaskView'
 import { GanttScheduleEditor } from './GanttScheduleEditor'
 import { TaskViewToolbar } from './TaskViewToolbar'
-import { TaskWorkItemControls } from './TaskWorkItem'
+import { TaskQuickFields, TaskWorkItemControls } from './TaskWorkItem'
 import type { TaskWorkItemCommands } from './TaskWorkItem'
 import { WorkspaceProjectManagement } from './WorkspaceProjectManagement'
 import type { ProjectManagementCommands } from './WorkspaceProjectManagement'
@@ -266,7 +266,7 @@ export function App({
     return {
       directory, textEditing, boardField, onChangeTaskCustomFieldValue,
       task, parentTask: task.parentTaskId === undefined ? undefined : index.tasksById.get(task.parentTaskId),
-      immediateSubtaskCount: index.subtaskCounts.get(task.id) ?? 0,
+      immediateSubtaskCount: index.subtasksByParent.get(task.id)?.length ?? 0,
       viewMode: taskViewMode, manualSort: taskSort === 'manual' && !effectiveCustomFieldSort,
       draggedRow, setDraggedRow,
       canChangeStatus: !!onChangeTaskStatus,
@@ -607,6 +607,8 @@ export function App({
       </WorkspaceDialog>
       {selectedTask ? (
         <TaskDetailPanel task={selectedTask} people={people} tags={tags} customFields={customFields}
+          parent={selectedTask.parentTaskId ? index.activeTasksById.get(selectedTask.parentTaskId) : undefined}
+          subtasks={index.subtasksByParent.get(selectedTask.id) ?? []} onNavigate={setDetailTaskId}
           lists={index.listsByProject.get(selectedTask.projectId) ?? []} activeProjects={activeProjects}
           relationshipEditing={relationshipEditing} customFieldEditing={customFieldEditing}
           subtaskEditing={hierarchy.task} taskChecklistEditing={taskChecklistEditing}
@@ -625,7 +627,7 @@ export function App({
               ) : null}
               <TaskWorkItemControls {...taskWorkItemProps(selectedTask)} />
             </section>
-          ) : null}
+          ) : <TaskQuickFields inspector {...taskWorkItemProps(selectedTask)} />}
         </TaskDetailPanel>
       ) : null}
     </main>

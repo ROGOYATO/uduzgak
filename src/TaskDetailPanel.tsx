@@ -1,5 +1,8 @@
+import { TaskPager } from './TaskPager'
+import { taskPageSize } from './domain/task-view-projections'
+import { boardStatusLabel } from './BoardStatusInteraction'
 import { WorkspaceIcon } from './WorkspaceIcon'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { getTaskTrackedMinutes } from './domain/task'
 import type { Task } from './domain/task'
@@ -43,11 +46,14 @@ interface TaskDetailPanelProps extends TaskDetailCommands {
   taskTimeEditing: ReturnType<typeof useTaskTimeEditing>
   reportError: (message: string | null) => void
   onClose: () => void
+  parent?: Task
+  subtasks: Array<Task>
+  onNavigate: (id: string) => void
   children?: ReactNode
 }
 
 export function TaskDetailPanel({
-  task, people, tags, customFields, lists, activeProjects,
+  task, parent, subtasks, onNavigate, people, tags, customFields, lists, activeProjects,
   relationshipEditing, customFieldEditing, subtaskEditing, taskChecklistEditing,
   textEditing, taskTimeEditing, reportError, onClose, children,
   onChangeTaskAssignee, onChangeTaskTag, onChangeTaskList, onChangeTaskProject,
@@ -78,8 +84,9 @@ export function TaskDetailPanel({
         </div>
         <button type="button" onClick={onClose} aria-label="Close task details"><WorkspaceIcon name="close" /></button>
       </div>
-      <TaskTextEditor task={task} editing={textEditing} />
-      {children}
+      {parent && <button className="parent-task" type="button" onClick={() => onNavigate(parent.id)}
+        aria-label={`Open parent task ${parent.title}`}><WorkspaceIcon name="chevron" />{parent.title}</button>}
+      <TaskTextEditor task={task} editing={textEditing}>{children}</TaskTextEditor>
       <TaskCustomFieldEditor task={task} fields={customFields} editing={customFieldEditing} />
       {people.length > 0 &&
       onChangeTaskAssignee ? (
@@ -127,6 +134,7 @@ export function TaskDetailPanel({
         </fieldset>
       ) : null}
       <TaskChecklistEditor task={task} editing={taskChecklistEditing} />
+      {subtasks.length > 0 && <Subtasks key={task.id} tasks={subtasks} onNavigate={onNavigate} />}
       <SubtaskCreator task={task} editing={subtaskEditing} />
       <div key={`tools-${task.id}`} className="task-tools">
         {relationshipEditing.canCreate && (
@@ -214,5 +222,27 @@ export function TaskDetailPanel({
         )}
       </div>
     </aside>
+  )
+}
+
+function Subtasks({ tasks, onNavigate }: { tasks: Array<Task>; onNavigate: (id: string) => void }) {
+  const [requested, setRequested] = useState(1)
+  const pageCount = Math.ceil(tasks.length / taskPageSize)
+  const page = Math.min(requested, pageCount)
+  return (
+    <section className="detail-subtasks">
+      <h3>Subtasks <small>{tasks.length}</small></h3>
+      {pageCount > 1 && <TaskPager label="Subtask page" count={tasks.length} page={page}
+        pageCount={pageCount} onChange={setRequested} />}
+      <ul>
+        {tasks.slice((page - 1) * taskPageSize, page * taskPageSize).map(child => (
+          <li key={child.id}>
+            <button type="button" aria-label={`Open subtask ${child.title}`} onClick={() => onNavigate(child.id)}>
+              {child.title}<small>{boardStatusLabel(child.status)}</small><WorkspaceIcon name="chevron" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

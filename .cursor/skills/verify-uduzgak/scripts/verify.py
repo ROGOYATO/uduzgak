@@ -341,6 +341,7 @@ def run_feature(feature, browser, url, evidence):
             page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
             expect(page.get_by_role('complementary', name='Task details')).to_be_visible()
             heading = page.get_by_role('heading', name=f'Task details: {TASK}', exact=True)
+            expect(page.get_by_label(f"Status in details for {TASK}", exact=True)).to_be_visible()
             expect(heading).to_be_focused()
             assert heading.bounding_box()['x'] >= nav.bounding_box()['x'] + nav.bounding_box()['width']
             snapshot(page, evidence, 'workspace-task-details')
