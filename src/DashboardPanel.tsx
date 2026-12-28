@@ -1,8 +1,13 @@
+import { useRef, useState } from 'react'
+import { DashboardTasks } from './DashboardTasks'
+import type { ReportSource } from './DashboardTasks'
+import type { ReportScope } from './domain/reporting'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import type { DashboardDistributionItem, DashboardViewModel } from './domain/dashboard'
 
 export interface DashboardPanelProps {
   dashboard: DashboardViewModel
+  source?: ReportSource
 }
 
 function formatPercent(value: number): string {
@@ -10,9 +15,12 @@ function formatPercent(value: number): string {
   return `${rounded}%`
 }
 
-function Distribution({ title, items }: {
+type Metric = (scope: ReportScope, label: string, content: string | number) => string | number | React.JSX.Element
+
+function Distribution({ title, items, metric }: {
+  metric: Metric
   title: string
-  items: Array<DashboardDistributionItem<string>>
+  items: Array<DashboardDistributionItem<'todo' | 'doing' | 'done' | 'low' | 'normal' | 'high'>>
 }) {
   let end = 0
   const segments = []
@@ -35,7 +43,7 @@ function Distribution({ title, items }: {
           {items.map(item => (
             <p key={item.key}>
               <span aria-hidden="true" style={{ backgroundColor: `var(--${item.key})` }} />
-              {item.label}: {item.count} ({formatPercent(item.percent)})
+              {metric(item.key, item.label, `${item.label}: ${item.count} (${formatPercent(item.percent)})`)}
             </p>
           ))}
         </div>
@@ -44,7 +52,17 @@ function Distribution({ title, items }: {
   )
 }
 
-export function DashboardPanel({ dashboard }: DashboardPanelProps) {
+export function DashboardPanel({ dashboard, source }: DashboardPanelProps) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [selection, setSelection] = useState<{ scope: ReportScope; label: string }>()
+  const metric: Metric = (scope, label, content) => source ? (
+    <button type="button" className="report-metric" aria-haspopup="dialog"
+      aria-description={String(content)} aria-label={`Show tasks: ${label}`} onClick={() => {
+        setSelection({ scope, label })
+        dialog.current?.showModal()
+      }}>{content}</button>
+  ) : content
+
   return (
     <section id="workspace-dashboard" tabIndex={-1} aria-labelledby="dashboard-heading">
       <header className="collection-heading">
@@ -54,15 +72,15 @@ export function DashboardPanel({ dashboard }: DashboardPanelProps) {
       <div aria-label="Dashboard KPIs">
         <article aria-label="Active Tasks">
           <h3>Active Tasks</h3>
-          <p>{dashboard.kpis.activeTasks}</p>
+          <p>{metric('active', 'Active Tasks', dashboard.kpis.activeTasks)}</p>
         </article>
         <article aria-label="Completed Tasks">
           <h3>Completed Tasks</h3>
-          <p>{dashboard.kpis.completedTasks}</p>
+          <p>{metric('done', 'Completed Tasks', dashboard.kpis.completedTasks)}</p>
         </article>
         <article aria-label="Open Tasks">
           <h3>Open Tasks</h3>
-          <p>{dashboard.kpis.openTasks}</p>
+          <p>{metric('open', 'Open Tasks', dashboard.kpis.openTasks)}</p>
         </article>
         <article aria-label="Completion">
           <h3>Completion</h3>
@@ -71,22 +89,22 @@ export function DashboardPanel({ dashboard }: DashboardPanelProps) {
         </article>
         <article aria-label="Overdue Tasks">
           <h3>Overdue Tasks</h3>
-          <p>{dashboard.kpis.overdueTasks}</p>
+          <p>{metric('overdue', 'Overdue Tasks', dashboard.kpis.overdueTasks)}</p>
         </article>
       </div>
 
-      <Distribution title="Task status" items={dashboard.taskStatus} />
-      <Distribution title="Task priority" items={dashboard.taskPriority} />
+      <Distribution metric={metric} title="Task status" items={dashboard.taskStatus} />
+      <Distribution metric={metric} title="Task priority" items={dashboard.taskPriority} />
 
       <section className="attention" aria-label="Due-date attention">
         <h3>Due-date attention</h3>
-        <p className="attention-count">Attention now: {dashboard.attention.attentionNow}</p>
+        <p className="attention-count">{metric('attention', 'Attention now', `Attention now: ${dashboard.attention.attentionNow}`)}</p>
         <div>
-          <p>Overdue: {dashboard.attention.overdue}</p>
-          <p>Due today: {dashboard.attention.dueToday}</p>
-          <p>Upcoming: {dashboard.attention.upcoming}</p>
-          <p>Unscheduled: {dashboard.attention.unscheduled}</p>
-          <p>Total open: {dashboard.attention.totalOpen}</p>
+          <p>{metric('overdue', 'Overdue', `Overdue: ${dashboard.attention.overdue}`)}</p>
+          <p>{metric('dueToday', 'Due today', `Due today: ${dashboard.attention.dueToday}`)}</p>
+          <p>{metric('upcoming', 'Upcoming', `Upcoming: ${dashboard.attention.upcoming}`)}</p>
+          <p>{metric('unscheduled', 'Unscheduled', `Unscheduled: ${dashboard.attention.unscheduled}`)}</p>
+          <p>{metric('open', 'Total open', `Total open: ${dashboard.attention.totalOpen}`)}</p>
         </div>
       </section>
 
@@ -96,7 +114,8 @@ export function DashboardPanel({ dashboard }: DashboardPanelProps) {
         <div>
           {dashboard.projects.map((project) => (
             <p key={project.projectId}>
-              {project.projectName}: {project.doneTasks} / {project.totalTasks} ({formatPercent(project.completionPercent)})
+              {metric({ projectId: project.projectId }, project.projectName,
+                `${project.projectName}: ${project.doneTasks} / ${project.totalTasks} (${formatPercent(project.completionPercent)})`)}
               <progress aria-label={project.projectName} max={100} value={project.completionPercent} />
             </p>
           ))}
@@ -115,6 +134,18 @@ export function DashboardPanel({ dashboard }: DashboardPanelProps) {
           ))}
         </div>
       </section>
+      {source && (
+        <dialog ref={dialog} className="side-panel report-panel" closedby="any" aria-labelledby="report-title"
+          onClose={() => setSelection(undefined)}>
+          <header>
+            <h2 id="report-title">{selection?.label}</h2>
+            <button type="button" aria-label="Back to dashboard" onClick={() => dialog.current?.close()}>
+              <WorkspaceIcon name="close" />
+            </button>
+          </header>
+          {selection && <DashboardTasks source={source} scope={selection.scope} />}
+        </dialog>
+      )}
     </section>
   )
 }

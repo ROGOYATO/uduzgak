@@ -1,3 +1,4 @@
+import type { Task } from './task'
 import { summarizeGoalProgress } from './goal-progress'
 
 import type { GoalProgressSummary } from './goal-progress'
@@ -52,6 +53,27 @@ function completionPercent(done: number, total: number): number {
   return total === 0 ? 0 : (done / total) * 100
 }
 
+type DueBucket = Exclude<keyof OpenTaskDueDateReport, 'totalOpen'>
+export type ReportScope = 'active' | 'open' | 'attention' | DueBucket | Task['status'] | Task['priority'] | { projectId: string }
+
+function dueBucket(task: Task, reportDate: string): DueBucket {
+  if (!task.dueDate) {return 'unscheduled'}
+  if (task.dueDate < reportDate) {return 'overdue'}
+  return task.dueDate === reportDate ? 'dueToday' : 'upcoming'
+}
+
+export function reportTasks(workspace: WorkspaceState, reportDate: string, scope: ReportScope) {
+  const archived = new Set(workspace.projects.filter(p => p.archivedAt !== undefined).map(p => p.id))
+  return workspace.tasks.filter(task => {
+    if (task.archivedAt !== undefined || archived.has(task.projectId)) {return false}
+    if (typeof scope === 'object') {return task.projectId === scope.projectId}
+    if (scope === 'active' || scope === task.status || scope === task.priority) {return true}
+    if (task.status === 'done') {return false}
+    const bucket = dueBucket(task, reportDate)
+    return scope === 'open' || scope === bucket || (scope === 'attention' && (bucket === 'dueToday' || bucket === 'overdue'))
+  })
+}
+
 /** Derive all dashboard counts in a single task pass and preserve project order. */
 export function deriveWorkspaceReportingSnapshot(
   workspace: WorkspaceState,
@@ -86,10 +108,7 @@ export function deriveWorkspaceReportingSnapshot(
 
     if (task.status === 'done') {continue}
     openTaskDueDates.totalOpen++
-    if (task.dueDate === undefined) {openTaskDueDates.unscheduled++}
-    else if (task.dueDate < reportDate) {openTaskDueDates.overdue++}
-    else if (task.dueDate === reportDate) {openTaskDueDates.dueToday++}
-    else {openTaskDueDates.upcoming++}
+    openTaskDueDates[dueBucket(task, reportDate)]++
   }
 
   taskStatus.completionPercent = completionPercent(taskStatus.done, taskStatus.total)

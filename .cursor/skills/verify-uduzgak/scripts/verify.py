@@ -359,6 +359,13 @@ def run_feature(feature, browser, url, evidence):
                 expect(skip).to_have_attribute('href', link.get_attribute('href'))
                 expect(page.locator('div.workspace-secondary > section:visible')).to_have_count(1)
                 expect(page.locator('#workspace-content')).to_be_hidden()
+                if name == 'Dashboard':
+                    metric = region.get_by_role('button', name='Show tasks: Active Tasks')
+                    metric.click()
+                    report = page.get_by_role('dialog', name='Active Tasks')
+                    expect(report.get_by_text(TASK, exact=True)).to_be_visible()
+                    page.keyboard.press('Escape')
+                    expect(metric).to_be_focused()
             page.go_back()
             expect(page.get_by_role('region', name='Goals', exact=True)).to_be_visible()
             page.go_forward()

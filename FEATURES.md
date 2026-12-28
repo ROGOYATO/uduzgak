@@ -53,8 +53,8 @@ returns focus to the button. Cards preview two lines of the description.
 | Preferences | Per-view filters/sort, shared project focus and List grouping; saved filter sets and saved views |
 | Bulk actions | Edit status and priority directly. On narrow screens, More fields reveals dates, tags, people, custom fields and project/list moves. Selection changes cancel pending delete confirmation. Archive, restore and delete apply to the selected visible tasks. |
 | Templates | Preview saved lists, tasks, subtasks and checklists before copying. Choose a destination for Task templates. Copies receive fresh IDs. |
-| Automations | Collapsed trigger, condition and action summaries, incomplete-rule indicators, local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
-| Goals and dashboard | Compact manual or linked-Task goals with expandable editors, searchable pages of up to 100 tasks per linked goal, progress, counts, distribution charts, due-date attention and Project completion |
+| Automations | Editable starter for prioritizing new tasks, paused by default. Collapsed trigger, condition and action summaries, incomplete-rule indicators, local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
+| Goals and dashboard | Guided manual or linked-Task goals with expandable editors, searchable pages of up to 100 tasks per linked goal, progress, counts, distribution charts, due-date attention and Project completion. Open a task count, distribution or project to review matching tasks and change their status in a side panel. |
 
 List, Board, Calendar, Table, Timeline, Gantt, activity history, relationship targets and linked goals share previous, next and direct page controls.
 

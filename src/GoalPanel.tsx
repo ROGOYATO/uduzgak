@@ -204,7 +204,11 @@ export function GoalPanel({
     <section id="workspace-goals" tabIndex={-1} aria-label="Goals">
       <CollectionHeader title="Goals" headingId="goals-heading" icon="workspace-goals"
         count={state.goals?.length ?? 0} action="New goal" onCreate={addGoal}
-        hint="Track a number or measure progress as you complete linked tasks.">
+        hint="Choose how to measure progress."
+        starters={[
+          { title: 'Track a number', description: 'Set a target and update your progress manually.', prepare: () => setTargetType('manual') },
+          { title: 'Track linked tasks', description: 'Count completed tasks automatically.', prepare: () => setTargetType('linkedTasks') },
+        ]}>
         <label htmlFor="new-goal-name">New Goal name</label>
         <input
           id="new-goal-name" autoFocus placeholder="e.g. Launch readiness"
@@ -239,6 +243,9 @@ export function GoalPanel({
         />
         </>}
         <button type="submit" disabled={!name.trim()}>Add Goal</button>
+        <p className="creation-help">{targetType === 'linkedTasks'
+          ? 'After saving, open the goal and select the tasks that count toward it.'
+          : 'Enter a target and the amount already completed.'}</p>
       </CollectionHeader>
       {(state.goals ?? []).map((goal) => (
         <GoalEditor

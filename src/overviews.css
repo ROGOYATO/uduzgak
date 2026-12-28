@@ -72,3 +72,27 @@
   .distribution { justify-content: center }
   .completion-ring { display: none }
 }
+
+.report-metric { color: inherit; font: inherit; text-align: left; padding: 0; border: 0; background: transparent }
+.report-metric:hover:not(:disabled) { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
+#workspace-dashboard article .report-metric::after { content: ""; position: absolute; inset: 0; border-radius: 12px }
+#workspace-dashboard article:has(.report-metric:hover) { border-color: var(--accent) }
+.workspace-secondary .report-panel h2 { margin: 0; font-size: 20px }
+.report-panel ul { flex: 1; padding: 12px 20px; overflow: auto }
+.report-panel li { padding: 14px 0; display: flex; align-items: center; gap: 10px; justify-content: space-between }
+.report-panel li + li { border-top: 1px solid var(--line) }
+.report-panel select { flex: none }
+.report-panel small { display: block; margin-top: 4px }
+
+.collection-starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 22px auto 0 }
+.collection-starters button { display: grid; width: min(100%,245px); align-content: start; text-align: left; padding: 16px }
+.collection-starters button:hover { border-color: var(--accent) }
+.collection-starters strong { color: var(--accent) }
+.collection-starters small { font-weight: 400 }
+.workspace-secondary .creation-help { grid-column: 1/-1; margin: 6px 0 0 }
+@media (min-width: 980px) {
+  .creation-form > .creation-help { grid-row: 3 }
+  .creation-form .rule-switch { align-self: center }
+}
+
+.creation-form .rule-switch { display: flex; align-items: center; gap: 6px; min-height: 34px }
