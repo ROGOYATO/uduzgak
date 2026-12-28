@@ -7,10 +7,7 @@ import type { TaskCalendarSection } from './task-calendar'
 import { groupTasks } from './task-group'
 import type { TaskGroup, TaskGroupBucket } from './task-group'
 import type { TaskList } from './task-list'
-import { createTaskTableRows } from './task-table'
-import type { TaskTableRow } from './task-table'
-import { createTaskTimelineItems, timelineBounds } from './task-timeline'
-import type { TaskTimelineItem } from './task-timeline'
+import { timelineBounds } from './task-timeline'
 import type { TaskViewMode } from './view-preferences'
 import { groupByProject } from './workspace-task-view-index'
 
@@ -27,21 +24,10 @@ interface TaskPageInput {
 }
 
 type TaskViewProjection =
-  | { mode: 'table'; rows: Array<TaskTableRow> }
-  | { mode: 'timeline'; items: Array<TaskTimelineItem>; start?: string; end?: string }
+  | { mode: 'timeline'; scheduleTasks: Array<Task>; start?: string; end?: string }
   | { mode: 'board'; columns: Array<TaskBoardColumn> }
   | { mode: 'calendar'; sections: Array<TaskCalendarSection> }
-  | { mode: 'gantt'; scheduleTasks: Array<Task> }
   | { mode: 'list'; groups: Array<TaskGroupBucket> }
-
-function projectView(mode: Exclude<TaskViewMode, 'gantt' | 'list' | 'timeline' | 'calendar'>, tasks: Array<Task>, lists: Array<TaskList>): TaskViewProjection {
-  switch (mode) {
-    case 'board':
-      return { mode, columns: createTaskBoardColumns(tasks) }
-    case 'table':
-      return { mode, rows: createTaskTableRows(tasks, lists) }
-  }
-}
 
 /** Count tasks across projects. A heading never consumes a page slot. */
 export function createTaskPage({ mode, group, matches, projects, listsByProject, requestedPage, calendarMonths }: TaskPageInput) {
@@ -69,16 +55,14 @@ export function createTaskPage({ mode, group, matches, projects, listsByProject,
       const tasks = days.flatMap(day => day.tasks)
       const projection: TaskViewProjection = mode === 'calendar'
         ? { mode, sections: days }
-        : { mode, items: createTaskTimelineItems(days), ...timelineBounds(matched) }
+        : { mode, scheduleTasks: matched, ...timelineBounds(matched) }
       return { project, projectLists, tasks, onOtherPage: matched.length > 0 && !tasks.length, projection }
     }
-    if (mode !== 'list') {
+    if (mode === 'board') {
       const tasks = pageCount > 1
         ? matched.slice(Math.max(0, start - first), Math.max(0, end - first))
         : matched
-      const projection: TaskViewProjection = mode === 'gantt'
-        ? { mode, scheduleTasks: matched }
-        : projectView(mode, tasks, projectLists)
+      const projection: TaskViewProjection = { mode, columns: createTaskBoardColumns(tasks) }
       return { project, projectLists, tasks, onOtherPage: matched.length > 0 && tasks.length === 0, projection }
     }
 

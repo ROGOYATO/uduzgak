@@ -8,10 +8,8 @@ import { createProject } from './domain/project'
 it.each([
   ['list', 'Task list page'],
   ['board', 'Board page'],
-  ['table', 'Table page'],
   ['timeline', 'Timeline page'],
   ['calendar', 'Calendar page'],
-  ['gantt', 'Gantt page'],
 ])('searches all tasks and limits bulk edits to the current %s page', (mode, label) => {
   const now = '2026-12-15T00:00:00.000Z'
   const project = createProject({ id: 'demo', name: 'Release', now })
@@ -87,15 +85,15 @@ it('retains Gantt dates and dependencies across pages, including the critical-on
   })
   const relationships = [{ id: 'link', type: 'blocks' as const, sourceTaskId: '0', targetTaskId: '100', createdAt: now }]
   render(<App state={{ projects: [project], tasks, relationships }} />)
-  fireEvent.change(screen.getByLabelText('Task view'), { target: { value: 'gantt' } })
+  fireEvent.change(screen.getByLabelText('Task view'), { target: { value: 'timeline' } })
   fireEvent.click(screen.getByLabelText('Critical tasks only in Gantt overview'))
-  expect(screen.getByLabelText('Gantt date range').textContent).toContain('2026-12-31')
+  expect(screen.getByLabelText('Timeline date range').textContent).toContain('2026-12-31')
   expect(screen.queryByLabelText('Select task Review 100')).toBeNull()
   fireEvent.click(screen.getByLabelText('Select visible critical Gantt tasks'))
   expect(screen.getByLabelText<HTMLInputElement>('Select task Review 0').checked).toBe(true)
   expect(screen.getByLabelText<HTMLInputElement>('Select task Review 1').checked).toBe(false)
   fireEvent.click(screen.getByLabelText('Next page'))
-  expect(screen.getByLabelText('Gantt date range').textContent).toContain('2026-12-01')
+  expect(screen.getByLabelText('Timeline date range').textContent).toContain('2026-12-01')
   expect(screen.getByLabelText('Gantt dependencies for Release')).toBeTruthy()
   expect(screen.getAllByLabelText(/^Select task Review/)).toHaveLength(1)
 })

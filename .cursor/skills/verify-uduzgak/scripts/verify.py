@@ -109,13 +109,6 @@ def stored_workspace(page):
     })""")
 
 
-def switch_layout(page, mode):
-    parent = {'Table': 'List', 'Gantt': 'Timeline'}.get(mode)
-    if parent:
-        page.get_by_role('button', name=f'{parent} layouts', exact=True).click()
-    page.get_by_role('button', name=mode, exact=True).click()
-
-
 def verify_large_import(page, target, evidence):
     backup = json.loads(target.read_text(encoding='utf-8'))
     task = backup['workspace']['tasks'][0]
@@ -132,8 +125,8 @@ def verify_large_import(page, target, evidence):
         assert len(json.loads(stored_workspace(page))['workspace']['tasks']) == count
 
     restore(large, 257)
-    for mode in ('Board', 'Table', 'List'):
-        switch_layout(page, mode)
+    for mode in ('Board', 'Timeline', 'List'):
+        page.get_by_role('button', name=mode, exact=True).click()
         expect(page.locator('[id^="task-open-"]')).to_have_count(100)
     status = page.get_by_label('Status for Row 0', exact=True)
     status.select_option('doing')
@@ -390,14 +383,14 @@ def run_feature(feature, browser, url, evidence):
             picker = page.get_by_label('Task view', exact=True)
             expect(picker).to_be_visible()
             expect(picker).to_have_value('board')
-            picker.select_option('table')
-            table = page.get_by_role('table', name=f'Task table for {PROJECT}', exact=True)
+            expect(picker.locator('option')).to_have_text(['List', 'Board', 'Calendar', 'Timeline'])
+            picker.select_option('list')
+            rows = page.get_by_role('list', name=f'Task list for {PROJECT}', exact=True)
             for width in (390, 320):
                 page.set_viewport_size({'width': width, 'height': 900})
-                expect(table.get_by_role('columnheader')).to_have_count(5)
-                cells = table.get_by_role('cell')
-                expect(cells).to_have_count(5)
-                assert cells.evaluate_all('(cells) => cells.every(cell => cell.getBoundingClientRect().right <= innerWidth)')
+                fields = rows.locator('.task-quick-fields :is(input,select)')
+                expect(fields).to_have_count(4)
+                assert fields.evaluate_all('(fields) => fields.every(field => field.getBoundingClientRect().right <= innerWidth)')
             picker.select_option('calendar')
             page.set_viewport_size({'width': 1440, 'height': 1000})
             expect(page.get_by_role('button', name='Calendar', exact=True)).to_have_attribute('aria-pressed', 'true')
@@ -405,12 +398,14 @@ def run_feature(feature, browser, url, evidence):
             expect(calendar_target).to_be_visible()
             target_box = calendar_target.bounding_box()
             assert target_box and min(target_box['width'], target_box['height']) >= 24
-            for mode, role in [('table', 'table'), ('timeline', 'list')]:
-                switch_layout(page, mode.capitalize())
-                view = page.get_by_role(role, name=f'Task {mode} for {PROJECT}', exact=True)
+            expect(page.get_by_role('group', name='Task views', exact=True).get_by_role('button')).to_have_count(4)
+            for mode in ('list', 'timeline'):
+                page.get_by_role('button', name=mode.capitalize(), exact=True).click()
+                view = page.get_by_role('list', name=f'Task {mode} for {PROJECT}', exact=True)
                 expect(view.get_by_role('button', name=f'Open details for {TASK}', exact=True)).to_be_visible()
                 expect(page.get_by_role('button', name=f'Open details for {TASK}', exact=True)).to_have_count(1)
-                expect(page.get_by_role('complementary', name='Task details').get_by_label(f'Status for {TASK}', exact=True)).to_be_visible()
+                status = 'Status in details' if mode == 'list' else 'Status'
+                expect(page.get_by_role('complementary', name='Task details').get_by_label(f'{status} for {TASK}', exact=True)).to_be_visible()
                 page.set_viewport_size({'width': 390, 'height': 900})
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 snapshot(page, evidence, f'workspace-{mode}-mobile')
@@ -590,13 +585,14 @@ def run_feature(feature, browser, url, evidence):
             page.reload(wait_until='domcontentloaded')
             expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_count(2)
         elif feature == 'gantt':
-            switch_layout(page, 'Gantt')
+            page.get_by_role('button', name='Timeline', exact=True).click()
             page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
-            page.get_by_label(f'Gantt start for {TASK}', exact=True).fill('2026-12-06')
-            page.get_by_label(f'Gantt due for {TASK}', exact=True).fill('2026-12-08')
-            page.get_by_role('button', name=f'Apply Gantt schedule for {TASK}', exact=True).press('Enter')
+            page.get_by_label(f'Start date for {TASK}', exact=True).fill('2026-12-06')
+            page.get_by_label(f'Due date for {TASK}', exact=True).fill('2026-12-08')
+            page.get_by_role('button', name=f'Apply dates for {TASK}', exact=True).press('Enter')
             expect(page.get_by_label(f'Start date for {TASK}', exact=True)).to_have_value('2026-12-06')
             expect(page.get_by_label(f'Due date for {TASK}', exact=True)).to_have_value('2026-12-08')
+            page.get_by_text('Planning tools', exact=True).click()
             page.get_by_role('button', name='Show Gantt working-day analysis', exact=True).click()
             workweek = page.get_by_role('button', name='Use Sunday-Thursday Gantt workweek', exact=True)
             workweek.click()
@@ -606,13 +602,15 @@ def run_feature(feature, browser, url, evidence):
             expect(page.get_by_role('list', name='Gantt non-working dates')).to_contain_text('2026-12-07')
             snapshot(page, evidence, 'gantt-calendar')
             page.get_by_role('button', name='List', exact=True).click()
-            expect(page.get_by_role('list', name=f'Task Gantt for {PROJECT}', exact=True)).to_have_count(0)
-            switch_layout(page, 'Gantt')
+            expect(page.get_by_role('list', name=f'Task timeline for {PROJECT}', exact=True)).to_have_count(0)
+            page.get_by_role('button', name='Timeline', exact=True).click()
+            page.get_by_text('Planning tools', exact=True).click()
             expect(workweek).to_have_attribute('aria-pressed', 'true')
             page.reload(wait_until='domcontentloaded')
             page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
             expect(page.get_by_label(f'Start date for {TASK}', exact=True)).to_have_value('2026-12-06')
             expect(page.get_by_label(f'Due date for {TASK}', exact=True)).to_have_value('2026-12-08')
+            page.get_by_text('Planning tools', exact=True).click()
             page.get_by_role('button', name='Show Gantt working-day analysis', exact=True).click()
             expect(workweek).to_have_attribute('aria-pressed', 'true')
             expect(page.get_by_role('list', name='Gantt non-working dates')).to_contain_text('2026-12-07')

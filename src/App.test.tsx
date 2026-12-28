@@ -60,7 +60,7 @@ describe('App', () => {
     const gantt = renderToStaticMarkup(
       <App
         state={state}
-        initialViewPreferences={{ ...createDefaultViewPreferences(), viewMode: 'gantt' }}
+        initialViewPreferences={{ ...createDefaultViewPreferences(), viewMode: 'timeline' }}
       />,
     )
 

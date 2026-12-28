@@ -29,7 +29,7 @@ describe('WorkspaceRoot filtered Gantt dependencies', () => {
       createDefaultViewPreferences(),
       {
         projectView: project.id,
-        viewMode: 'gantt',
+        viewMode: 'timeline',
         query: 'Alpha',
       },
     )
@@ -43,7 +43,7 @@ describe('WorkspaceRoot filtered Gantt dependencies', () => {
     )
 
     const gantt = screen.getByRole('list', {
-      name: 'Task Gantt for Robotics Research',
+      name: 'Task timeline for Robotics Research',
     })
 
     expect(within(gantt).getByText('Alpha visible')).toBeTruthy()

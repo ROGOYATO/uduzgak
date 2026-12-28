@@ -27,7 +27,7 @@ authenticated and non-applying.
 
 ## Operating Context
 
-The same workspace supports List, Board, Calendar, Table, Timeline and Gantt
+The same workspace supports List, Board, Calendar and Timeline
 views, with shared Task data and view-specific preferences. Users can work
 without internet access. Backups, archived work, and optional Room transport
 are distinct from routine task editing.

@@ -260,11 +260,7 @@ export function App({
   } = bulk.archived
   const bulkSelectionMode = bulk.enabled
   const compactInteraction = {
-    onChangeTaskPriority, onChangeTaskDueDate,
-    onStatus: onChangeTaskStatus && ((id: string, status: TaskStatus) => {
-      const task = index.activeTasksById.get(id)
-      if (task) {board.select(task, status, false)}
-    }),
+    onChangeTaskDueDate,
     selectedTaskId,
     selectedTaskIds: selectedVisibleTaskIdSet,
     onSelectTask: changeVisibleTaskSelection,
@@ -292,7 +288,7 @@ export function App({
     onError: setError,
     onChangeSchedule: onChangeTaskGanttSchedule,
     schedules: sections.flatMap(({ tasks, projection }) =>
-      projection.mode === 'gantt' && tasks.length ? [projection.scheduleTasks] : []),
+      projection.mode === 'timeline' && tasks.length ? [projection.scheduleTasks] : []),
     visibleTaskIdSet,
     relationships,
     onSelect: bulk.select,
@@ -442,8 +438,11 @@ export function App({
       ) : null}
 
 
-      {taskViewMode === 'gantt' && activeProjects.length > 0 ? (
-        <div className="schedule-tools"><GanttViewControls {...gantt.controls} /></div>
+      {taskViewMode === 'timeline' && activeProjects.length > 0 ? (
+        <details className="planning-tools">
+          <summary>Planning tools{gantt.controls.criticalOnly || gantt.controls.workingCriticalOnly ? ' · Critical only' : ''}</summary>
+          <div className="schedule-tools"><GanttViewControls {...gantt.controls} /></div>
+        </details>
       ) : null}
 
       {activeProjects.length === 0 ? (
@@ -630,12 +629,15 @@ export function App({
           reportError={setError} onClose={closeTaskDetails}>
           {taskViewMode !== 'list' && taskViewMode !== 'board' ? (
             <section key={selectedTask.id} className="task-detail-quick-edit" aria-label="Task properties">
-              {taskViewMode === 'gantt' ? (
+              {taskViewMode === 'timeline' ? (
                 <GanttScheduleEditor
                   task={selectedTask} gantt={gantt} onChangeTaskMilestone={onChangeTaskMilestone}
+                  onChangeTaskStartDate={onChangeTaskStartDate} onChangeTaskDueDate={onChangeTaskDueDate}
                   onCaptureTaskGanttBaseline={onCaptureTaskGanttBaseline} />
               ) : null}
-              <TaskWorkItemControls {...taskWorkItemProps(selectedTask)} />
+              <TaskWorkItemControls {...taskWorkItemProps(selectedTask)}
+                onChangeTaskStartDate={taskViewMode === 'timeline' && gantt.canSchedule ? undefined : onChangeTaskStartDate}
+                onChangeTaskDueDate={taskViewMode === 'timeline' && gantt.canSchedule ? undefined : onChangeTaskDueDate} />
             </section>
           ) : <TaskQuickFields inspector {...taskWorkItemProps(selectedTask)} />}
         </TaskDetailPanel>

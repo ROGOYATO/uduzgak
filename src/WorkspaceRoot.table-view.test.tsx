@@ -12,7 +12,7 @@ import {
 import { MemoryStore } from './MemoryStore.test-helper'
 import { WorkspaceRoot } from './WorkspaceRoot'
 
-describe('WorkspaceRoot Table view', () => {
+describe('WorkspaceRoot List columns', () => {
   it('renders fixed Task columns in the selected sort order', () => {
     const store = createWorkspaceStore(new MemoryStore())
     const ids = [
@@ -43,7 +43,7 @@ describe('WorkspaceRoot Table view', () => {
       {
         projectView: project.id,
         sort: 'title',
-        viewMode: 'table',
+        viewMode: 'list',
       },
     )
 
@@ -55,26 +55,16 @@ describe('WorkspaceRoot Table view', () => {
       />,
     )
 
-    const table = screen.getByRole('table', {
-      name: 'Task table for Robotics Research',
-    })
-    const headers = within(table)
-      .getAllByRole('columnheader')
-      .map((header) => header.textContent)
-    expect(headers).toEqual(['Title', 'Status', 'Priority', 'Due date', 'List'])
-
-    const rows = within(table).getAllByRole('row').slice(1)
-    expect(
-      rows.map((row) =>
-        within(row)
-          .getAllByRole('cell')
-          .map((cell) => cell.textContent),
-      ),
-    ).toEqual([
-      ['Alpha notes', 'To do', 'Normal', 'No due date', 'No list'],
-      ['Beta review', 'Doing', 'High', '2026-09-12', 'Lab'],
-      ['Publish results', 'Done', 'Low', '2026-09-10', 'Lab'],
-    ])
+    const listView = screen.getByRole('list', { name: 'Task list for Robotics Research' })
+    const rows = within(listView).getAllByRole('listitem')
+    expect(rows.map(row => within(row).getByRole('button', { name: /^Open details for/ }).textContent))
+      .toEqual(['Alpha notes', 'Beta review', 'Publish results'])
+    expect(within(rows[0]).getByText('No list')).toBeTruthy()
+    expect(within(rows[1]).getByText('Lab')).toBeTruthy()
+    expect(within(rows[2]).getByText('Lab')).toBeTruthy()
+    expect(rows.map(row => within(row).getByLabelText<HTMLSelectElement>(/^Status for /).value)).toEqual(['todo', 'doing', 'done'])
+    expect(rows.map(row => within(row).getByLabelText<HTMLSelectElement>(/^Priority for /).value)).toEqual(['normal', 'high', 'low'])
+    expect(rows.map(row => within(row).getByLabelText<HTMLInputElement>(/^Due date for /).value)).toEqual(['', '2026-09-12', '2026-09-10'])
     expect(ids).toEqual([])
   })
 })

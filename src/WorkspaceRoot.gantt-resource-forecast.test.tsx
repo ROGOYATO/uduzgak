@@ -13,8 +13,8 @@ class MemoryStore implements KeyValueStore {
   setItem(key: string, value: string) { this.data.set(key, value) }
 }
 
-function fixture({ shared = true, mode = 'gantt', scheduled = true }: {
-  shared?: boolean; mode?: 'gantt' | 'list'; scheduled?: boolean
+function fixture({ shared = true, mode = 'timeline', scheduled = true }: {
+  shared?: boolean; mode?: 'timeline' | 'list'; scheduled?: boolean
 } = {}) {
   const store = createWorkspaceStore(new MemoryStore())
   let serial = 0

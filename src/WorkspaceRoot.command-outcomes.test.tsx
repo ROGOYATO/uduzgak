@@ -54,7 +54,7 @@ it('retains Task and Project drafts on rejection and accepts a deliberate retry'
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open details for Second task' }))
   expect(screen.queryByRole('complementary', { name: 'Task details' })).toBeNull()
   openTaskDetails('Original')
-  input('Task view', 'table')
+  input('Task view', 'timeline')
   input('Task view', 'list')
   const title = screen.getByLabelText('Title for Original')
   expect(title).toHaveProperty('value', 'Changed')

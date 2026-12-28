@@ -15,7 +15,8 @@ import { MemoryStore } from './MemoryStore.test-helper'
 import { WorkspaceRoot } from './WorkspaceRoot'
 
 describe('WorkspaceRoot compact task views', () => {
-  it.each(['table', 'timeline'] as const)('%s shows one entry per task and edits the selected task in the details panel', async (viewMode) => {
+  it('Timeline shows one entry per task and edits the selected task in the details panel', async () => {
+    const viewMode = 'timeline'
     const user = userEvent.setup()
     const store = createWorkspaceStore(new MemoryStore())
     const ids = ['project-1', 'task-beta', 'task-alpha', 'task-low']
@@ -57,17 +58,13 @@ describe('WorkspaceRoot compact task views', () => {
     if (!projectSection) {throw new Error('Expected section')}
     const projectView = within(projectSection)
 
-    const role = viewMode === 'table' ? 'table' : 'list'
+    const role = 'list'
     const name = `Task ${viewMode} for Robotics Research`
     const compactView = within(projectView.getByRole(role, { name }))
     expect(compactView.getAllByRole('button', { name: /^Open details for/ }).map(button => button.textContent)).toEqual([
       'Alpha notes', 'Beta review', 'Low-priority cleanup',
     ])
-    expect(compactView.getAllByRole('button', { name: /^Change due date for/ })).toHaveLength(viewMode === 'table' ? 3 : 1)
-    if (viewMode === 'table') {
-      expect(compactView.getAllByRole('button', { name: /^Change priority for/ })).toHaveLength(3)
-      expect(compactView.getAllByRole('button', { name: /^Change status for/ })).toHaveLength(3)
-    }
+    expect(compactView.getAllByRole('button', { name: /^Change due date for/ })).toHaveLength(1)
     expect(projectView.getAllByRole('button', { name: /^Open details for/ })).toHaveLength(3)
     expect(projectView.queryByRole('heading', { name: 'High' })).toBeNull()
     expect(screen.queryByLabelText('Status for Alpha notes')).toBeNull()
@@ -79,16 +76,11 @@ describe('WorkspaceRoot compact task views', () => {
     await user.selectOptions(detail.getByLabelText('Status for Alpha notes'), 'doing')
     expect(store.getState().tasks.find(task => task.id === alpha.id)?.status).toBe('doing')
     fireEvent.change(detail.getByLabelText('Due date for Alpha notes'), { target: { value: '2026-09-15' } })
-    if (viewMode === 'table') {
-      const row = compactView.getByRole('row', { name: /Alpha notes/ })
-      expect(row.textContent).toContain('Doing')
-      expect(row.textContent).toContain('2026-09-15')
-    } else {
-      expect(compactView.getAllByRole('listitem').map(item => item.getAttribute('aria-label'))).toEqual([
-        '2026-09-12 timeline item Beta review', '2026-09-15 timeline item Alpha notes',
-        'No due date timeline item Low-priority cleanup',
-      ])
-    }
+    await user.click(detail.getByRole('button', { name: 'Apply dates for Alpha notes' }))
+    expect(compactView.getAllByRole('listitem').map(item => item.getAttribute('aria-label'))).toEqual([
+      '2026-09-12 timeline item Beta review', '2026-09-15 timeline item Alpha notes',
+      'No due date timeline item Low-priority cleanup',
+    ])
     openTaskActions('Alpha notes')
     expect(detail.getByRole('button', { name: 'Duplicate task Alpha notes' })).toBeTruthy()
     await user.click(detail.getByRole('button', { name: 'Close task details' }))
@@ -108,7 +100,7 @@ describe('WorkspaceRoot compact task views', () => {
     await user.click(screen.getByRole('button', { name: 'Archive task Alpha notes' }))
     expect(screen.queryByRole('complementary', { name: 'Task details' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Open details for Alpha notes' })).toBeNull()
-    const nextTitle = viewMode === 'table' ? 'Beta review' : 'Low-priority cleanup'
+    const nextTitle = 'Low-priority cleanup'
     expect(document.activeElement).toBe(screen.getByRole('button', { name: `Open details for ${nextTitle}` }))
     expect(ids).toEqual([])
   })

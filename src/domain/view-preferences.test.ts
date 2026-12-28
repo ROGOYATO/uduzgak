@@ -40,7 +40,7 @@ describe('view preferences', () => {
     expect(getTaskViewMode(current)).toBe('list')
     expect(isTaskViewMode('matrix')).toBe(false)
 
-    for (const mode of ['list', 'board', 'calendar', 'table', 'timeline', 'gantt'] as const) {
+    for (const mode of ['list', 'board', 'calendar', 'timeline'] as const) {
       expect(isTaskViewMode(mode)).toBe(true)
       const next = updateViewPreferences(current, { viewMode: mode })
       expect(getTaskViewMode(next)).toBe(mode)

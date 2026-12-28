@@ -37,18 +37,12 @@ it('only projects the chosen mode while preserving its display order and heading
     { key: '2026-10-20', label: '2026-10-20', tasks: [tasks[1]] },
     { key: 'undated', label: 'No due date', tasks: [tasks[0]] },
   ])
-  const gantt = projectView('gantt')
-  if (gantt.mode !== 'gantt') {throw new Error('Missing Gantt projection')}
-  expect(gantt).toEqual({ mode: 'gantt', scheduleTasks: tasks })
 })
 
-it('projects Timeline and Table in their native display order', () => {
+it('orders Timeline rows by date and preserves the whole schedule', () => {
   const timeline = projectView('timeline')
   if (timeline.mode !== 'timeline') {throw new Error('Missing Timeline projection')}
-  expect(timeline.items.map(item => item.task.id)).toEqual(['first', 'second'])
-  const table = projectView('table')
-  if (table.mode !== 'table') {throw new Error('Missing Table projection')}
-  expect(table.rows.map(row => [row.taskId, row.list])).toEqual([['second', 'No list'], ['first', 'No list']])
+  expect(timeline.scheduleTasks).toEqual(tasks)
 })
 
 it('carries a group across pages and counts only tasks across project boundaries', () => {
@@ -79,9 +73,6 @@ it('carries a group across pages and counts only tasks across project boundaries
   expect(boardEnd.sections[1].projection).toMatchObject({
     columns: [{ tasks: [last] }, { tasks: [] }, { tasks: [] }],
   })
-  const tableEnd = createTaskPage({ ...input, mode: 'table', requestedPage: 2 })
-  expect(tableEnd.visibleTasks).toEqual([open[99], open[100], last])
-  expect(tableEnd.sections[1].projection).toMatchObject({ mode: 'table', rows: [{ taskId: last.id }] })
   const calendar = createTaskPage({ ...input, mode: 'calendar' })
   expect(calendar.visibleTasks).toEqual([done, ...open.slice(0, 99)])
   expect(createTaskPage({ ...input, mode: 'calendar', requestedPage: 2 }).visibleTasks)

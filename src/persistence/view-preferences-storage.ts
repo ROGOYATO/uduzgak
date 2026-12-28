@@ -1,5 +1,6 @@
 import { isProjectColor } from '../domain/project-color'
 import { isRecord } from './raw-document'
+import type { RawRecord } from './raw-document'
 import { normalizeDateCustomFieldValue } from '../domain/custom-field'
 import { normalizeTaskGanttNonWorkingDates } from '../domain/task-gantt'
 import type { CustomFieldTaskFilter } from '../domain/task-filter'
@@ -251,9 +252,8 @@ function isValidGanttExcludedDates(value: unknown): boolean {
   }
 }
 
-function isValidPreferences(value: unknown): value is ViewPreferences {
+function isValidPreferences(value: RawRecord): value is RawRecord & ViewPreferences {
   return (
-    isRecord(value) &&
     typeof value.projectView === 'string' &&
     value.projectView.length > 0 &&
     typeof value.query === 'string' &&
@@ -292,6 +292,24 @@ function isValidPreferences(value: unknown): value is ViewPreferences {
   )
 }
 
+// Collapse former layouts at the storage boundary. Keep the active layout's filters on collisions.
+export function parseViewPreferences(value: unknown): ViewPreferences | null {
+  if (!isRecord(value) || Array.isArray(value) || Array.isArray(value.filterSortByView)) {return null}
+  const next = { ...value }
+  const filters = isRecord(value.filterSortByView) ? { ...value.filterSortByView } : undefined
+  for (const [old, current] of [['table', 'list'], ['gantt', 'timeline']] as const) {
+    if (filters && old in filters) {
+      if (!isValidTaskViewFilterSortState(filters[old]) ||
+        (current in filters && !isValidTaskViewFilterSortState(filters[current]))) {return null}
+      if (value.viewMode === old || !(current in filters)) {filters[current] = filters[old]}
+      delete filters[old]
+    }
+    if (value.viewMode === old) {next.viewMode = current}
+  }
+  if (filters) {next.filterSortByView = filters}
+  return isValidPreferences(next) ? next : null
+}
+
 export function loadViewPreferences(
   storage: KeyValueStore,
 ): ViewPreferences {
@@ -311,14 +329,7 @@ export function loadViewPreferences(
     const parsed: unknown = JSON.parse(raw)
     const migration = migrateViewPreferencesStorageDocument(parsed)
 
-    if (
-      migration === null ||
-      !isValidPreferences(migration.document.preferences)
-    ) {
-      return createDefaultViewPreferences()
-    }
-
-    return migration.document.preferences
+    return parseViewPreferences(migration?.document.preferences) ?? createDefaultViewPreferences()
   } catch {
     return createDefaultViewPreferences()
   }

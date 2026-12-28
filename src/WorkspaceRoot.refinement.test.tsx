@@ -210,26 +210,26 @@ it('keeps separate drafts when navigating between a parent and its subtasks', ()
   expect(screen.getByLabelText('Title for Follow up')).toHaveProperty('value', 'Call tomorrow')
 })
 
-it('updates table cells without opening details and returns focus on Escape', () => {
+it('edits status, priority and both dates in one list row without opening details', () => {
   const { store } = fixture()
-  click('List layouts')
-  click('Table')
-  click('Change status for Review, To do')
-  click('Doing')
-  click('Change priority for Review, Normal')
-  click('High')
-  click('Change due date for Review, No due date')
-  const input = screen.getByLabelText('Schedule Review')
-  fireEvent.keyDown(input, { key: 'Escape' })
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Change due date for Review, No due date' }))
-  click('Change due date for Review, No due date')
-  fill('Schedule Review', '2026-12-31')
-  click('Apply')
-  expect(store.getState().tasks[0]).toMatchObject({ status: 'doing', priority: 'high', dueDate: '2026-12-31' })
+  fill('Status for Review', 'doing')
+  fill('Priority for Review', 'high')
+  fill('Start date for Review', '2026-12-29')
+  fill('Due date for Review', '2026-12-31')
+  expect(store.getState().tasks[0]).toMatchObject({
+    status: 'doing', priority: 'high', startDate: '2026-12-29', dueDate: '2026-12-31',
+  })
   expect(screen.queryByRole('complementary', { name: 'Task details' })).toBeNull()
-  click('Change due date for Review, 2026-12-31')
-  click('Clear')
+  fill('Due date for Review', '')
   expect(store.getState().tasks[0]?.dueDate).toBeUndefined()
+})
+
+it('returns focus to the inline scheduler when dismissed', () => {
+  fixture()
+  click('Timeline')
+  click('Change due date for Review, No due date')
+  fireEvent.keyDown(screen.getByLabelText('Schedule Review'), { key: 'Escape' })
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Change due date for Review, No due date' }))
 })
 
 it.each(['Calendar', 'Timeline'])('schedules undated work directly in %s', view => {
@@ -262,21 +262,15 @@ it('keeps example rules paused and lets the user start with linked goals', () =>
   expect(store.getState().goals?.[0]?.targetType).toBe('linkedTasks')
 })
 
-it('keeps alternate layouts under their parent view and restores keyboard focus', () => {
+it('offers exactly the same four views on desktop and mobile without alternate modes', () => {
   fixture()
-  for (const [parent, alternate] of [['List', 'Table'], ['Timeline', 'Gantt']]) {
-    const layouts = parent + ' layouts'
-    const trigger = screen.getByRole('button', { name: layouts })
-    expect(screen.queryByRole('button', { name: alternate })).toBeNull()
-    click(layouts)
-    fireEvent.keyDown(screen.getByRole('button', { name: alternate }), { key: 'Escape' })
-    expect(document.activeElement).toBe(trigger)
-    expect(trigger.getAttribute('aria-expanded')).toBe('false')
-    click(layouts)
-    click(alternate)
-    expect(document.activeElement).toBe(trigger)
-    expect(screen.getByLabelText('Task view')).toHaveProperty('value', alternate.toLowerCase())
-    click(parent)
-    expect(screen.getByLabelText('Task view')).toHaveProperty('value', parent.toLowerCase())
+  const toolbar = screen.getByRole('group', { name: 'Task views' })
+  const labels = ['List', 'Board', 'Calendar', 'Timeline']
+  expect(Array.from(toolbar.querySelectorAll('button'), button => button.textContent)).toEqual(labels)
+  const picker = screen.getByLabelText<HTMLSelectElement>('Task view')
+  expect(Array.from(picker.options, option => option.text)).toEqual(labels)
+  for (const name of labels) {
+    click(name)
+    expect(picker.value).toBe(name.toLowerCase())
   }
 })

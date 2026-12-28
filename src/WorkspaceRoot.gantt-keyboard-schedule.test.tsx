@@ -27,7 +27,7 @@ describe('WorkspaceRoot keyboard-accessible Gantt scheduling', () => {
 
     const initialViewPreferences = updateViewPreferences(
       createDefaultViewPreferences(),
-      { projectView: project.id, viewMode: 'gantt' },
+      { projectView: project.id, viewMode: 'timeline' },
     )
 
     render(
@@ -40,13 +40,13 @@ describe('WorkspaceRoot keyboard-accessible Gantt scheduling', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Open details for Keyboard schedule' }))
     const start = screen.getByLabelText<HTMLInputElement>(
-      'Gantt start for Keyboard schedule',
+      'Start date for Keyboard schedule',
     )
     const due = screen.getByLabelText<HTMLInputElement>(
-      'Gantt due for Keyboard schedule',
+      'Due date for Keyboard schedule',
     )
     const apply = screen.getByRole('button', {
-      name: 'Apply Gantt schedule for Keyboard schedule',
+      name: 'Apply dates for Keyboard schedule',
     })
 
     fireEvent.change(start, { target: { value: '2026-10-14' } })
@@ -71,6 +71,15 @@ describe('WorkspaceRoot keyboard-accessible Gantt scheduling', () => {
       startDate: '2026-10-14',
       dueDate: '2026-10-16',
     })
+    expect(screen.getByRole('complementary', { name: 'Task details' }).querySelectorAll('input[type=date]')).toHaveLength(2)
+    fireEvent.change(start, { target: { value: '' } })
+    fireEvent.change(due, { target: { value: '2026-10-19' } })
+    fireEvent.click(apply)
+    expect(store.getState().tasks[0].startDate).toBeUndefined()
+    expect(store.getState().tasks[0].dueDate).toBe('2026-10-19')
+    fireEvent.change(due, { target: { value: '' } })
+    fireEvent.click(apply)
+    expect(store.getState().tasks[0].dueDate).toBeUndefined()
     expect(ids).toEqual([])
   })
 })

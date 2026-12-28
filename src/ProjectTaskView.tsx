@@ -2,8 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { BoardColumn, boardStatusLabel } from './BoardStatusInteraction'
 import { GanttProjectOverview } from './GanttProjectOverview'
 import { TaskCalendarView } from './TaskCalendarView'
-import { TaskTableView, TaskTimelineView } from './TaskCompactViews'
-import type { RowInteraction } from './TaskCompactViews'
+import type { RowInteraction } from './TaskRowHeading'
 import { TaskWorkItem } from './TaskWorkItem'
 import { WorkflowBoard } from './WorkflowBoard'
 import { WorkspaceIcon } from './WorkspaceIcon'
@@ -63,6 +62,9 @@ export function ProjectTaskView({ section, interaction, itemProps, bulk, grouped
       projectSummary.total === 0 ? 'No tasks yet.' : 'No matching tasks.'}</p>
   }
 
+  const listNames = projection.mode === 'list' && section.projectLists.length
+    ? new Map(section.projectLists.map(list => [list.id, list.name])) : null
+
   function renderTask(task: Task): ReactNode {
     const selected = interaction.selectedTaskIds.has(task.id)
     if (bulk && projection.mode === 'list') {
@@ -79,6 +81,7 @@ export function ProjectTaskView({ section, interaction, itemProps, bulk, grouped
     }
     return (
       <TaskWorkItem key={`task:${task.id}`} {...itemProps(task)} selected={selected}
+        listName={listNames ? listNames.get(task.listId ?? '') ?? 'No list' : undefined}
         detailsOpen={interaction.selectedTaskId === task.id} onOpenDetails={() => interaction.onOpenTask(task.id)}
         onSelect={checked => {
           interaction.onSelectTask(task.id, checked)
@@ -90,14 +93,10 @@ export function ProjectTaskView({ section, interaction, itemProps, bulk, grouped
   }
 
   switch (projection.mode) {
-    case 'table':
-      return <TaskTableView projectName={project.name} rows={projection.rows} interaction={interaction} />
-    case 'timeline':
-      return <TaskTimelineView projectName={project.name} items={projection.items} start={projection.start} end={projection.end} interaction={interaction} />
     case 'calendar':
       return <TaskCalendarView {...calendar} sections={projection.sections} interaction={interaction} />
-    case 'gantt':
-      return <GanttProjectOverview {...schedule} projectName={project.name} tasks={projection.scheduleTasks} pageTasks={tasks} interaction={interaction} />
+    case 'timeline':
+      return <GanttProjectOverview {...schedule} projectName={project.name} tasks={projection.scheduleTasks} start={projection.start} end={projection.end} pageTasks={tasks} interaction={interaction} />
     case 'board':
       return (
         <>
@@ -127,11 +126,11 @@ export function ProjectTaskView({ section, interaction, itemProps, bulk, grouped
       return (
         <>
           {!bulk && (
-            <div className="list-labels" aria-hidden="true">
-              <span>Task name</span><span>Status</span><span>Priority</span><span>Start date</span><span>Due date</span>
+            <div className="list-labels" data-lists={!!listNames} aria-hidden="true">
+              <span>Task name</span>{listNames && <span>List</span>}<span>Status</span><span>Priority</span><span>Start date</span><span>Due date</span>
             </div>
           )}
-          <ul>
+          <ul aria-label={`Task list for ${project.name}`}>
             {projection.groups.flatMap(bucket => [
               grouped && <li key={`group:${bucket.key}`}><h3>{bucket.label}</h3></li>,
               ...bucket.tasks.map(renderTask),

@@ -8,7 +8,7 @@ type FilterSortState = Pick<
   'query' | 'status' | 'priority' | 'dueDate' | 'sort'
 >
 type FilterSortByView = Partial<
-  Record<'list' | 'board' | 'calendar' | 'table' | 'timeline' | 'gantt', FilterSortState>
+  Record<'list' | 'board' | 'calendar' | 'timeline', FilterSortState>
 >
 
 describe('per-view Task filters and sorts', () => {

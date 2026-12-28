@@ -48,13 +48,13 @@ function periodBounds(anchor: number, period: Period) {
   return [start, date.getTime() / 86_400_000 - 1]
 }
 
-export function useScheduleRange(earliest: number, latest: number, view: 'Gantt' | 'Timeline') {
+export function useScheduleRange(earliest: number, latest: number) {
   const [period, setPeriod] = useState<Period>('Fit')
   const [anchor, setAnchor] = useState<number>()
   const hasDates = Number.isFinite(earliest)
   const [first, last] = !hasDates || period === 'Fit' ? [earliest, latest] : periodBounds(anchor ?? earliest, period)
   const span = last - first + 1
-  const controls = hasDates && <div className="date-actions" role="group" aria-label={`${view} range`}>
+  const controls = hasDates && <div className="date-actions" role="group" aria-label="Timeline range">
       {(['Fit', 'Week', 'Month', 'Year'] as const).map(value =>
         <button key={value} type="button" aria-pressed={period === value} onClick={() => {
           setAnchor(value === 'Fit' ? undefined : anchor ?? earliest)

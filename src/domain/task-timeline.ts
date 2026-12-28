@@ -1,10 +1,4 @@
-import type { TaskCalendarSection } from './task-calendar'
 import type { Task } from './task'
-
-export interface TaskTimelineItem {
-  task: Task
-  dueDateLabel: string
-}
 
 export function timelineBounds(tasks: ReadonlyArray<Task>) {
   let start: string | undefined
@@ -17,14 +11,4 @@ export function timelineBounds(tasks: ReadonlyArray<Task>) {
     if (!end || finish > end) {end = finish}
   }
   return { start, end }
-}
-
-export function createTaskTimelineItems(days: ReadonlyArray<TaskCalendarSection>): Array<TaskTimelineItem> {
-  const items: Array<TaskTimelineItem> = []
-  for (const day of days) {
-    for (const task of day.tasks) {
-      items.push({ task, dueDateLabel: day.label })
-    }
-  }
-  return items
 }

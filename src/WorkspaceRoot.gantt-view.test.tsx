@@ -34,13 +34,13 @@ function renderCriticalGanttWorkspace({ conflicting = false } = {}) {
   commands.addTaskRelationship('blocks', alpha.id, side.id)
   const initialViewPreferences = updateViewPreferences(
     createDefaultViewPreferences(),
-    { projectView: project.id, viewMode: 'gantt' },
+    { projectView: project.id, viewMode: 'timeline' },
   )
   render(<WorkspaceRoot store={store} commands={commands} initialViewPreferences={initialViewPreferences} />)
   return { store, commands, alpha, beta, side, ids }
 }
 
-const overview = () => screen.getByRole('list', { name: 'Task Gantt for Demo' })
+const overview = () => screen.getByRole('list', { name: 'Task timeline for Demo' })
 const dependencies = () => screen.getByRole('list', { name: 'Gantt dependencies for Demo' })
 
 describe('WorkspaceRoot Gantt view', () => {
@@ -66,7 +66,7 @@ describe('WorkspaceRoot Gantt view', () => {
       {
         projectView: project.id,
         sort: 'title',
-        viewMode: 'gantt',
+        viewMode: 'timeline',
       },
     )
 
@@ -79,18 +79,22 @@ describe('WorkspaceRoot Gantt view', () => {
     )
 
     const gantt = screen.getByRole('list', {
-      name: 'Task Gantt for Robotics Research',
+      name: 'Task timeline for Robotics Research',
     })
     expect(
       within(gantt)
         .getAllByRole('listitem')
         .map((item) => item.getAttribute('aria-label')),
     ).toEqual([
-      '2026-09-14 to 2026-09-16 Gantt item Alpha scheduled',
-      'Unscheduled Gantt item Beta missing start',
-      'Unscheduled Gantt item Delta unscheduled',
-      'Unscheduled Gantt item Gamma missing due',
+      '2026-09-14 to 2026-09-16 timeline item Alpha scheduled',
+      '2026-09-17 timeline item Beta missing start',
+      'No due date timeline item Delta unscheduled',
+      'Starts 2026-09-18 timeline item Gamma missing due',
     ])
+    expect(within(gantt).getByLabelText('Schedule bar for Alpha scheduled').draggable).toBe(true)
+    expect(within(gantt).getByLabelText('Schedule bar for Beta missing start').draggable).toBe(false)
+    expect(within(gantt).getByLabelText('Schedule bar for Gamma missing due').draggable).toBe(false)
+    expect(within(gantt).getByRole('button', { name: 'Change due date for Delta unscheduled, No due date' })).toBeTruthy()
     expect(within(gantt).getAllByText('Unscheduled')).toHaveLength(3)
     expect(ids).toEqual([])
   })
@@ -265,7 +269,7 @@ it('loads saved Gantt workweek and holiday exceptions into the initial working-d
   commands.changeTaskDueDate(task.id, '2026-10-19')
   const before = JSON.stringify(store.getState())
   render(<WorkspaceRoot store={store} commands={commands} initialViewPreferences={{
-    ...createDefaultViewPreferences(), projectView: project.id, viewMode: 'gantt',
+    ...createDefaultViewPreferences(), projectView: project.id, viewMode: 'timeline',
     ganttWorkingWeek: 'sun-thu', ganttNonWorkingDates: ['2026-10-19'],
   }} />)
   fireEvent.click(screen.getByRole('button', { name: 'Show Gantt working-day analysis' }))
@@ -301,7 +305,7 @@ it('reveals optional derived Gantt working dates without changing Task schedules
 it('keeps short durations visible and preserves dates when changing Gantt periods', () => {
   const { store } = renderCriticalGanttWorkspace()
   const before = store.getState().tasks
-  const ranges = within(screen.getByRole('group', { name: 'Gantt range' }))
+  const ranges = within(screen.getByRole('group', { name: 'Timeline range' }))
   fireEvent.click(ranges.getByRole('button', { name: 'Year' }))
   expect(screen.getByLabelText('Schedule bar for Side task').getAttribute('data-short')).toBe('true')
   fireEvent.click(ranges.getByRole('button', { name: 'Next period' }))

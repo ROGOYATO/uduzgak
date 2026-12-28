@@ -2,6 +2,7 @@ import { isRecord, hasOnlyKeys } from './raw-document'
 import type { ViewPreferences } from '../domain/view-preferences'
 import type { WorkspaceState } from '../domain/workspace'
 import {
+  parseViewPreferences,
   loadViewPreferences,
   saveViewPreferences,
 } from './view-preferences-storage'
@@ -35,17 +36,6 @@ function invalidBackup(): never {
   throw new Error('Workspace backup is invalid')
 }
 
-function createReadOnlyStore(raw: string): KeyValueStore {
-  return {
-    getItem() {
-      return raw
-    },
-    setItem() {
-      throw new Error('Validation store is read-only')
-    },
-  }
-}
-
 function validateWorkspace(value: unknown): WorkspaceState {
   try {
     return parseWorkspace(value)
@@ -55,19 +45,8 @@ function validateWorkspace(value: unknown): WorkspaceState {
 }
 
 function validateViewPreferences(value: unknown): ViewPreferences {
-  const preferences = loadViewPreferences(
-    createReadOnlyStore(
-      JSON.stringify({
-        version: 1,
-        preferences: value,
-      }),
-    ),
-  )
-
-  if (JSON.stringify(preferences) !== JSON.stringify(value)) {
-    invalidBackup()
-  }
-
+  const preferences = parseViewPreferences(value)
+  if (!preferences) {invalidBackup()}
   return preferences
 }
 

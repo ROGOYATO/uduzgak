@@ -128,7 +128,7 @@ describe('BrowserApp Custom Field filtering and sorting', () => {
         .checked,
     ).toBe(true)
 
-    change('Task view', 'table')
+    change('Task view', 'timeline')
     expect(screen.getByRole('button', { name: 'Open details for Alpha task' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Open details for Beta task' })).toBeNull()
 

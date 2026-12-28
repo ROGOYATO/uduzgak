@@ -29,6 +29,7 @@ export interface TaskWorkItemCommands extends TaskActionCommands {
 }
 
 interface TaskWorkItemProps extends TaskWorkItemCommands, TaskCustomFieldCommands {
+  listName?: string
   boardField?: CustomFieldDefinition
   directory: TaskDirectory
   textEditing: ReturnType<typeof useTaskTextEditing>
@@ -172,7 +173,7 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
 }
 
 export function TaskWorkItemControls({
-  task, parentTask, immediateSubtaskCount, viewMode, manualSort, menuRef, onInspect, onRename,
+  task, listName, parentTask, immediateSubtaskCount, viewMode, manualSort, menuRef, onInspect, onRename,
   canChangeStatus, projectTasks, board, onReordered,
   onTaskRemoved, reportError, onMoveTask, onMoveTaskBefore, onMoveTaskAfter,
   onChangeTaskPriority, onChangeTaskStartDate, onChangeTaskDueDate,
@@ -216,6 +217,7 @@ export function TaskWorkItemControls({
         <span>Subtask of {parentTask.title}</span>
       ) : null}
 
+      {listName && <span className="task-list-name" title={listName}><span className="sr">List </span>{listName}</span>}
       <TaskQuickFields task={task} viewMode={viewMode} board={board} canChangeStatus={canChangeStatus}
         onChangeTaskPriority={onChangeTaskPriority} onChangeTaskStartDate={onChangeTaskStartDate}
         onChangeTaskDueDate={onChangeTaskDueDate} />

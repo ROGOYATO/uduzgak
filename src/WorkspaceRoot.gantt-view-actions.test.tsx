@@ -38,7 +38,7 @@ describe('WorkspaceRoot Gantt view Task details', () => {
         projectView: project.id,
         sort: 'title',
         group: 'priority',
-        viewMode: 'gantt',
+        viewMode: 'timeline',
       },
     )
 
@@ -58,7 +58,7 @@ describe('WorkspaceRoot Gantt view Task details', () => {
     const projectView = within(projectSection)
 
     expect(
-      projectView.getByRole('list', { name: 'Task Gantt for Robotics Research' }),
+      projectView.getByRole('list', { name: 'Task timeline for Robotics Research' }),
     ).toBeTruthy()
     expect(projectView.getAllByRole('button', { name: /Open details for/ })).toHaveLength(3)
     expect(projectView.queryByRole('heading', { name: 'High' })).toBeNull()
@@ -73,7 +73,7 @@ describe('WorkspaceRoot Gantt view Task details', () => {
     await user.selectOptions(screen.getByLabelText('Task view'), 'list')
 
     expect(
-      projectView.queryByRole('list', { name: 'Task Gantt for Robotics Research' }),
+      projectView.queryByRole('list', { name: 'Task timeline for Robotics Research' }),
     ).toBeNull()
     expect(projectView.getByRole('heading', { name: 'High' })).toBeTruthy()
     expect(projectView.getByRole('heading', { name: 'Normal' })).toBeTruthy()

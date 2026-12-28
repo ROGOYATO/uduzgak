@@ -4,18 +4,15 @@ import { useTaskMenu } from './useTaskMenu'
 interface FieldProps {
   label: string
   value: string
-  status?: string
-  priority?: string
   children: (close: () => void) => ReactNode
 }
 
-export function TaskFieldMenu({ label, value, status, priority, children }: FieldProps) {
+function TaskFieldMenu({ label, value, children }: FieldProps) {
   const { open, trigger, panel, toggle, close } = useTaskMenu()
   return (
     <>
       <button type="button" ref={trigger} aria-label={`${label}, ${value}`} aria-expanded={open} onClick={toggle}
-        className={status || priority ? 'task-tag field-trigger' : 'date-trigger field-trigger'}
-        data-status={status} data-priority={priority}>
+        className="date-trigger">
         {value}
       </button>
       {open && (

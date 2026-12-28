@@ -1,7 +1,7 @@
 import { DueDateMenu } from './TaskFieldMenu'
 import { useState } from 'react'
-import { TaskRowHeading } from './TaskCompactViews'
-import type { RowInteraction } from './TaskCompactViews'
+import { TaskRowHeading } from './TaskRowHeading'
+import type { RowInteraction } from './TaskRowHeading'
 import type { TaskCalendarSection } from './domain/task-calendar'
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']

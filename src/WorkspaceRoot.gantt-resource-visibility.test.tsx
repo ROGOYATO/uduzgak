@@ -13,7 +13,7 @@ class MemoryStore implements KeyValueStore {
   getItem(key:string) { return this.data.get(key) ?? null }
   setItem(key:string,value:string) { this.data.set(key,value) }
 }
-function fixture(scheduled = true, mode: 'gantt' | 'list' = 'gantt') {
+function fixture(scheduled = true, mode: 'timeline' | 'list' = 'timeline') {
   const user = userEvent.setup()
   const store = createWorkspaceStore(new MemoryStore())
   let n = 0

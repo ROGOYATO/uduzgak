@@ -42,7 +42,7 @@ describe('WorkspaceRoot Gantt dependency relationship types', () => {
       createDefaultViewPreferences(),
       {
         projectView: project.id,
-        viewMode: 'gantt',
+        viewMode: 'timeline',
       },
     )
 

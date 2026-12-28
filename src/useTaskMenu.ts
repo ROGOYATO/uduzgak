@@ -5,8 +5,8 @@ export interface TaskMenuHandle {
   openAt: (x: number, y: number) => void
 }
 
-export function useTaskMenu(menuRef?: Ref<TaskMenuHandle>, align: 'start' | 'end' = 'end') {
-  const [anchor, setAnchor] = useState<{ x: number, y: number, align?: 'start' | 'end' } | null>(null)
+export function useTaskMenu(menuRef?: Ref<TaskMenuHandle>) {
+  const [anchor, setAnchor] = useState<{ x: number, y: number, alignEnd?: boolean } | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
 
@@ -22,10 +22,10 @@ export function useTaskMenu(menuRef?: Ref<TaskMenuHandle>, align: 'start' | 'end
     const button = trigger.current
     if (!anchor || !box || !button) {return}
     const { width, height } = box.getBoundingClientRect()
-    const left = anchor.align === 'end' ? anchor.x - width : anchor.x
+    const left = anchor.alignEnd ? anchor.x - width : anchor.x
     box.style.left = Math.max(8, Math.min(left, window.innerWidth - width - 8)) + 'px'
     box.style.top = Math.max(8, Math.min(anchor.y, window.innerHeight - height - 8)) + 'px'
-    if (!anchor.align) {box.querySelector('button')?.focus({ preventScroll: true })}
+    if (!anchor.alignEnd) {box.querySelector('button')?.focus({ preventScroll: true })}
 
     // A queued scroll event can arrive after the browser reveals the trigger.
     const initial = button.getBoundingClientRect()
@@ -60,7 +60,7 @@ export function useTaskMenu(menuRef?: Ref<TaskMenuHandle>, align: 'start' | 'end
 
   function toggle() {
     const rect = trigger.current?.getBoundingClientRect()
-    if (rect) {setAnchor(anchor ? null : { x: align === 'start' ? rect.left : rect.right, y: rect.bottom + 4, align })}
+    if (rect) {setAnchor(anchor ? null : { x: rect.right, y: rect.bottom + 4, alignEnd: true })}
   }
 
   function close(restoreFocus = false) {

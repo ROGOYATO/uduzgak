@@ -34,7 +34,7 @@ describe('BrowserApp view persistence', () => {
 
     render(<BrowserApp storage={storage} runtime={{ nextId: () => 'unused-id', now: () => '2026-10-16T10:02:00.000Z' }} />)
 
-    const modes: Array<TaskViewMode> = ['board', 'calendar', 'table', 'timeline', 'gantt']
+    const modes: Array<TaskViewMode> = ['board', 'calendar', 'timeline']
     for (const mode of modes) {
       await user.selectOptions(screen.getByLabelText('Task view'), mode)
       expect(getTaskViewMode(loadViewPreferences(storage))).toBe(mode)
@@ -52,7 +52,7 @@ it('persists the Gantt workweek preset across BrowserApp reloads without editing
   saveWorkspace(storage, workspace)
   const runtime = { nextId: () => 'unexpected-id', now: () => '2026-10-16T10:01:00.000Z' }
   const first = render(<BrowserApp storage={storage} runtime={runtime} />)
-  await user.selectOptions(screen.getByLabelText('Task view'), 'gantt')
+  await user.selectOptions(screen.getByLabelText('Task view'), 'timeline')
   await user.click(screen.getByRole('button', { name: 'Show Gantt working-day analysis' }))
   await user.click(screen.getByRole('button', { name: 'Use Sunday-Thursday Gantt workweek' }))
   expect(loadViewPreferences(storage)).toMatchObject({ ganttWorkingWeek: 'sun-thu' })
@@ -72,7 +72,7 @@ it('persists Gantt excluded dates across reloads and clears only removed entries
   saveWorkspace(storage, workspace)
   const runtime = { nextId: () => 'unexpected-id', now: () => '2026-10-16T10:01:00.000Z' }
   const first = render(<BrowserApp storage={storage} runtime={runtime} />)
-  await user.selectOptions(screen.getByLabelText('Task view'), 'gantt')
+  await user.selectOptions(screen.getByLabelText('Task view'), 'timeline')
   await user.click(screen.getByRole('button', { name: 'Show Gantt working-day analysis' }))
   fireEvent.change(screen.getByLabelText('Gantt non-working date'), { target: { value: '2026-10-19' } })
   await user.click(screen.getByRole('button', { name: 'Add Gantt non-working date' }))

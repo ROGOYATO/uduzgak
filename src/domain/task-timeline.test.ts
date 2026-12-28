@@ -1,8 +1,6 @@
-import { describe, expect, it } from 'vitest'
-
+import { expect, it } from 'vitest'
 import type { Task } from './task'
-import { createTaskCalendarSections } from './task-calendar'
-import { createTaskTimelineItems } from './task-timeline'
+import { timelineBounds } from './task-timeline'
 
 const tasks: Array<Task> = [
   {
@@ -42,21 +40,9 @@ const tasks: Array<Task> = [
   },
 ]
 
-describe('Task timeline items', () => {
-  it('orders due dates chronologically, preserves incoming order on ties, and keeps undated Tasks last', () => {
-    const originalIds = tasks.map((task) => task.id)
-
-    expect(
-      createTaskTimelineItems(createTaskCalendarSections(tasks)).map((item) => ({
-        taskId: item.task.id,
-        dueDateLabel: item.dueDateLabel,
-      })),
-    ).toEqual([
-      { taskId: 'task-early-b', dueDateLabel: '2026-09-08' },
-      { taskId: 'task-early-a', dueDateLabel: '2026-09-08' },
-      { taskId: 'task-late', dueDateLabel: '2026-09-12' },
-      { taskId: 'task-undated', dueDateLabel: 'No due date' },
-    ])
-    expect(tasks.map((task) => task.id)).toEqual(originalIds)
-  })
+it('includes single dates in the same scale as complete schedules', () => {
+  expect(timelineBounds(tasks)).toEqual({ start: '2026-09-08', end: '2026-09-12' })
+  const first = { ...tasks[0], startDate: '2026-09-01', dueDate: undefined }
+  const last = { ...tasks[0], startDate: '2026-09-13', dueDate: '2026-09-17' }
+  expect(timelineBounds([first, ...tasks, last])).toEqual({ start: '2026-09-01', end: '2026-09-17' })
 })

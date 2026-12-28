@@ -12,7 +12,8 @@ import type { TaskSort } from './task-sort'
 import type { TaskGroup } from './task-group'
 import type { TaskPriority, TaskStatus } from './task'
 
-export type TaskViewMode = 'list' | 'board' | 'calendar' | 'table' | 'timeline' | 'gantt'
+export const taskViewModes = ['list', 'board', 'calendar', 'timeline'] as const
+export type TaskViewMode = typeof taskViewModes[number]
 
 export interface TaskViewFilterSortState {
   query: string
@@ -194,14 +195,7 @@ export function getTaskGroup(preferences: ViewPreferences): TaskGroup {
 }
 
 export function isTaskViewMode(value: unknown): value is TaskViewMode {
-  return (
-    value === 'list' ||
-    value === 'board' ||
-    value === 'calendar' ||
-    value === 'table' ||
-    value === 'timeline' ||
-    value === 'gantt'
-  )
+  return taskViewModes.some(mode => value === mode)
 }
 
 export function getTaskViewMode(

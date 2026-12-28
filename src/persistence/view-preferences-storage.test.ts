@@ -171,3 +171,11 @@ it('round-trips canonical Gantt excluded dates and rejects malformed or duplicat
   saveViewPreferences(storage, { ...defaults, ganttNonWorkingDates: [] })
   expect(loadViewPreferences(storage)).toEqual({ ...defaults, ganttNonWorkingDates: [] })
 })
+
+it.each([['table', 'list'], ['gantt', 'timeline']])('folds stored %s filters into %s', (previous, current) => {
+  const defaults = createDefaultViewPreferences()
+  const filters = { query: 'draft', status: 'all', priority: 'all', dueDate: 'all', sort: 'title' }
+  const preferences = { ...defaults, ...filters, viewMode: previous, filterSortByView: { [previous]: filters } }
+  const loaded = loadViewPreferences({ getItem: () => JSON.stringify({ version: 1, preferences }), setItem() {} })
+  expect(loaded).toEqual({ ...preferences, viewMode: current, filterSortByView: { [current]: filters } })
+})

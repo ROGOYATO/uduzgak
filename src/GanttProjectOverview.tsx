@@ -1,6 +1,8 @@
+import { DueDateMenu } from './TaskFieldMenu'
+import { boardStatusLabel } from './BoardStatusInteraction'
 import { ScheduleScale, useScheduleRange, scheduleGrid, dayDate, dayNumber } from './ScheduleScale'
-import { TaskRowHeading } from './TaskCompactViews'
-import type { RowInteraction } from './TaskCompactViews'
+import { TaskRowHeading } from './TaskRowHeading'
+import type { RowInteraction } from './TaskRowHeading'
 import { GanttResourceSummary } from './GanttResourceSummary'
 import { GanttResourceDates } from './GanttResourceDates'
 import { GanttCriticalSummary } from './GanttCriticalSummary'
@@ -16,7 +18,9 @@ import {
 import { createTaskGanttResourceOverview } from './domain/task-gantt-resource-overview'
 import { createTaskGanttOverviewSelection } from './domain/task-gantt-overview-selection'
 
-export function GanttProjectOverview({ projectName, tasks, pageTasks, relationships, gantt, interaction }: {
+export function GanttProjectOverview({ projectName, tasks, start, end, pageTasks, relationships, gantt, interaction }: {
+  start?: string
+  end?: string
   projectName: string
   tasks: Array<Task>
   pageTasks: Array<Task>
@@ -75,15 +79,12 @@ export function GanttProjectOverview({ projectName, tasks, pageTasks, relationsh
   )
   const ganttScheduleConflicts = createTaskGanttScheduleConflicts(tasks, relationships)
   const ganttTaskNames = new Map(tasks.map((task) => [task.id, task.title] as const))
-  const scheduled = ganttItems.flatMap(item => item.startDate && item.dueDate
-    ? [{ start: dayNumber(item.startDate), end: dayNumber(item.dueDate) }] : [])
-  const earliest = scheduled.reduce((minimum, range) => Math.min(minimum, range.start), Infinity)
-  const latest = scheduled.reduce((maximum, range) => Math.max(maximum, range.end), -Infinity)
-  const { first, last, span, controls, fit } = useScheduleRange(earliest, latest, 'Gantt')
-  const pageIds = new Set(pageTasks.map(task => task.id))
-  const pageItems = ganttOverviewItems.filter(item => pageIds.has(item.task.id))
-  const overviewIds = new Set(pageItems.map(item => item.task.id))
-  const hiddenTasks = pageTasks.filter(task => !overviewIds.has(task.id))
+  const earliest = start ? dayNumber(start) : Infinity
+  const latest = end ? dayNumber(end) : -Infinity
+  const { first, last, span, controls, fit } = useScheduleRange(earliest, latest)
+  const byId = new Map(ganttOverviewItems.map(item => [item.task.id, item]))
+  const pageItems = pageTasks.flatMap(task => byId.get(task.id) ?? [])
+  const hiddenTasks = pageTasks.filter(task => !byId.has(task.id))
 
   return (
     <>
@@ -114,8 +115,8 @@ export function GanttProjectOverview({ projectName, tasks, pageTasks, relationsh
       ) : null}
       </details>
       {controls}
-      {fit && scheduled.length > 0 ? (
-        <div className="gantt-axis" aria-label="Gantt date range">
+      {fit && start && end ? (
+        <div className="gantt-axis" aria-label="Timeline date range">
           <time dateTime={dayDate(first)}>{dayDate(first)}</time>
           <span>{span} {span === 1 ? 'day' : 'days'}</span>
           <time dateTime={dayDate(last)}>{dayDate(last)}</time>
@@ -124,11 +125,14 @@ export function GanttProjectOverview({ projectName, tasks, pageTasks, relationsh
       <ScheduleScale first={first} span={span} />
       <ol
         className="task-gantt-summary"
-        aria-label={`Task Gantt for ${projectName}`}
+        aria-label={`Task timeline for ${projectName}`}
       >
         {pageItems.map((item) => {
-          const startDay = item.startDate ? dayNumber(item.startDate) : Infinity
-          const endDay = item.dueDate ? dayNumber(item.dueDate) : -Infinity
+          const finish = item.dueDate ?? item.startDate
+          const endDay = finish ? dayNumber(finish) : -Infinity
+          const startDay = finish ? Math.min(dayNumber(item.startDate ?? finish), endDay) : Infinity
+          const dateLabel = item.isScheduled ? `${item.startDate} to ${item.dueDate}`
+            : item.dueDate ?? (item.startDate ? `Starts ${item.startDate}` : 'No due date')
           const visibleStart = Math.max(startDay, first)
           const visibleEnd = Math.min(endDay, last)
           const visibleDays = visibleEnd - visibleStart + 1
@@ -143,17 +147,14 @@ export function GanttProjectOverview({ projectName, tasks, pageTasks, relationsh
               key={item.task.id}
               data-status={item.task.status}
               className={criticalRow?.isCritical ? 'task-gantt-critical' : undefined}
-              aria-label={
-                item.isScheduled
-                  ? `${item.startDate} to ${item.dueDate} Gantt item ${item.task.title}`
-                  : `Unscheduled Gantt item ${item.task.title}`
-              }
+              aria-label={`${dateLabel} timeline item ${item.task.title}`}
             >
               <TaskRowHeading taskId={item.task.id} title={item.task.title} interaction={interaction} />
+              <span className="task-tag" data-status={item.task.status}>{boardStatusLabel(item.task.status)}</span>
               {visibleDays > 0 ? (
                 <div className="gantt-track" style={scheduleGrid(span)} aria-label={`Move schedule for ${item.task.title}`}
                   onDragOver={event => {
-                    if (gantt.canSchedule && event.dataTransfer.types.includes('application/x-uduzgak-gantt-task')) {
+                    if (item.isScheduled && gantt.canSchedule && event.dataTransfer.types.includes('application/x-uduzgak-gantt-task')) {
                       event.preventDefault()
                     }
                   }}
@@ -170,11 +171,11 @@ export function GanttProjectOverview({ projectName, tasks, pageTasks, relationsh
                     if (start < dayNumber('0001-01-01') || start + duration - 1 > dayNumber('9999-12-31')) {return}
                     gantt.applySchedule(item.task.id, dayDate(start), dayDate(start + duration - 1))
                   }}>
-                  <span className="gantt-bar" draggable={gantt.canSchedule}
+                  <span className="gantt-bar" draggable={item.isScheduled && gantt.canSchedule}
                     aria-label={`Schedule bar for ${item.task.title}`}
-                    data-short={visibleDays / span < 0.15}
+                    data-short={visibleDays / span < (item.isScheduled ? 0.15 : 0.42)}
                     data-end={visibleStart - first > span / 2}
-                    title={gantt.canSchedule ? 'Drag to move, or open task details to edit dates' : undefined}
+                    title={item.isScheduled && gantt.canSchedule ? dateLabel + ' · Drag to move' : dateLabel}
                     onDragStart={event => {
                       const rect = event.currentTarget.getBoundingClientRect()
                       if (!item.startDate || !item.dueDate) {return}
@@ -188,11 +189,13 @@ export function GanttProjectOverview({ projectName, tasks, pageTasks, relationsh
                       insetInlineStart: `${(visibleStart - first) / span * 100}%`,
                       width: `${visibleDays / span * 100}%`,
                     }}>
-                    <span aria-hidden="true">{duration}d</span>
+                    <span aria-hidden="true">{item.isScheduled ? `${duration}d` : dateLabel}</span>
                   </span>
                 </div>
               ) : null}
-              {visibleDays <= 0 && <small className="no-schedule">{item.isScheduled ? `${item.startDate} to ${item.dueDate}` : 'No dates'}</small>}
+              {visibleDays <= 0 && (!finish && interaction.onChangeTaskDueDate
+                ? <DueDateMenu id={item.task.id} title={item.task.title} onChange={interaction.onChangeTaskDueDate} />
+                : <small className="no-schedule">{dateLabel}</small>)}
               <div className="gantt-row-metadata">
                 <GanttResourceDates taskTitle={item.task.title} dates={ganttResourceDatesByTask.get(item.task.id)} />
                 {resourceRow && resourceRow.resourceWaitDays > 0 ? (

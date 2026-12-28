@@ -29,7 +29,7 @@ describe('WorkspaceRoot Gantt dependency lines', () => {
       createDefaultViewPreferences(),
       {
         projectView: project.id,
-        viewMode: 'gantt',
+        viewMode: 'timeline',
       },
     )
 

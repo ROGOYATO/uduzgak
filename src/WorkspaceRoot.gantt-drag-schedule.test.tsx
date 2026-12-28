@@ -42,7 +42,7 @@ describe('WorkspaceRoot Gantt drag scheduling', () => {
 
     const initialViewPreferences = updateViewPreferences(
       createDefaultViewPreferences(),
-      { projectView: project.id, viewMode: 'gantt' },
+      { projectView: project.id, viewMode: 'timeline' },
     )
 
     render(

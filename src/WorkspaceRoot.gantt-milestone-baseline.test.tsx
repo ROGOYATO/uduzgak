@@ -31,15 +31,15 @@ describe('WorkspaceRoot Gantt milestones and baselines', () => {
     render(<WorkspaceRoot
       store={store} commands={commands}
       initialViewPreferences={updateViewPreferences(createDefaultViewPreferences(), {
-        projectView: project.id, viewMode: 'gantt',
+        projectView: project.id, viewMode: 'timeline',
       })}
     />)
     fireEvent.click(screen.getByRole('button', { name: 'Open details for Quality gate' }))
-    const gantt = screen.getByRole('list', { name: 'Task Gantt for Launch' })
+    const gantt = screen.getByRole('list', { name: 'Task timeline for Launch' })
     expect(within(gantt).queryByText('Milestone')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Mark milestone Quality gate' }))
     expect(within(gantt).getByText('Milestone')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Capture Gantt baseline for Quality gate' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Capture baseline for Quality gate' }))
     expect(within(gantt).getByText('Baseline unchanged')).toBeTruthy()
     act(() => commands.changeTaskGanttSchedule(task.id, '2026-10-20', '2026-10-20'))
     expect(within(gantt).getByText('Baseline changed')).toBeTruthy()
