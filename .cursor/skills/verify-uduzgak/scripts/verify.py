@@ -128,6 +128,22 @@ def verify_large_import(page, target, evidence):
     for mode in ('Board', 'Timeline', 'List'):
         page.get_by_role('button', name=mode, exact=True).click()
         expect(page.locator('[id^="task-open-"]')).to_have_count(100)
+        if mode in ('Board', 'List'):
+            last = page.locator('.task-work-item').last
+            title = last.locator('.task-detail-trigger')
+            title.focus()
+            expect(title).to_be_in_viewport()
+            trigger = last.locator('.task-action-trigger')
+            trigger.press('Enter')
+            menu = last.get_by_role('group', name='Actions for Row 99', exact=True)
+            expect(menu).to_be_in_viewport(ratio=1)
+            page.keyboard.press('Escape')
+            expect(trigger).to_be_focused()
+            expect(menu).to_have_count(0)
+    page.get_by_role('button', name='Next page', exact=True).click()
+    expect(page.get_by_label('Status for Row 100', exact=True)).to_have_count(1)
+    expect(page.get_by_label('Status for Row 0', exact=True)).to_have_count(0)
+    page.get_by_role('button', name='Previous page', exact=True).click()
     status = page.get_by_label('Status for Row 0', exact=True)
     status.select_option('doing')
     assert json.loads(stored_workspace(page))['workspace']['tasks'][0]['status'] == 'doing'
@@ -247,6 +263,7 @@ def verify_remote_preview(page, url, evidence):
     # No replay packet is supplied after reload; the cached ciphertext still needs the key.
     response['changes'] = []
     page.reload(wait_until='domcontentloaded')
+    page.get_by_text('Encrypted sharing', exact=True).click()
     page.locator('summary').filter(has_text='Preview changes').click()
     fill(secret)
     preview()
@@ -358,6 +375,9 @@ def run_feature(feature, browser, url, evidence):
             assert heading.bounding_box()['x'] >= nav.bounding_box()['x'] + nav.bounding_box()['width']
             snapshot(page, evidence, 'workspace-task-details')
             checklist = page.get_by_label(f'Checklist item for {TASK}', exact=True)
+            expect(checklist).to_be_hidden()
+            expect(page.get_by_label(f'Subtask title for {TASK}', exact=True)).to_be_hidden()
+            page.locator('.task-checklist summary').click()
             tracked = page.get_by_label(f'Add tracked minutes for {TASK}', exact=True)
             checklist.fill('Review verification')
             page.locator(".task-tools summary").filter(has_text="Time tracking").click()
@@ -682,6 +702,19 @@ def run_feature(feature, browser, url, evidence):
         elif feature == 'staging':
             page.get_by_role('link', name='Data & sync', exact=True).click()
             prior = stored_workspace(page)
+            expect(page.get_by_role('button', name='Export backup')).to_be_visible()
+            check = page.get_by_role('button', name='Check server', exact=True)
+            expect(check).to_be_hidden()
+            page.get_by_text('Encrypted sharing', exact=True).click()
+            check.click()
+            token = page.get_by_label('Access token', exact=True)
+            token.fill('test-only')
+            page.get_by_role('radio', name='Temporary relay').check()
+            expect(token).to_have_count(0)
+            page.get_by_role('radio', name='My server').check()
+            check.click()
+            expect(token).to_have_value('')
+            page.get_by_role('button', name='Close server check').click()
             upload = page.locator('summary').filter(has_text='Upload changes')
             upload.click()
             expect(page.get_by_role('button', name='Upload pending encrypted changes')).to_be_disabled()
@@ -698,6 +731,7 @@ def run_feature(feature, browser, url, evidence):
             assert all(request['url'].startswith(url) and request['method'] == 'GET' for request in requests), requests
         elif feature == 'remote-preview':
             page.get_by_role('link', name='Data & sync', exact=True).click()
+            page.get_by_text('Encrypted sharing', exact=True).click()
             page.locator('summary').filter(has_text='Preview changes').click()
             verify_remote_preview(page, url, evidence)
         assert not errors, errors

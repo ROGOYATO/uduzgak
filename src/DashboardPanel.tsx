@@ -15,39 +15,25 @@ function formatPercent(value: number): string {
   return `${rounded}%`
 }
 
-type Metric = (scope: ReportScope, label: string, content: string | number) => string | number | React.JSX.Element
+type Metric = (scope: ReportScope, label: string, value: string | number, showLabel?: boolean) => React.JSX.Element
 
 function Distribution({ title, items, metric }: {
   metric: Metric
   title: string
   items: Array<DashboardDistributionItem<'todo' | 'doing' | 'done' | 'low' | 'normal' | 'high'>>
 }) {
-  let end = 0
-  const segments = []
-  for (const item of items) {
-    const start = end
-    end += item.percent
-    segments.push(`var(--${item.key}) ${start}% ${end}%`)
-  }
-  const total = items.reduce((sum, item) => sum + item.count, 0)
-
   return (
-    <section aria-label={title}>
+    <section className="distribution" aria-label={title}>
       <h3>{title}</h3>
-      <div className="distribution">
-        <div aria-hidden="true" className="distribution-chart"
-          style={{ backgroundImage: total ? `conic-gradient(${segments.join(',')})` : undefined }}>
-          <strong>{total}</strong>
-        </div>
-        <div>
-          {items.map(item => (
-            <p key={item.key}>
-              <span aria-hidden="true" style={{ backgroundColor: `var(--${item.key})` }} />
-              {metric(item.key, item.label, `${item.label}: ${item.count} (${formatPercent(item.percent)})`)}
-            </p>
-          ))}
-        </div>
+      <div className="distribution-chart" aria-hidden="true">
+        {items.map(item => <span key={item.key} style={{ flexGrow: item.count, background: `var(--${item.key})` }} />)}
       </div>
+      {items.map(item => (
+        <p key={item.key}>
+          <span aria-hidden="true" style={{ background: `var(--${item.key})` }} />
+          {metric(item.key, item.label, `${item.count} (${formatPercent(item.percent)})`, true)}
+        </p>
+      ))}
     </section>
   )
 }
@@ -55,13 +41,17 @@ function Distribution({ title, items, metric }: {
 export function DashboardPanel({ dashboard, source }: DashboardPanelProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [selection, setSelection] = useState<{ scope: ReportScope; label: string }>()
-  const metric: Metric = (scope, label, content) => source ? (
-    <button type="button" className="report-metric" aria-haspopup="dialog"
-      aria-description={String(content)} aria-label={`Show tasks: ${label}`} onClick={() => {
-        setSelection({ scope, label })
-        dialog.current?.showModal()
-      }}>{content}</button>
-  ) : content
+  const metric: Metric = (scope, label, value, showLabel) => {
+    const content = showLabel ? <><span>{label}</span><strong>{value}</strong></> : value
+    if (!source) {return <span className="report-metric">{content}</span>}
+    return (
+      <button type="button" className="report-metric" aria-haspopup="dialog"
+        aria-description={String(value)} aria-label={`Show tasks: ${label}`} onClick={() => {
+          setSelection({ scope, label })
+          dialog.current?.showModal()
+        }}>{content}</button>
+    )
+  }
 
   return (
     <section id="workspace-dashboard" tabIndex={-1} aria-labelledby="dashboard-heading">
@@ -72,42 +62,34 @@ export function DashboardPanel({ dashboard, source }: DashboardPanelProps) {
       </header>
       <div aria-label="Dashboard KPIs">
         <article aria-label="Active Tasks">
-          <h3>Active Tasks</h3>
+          <h3>All tasks</h3>
           <p>{metric('active', 'Active Tasks', dashboard.kpis.activeTasks)}</p>
         </article>
         <article aria-label="Completed Tasks">
-          <h3>Completed Tasks</h3>
-          <p>{metric('done', 'Completed Tasks', dashboard.kpis.completedTasks)}</p>
+          <h3>Completed</h3>
+          <p>{metric('done', 'Completed Tasks', dashboard.kpis.completedTasks)}
+            <small>{formatPercent(dashboard.kpis.completionPercent)}</small>
+          </p>
         </article>
         <article aria-label="Open Tasks">
-          <h3>Open Tasks</h3>
+          <h3>Open</h3>
           <p>{metric('open', 'Open Tasks', dashboard.kpis.openTasks)}</p>
         </article>
-        <article aria-label="Completion">
-          <h3>Completion</h3>
-          <p>{formatPercent(dashboard.kpis.completionPercent)}</p>
-          <span aria-hidden="true" className="completion-ring" style={{ backgroundImage: `conic-gradient(var(--accent) ${dashboard.kpis.completionPercent}%, var(--line) 0)` }} />
-        </article>
         <article aria-label="Overdue Tasks">
-          <h3>Overdue Tasks</h3>
+          <h3>Overdue</h3>
           <p>{metric('overdue', 'Overdue Tasks', dashboard.kpis.overdueTasks)}</p>
         </article>
       </div>
 
+      <section className="attention" aria-label="Due-date attention">
+        <h3>Due dates</h3>
+        <p className="attention-count">{metric('attention', 'Attention now', dashboard.attention.attentionNow, true)}</p>
+        <p>{metric('dueToday', 'Due today', dashboard.attention.dueToday, true)}</p>
+        <p>{metric('upcoming', 'Upcoming', dashboard.attention.upcoming, true)}</p>
+        <p>{metric('unscheduled', 'Unscheduled', dashboard.attention.unscheduled, true)}</p>
+      </section>
       <Distribution metric={metric} title="Task status" items={dashboard.taskStatus} />
       <Distribution metric={metric} title="Task priority" items={dashboard.taskPriority} />
-
-      <section className="attention" aria-label="Due-date attention">
-        <h3>Due-date attention</h3>
-        <p className="attention-count">{metric('attention', 'Attention now', `Attention now: ${dashboard.attention.attentionNow}`)}</p>
-        <div>
-          <p>{metric('overdue', 'Overdue', `Overdue: ${dashboard.attention.overdue}`)}</p>
-          <p>{metric('dueToday', 'Due today', `Due today: ${dashboard.attention.dueToday}`)}</p>
-          <p>{metric('upcoming', 'Upcoming', `Upcoming: ${dashboard.attention.upcoming}`)}</p>
-          <p>{metric('unscheduled', 'Unscheduled', `Unscheduled: ${dashboard.attention.unscheduled}`)}</p>
-          <p>{metric('open', 'Total open', `Total open: ${dashboard.attention.totalOpen}`)}</p>
-        </div>
-      </section>
 
       <section className="progress-list projects" aria-label="Project progress">
         <h3>Project progress</h3>

@@ -12,7 +12,7 @@ export function WorkspaceDataToolbar({ onExport, onImport, error, children }: Wo
   return (
     <section aria-label="Workspace data" className="workspace-data-toolbar">
       <h2><WorkspaceIcon name="download" />Backups</h2>
-      <p>Download the workspace and view preferences as unencrypted JSON. You can review a backup before replacing anything.</p>
+      <p>Save your workspace and views as an unencrypted JSON file. Review an import before replacing your data.</p>
       <div className="workspace-data-toolbar-actions">
         <button type="button" onClick={onExport}>Export backup</button>
         <label htmlFor="backup-import-file" className="import-backup"><WorkspaceIcon name="upload" />Import backup</label>

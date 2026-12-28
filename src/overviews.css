@@ -52,15 +52,18 @@
 #workspace-dashboard a:hover { text-decoration: underline }
 .progress-list h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 6px }
 .progress-list.projects { --bar: var(--done) }
-.distribution { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 22px; font-variant-numeric: tabular-nums }
-.distribution-chart { display: grid; place-items: center; width: clamp(88px,9vw,120px); aspect-ratio: 1; background: var(--line); border-radius: 50% }
-.distribution-chart strong { display: grid; place-items: center; border-radius: 50%; width: 72%; aspect-ratio: 1; background: var(--surface); font-size: 20px }
-.distribution p { display: flex; align-items: center; gap: 7px; margin: 8px 0 }
-.distribution p span { width: 9px; height: 9px; border-radius: 3px; flex: none }
-.attention-count { display: inline-block; background: var(--tint); color: var(--accent); border-radius: 6px; padding: 5px 9px; font-weight: 600 }
-.attention > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(115px,100%),1fr)); gap: 9px }
-.workspace-secondary .attention > div p { margin: 0 }
-.attention > div p:last-child { grid-column: 1/-1; border-top: 1px solid var(--line); padding-top: 8px; color: var(--ink); font-weight: 600 }
+.distribution-chart { display: flex; height: 9px; margin: 20px 0 14px; border-radius: 6px; background: var(--line); overflow: hidden }
+#workspace-dashboard :is(.distribution,.attention) p {
+  display: flex; align-items: center; gap: 8px; margin: 0; font-variant-numeric: tabular-nums;
+}
+.distribution p > span[aria-hidden] { width: 9px; height: 9px; border-radius: 50%; flex: none }
+#workspace-dashboard :is(.distribution,.attention) .report-metric {
+  display: flex; flex: 1; justify-content: space-between; align-items: center; min-height: 34px; margin: 0; gap: 6px;
+}
+#workspace-dashboard .report-metric strong { color: var(--ink); font-weight: 600; text-align: right }
+#workspace-dashboard .attention .attention-count { color: var(--accent); background: var(--tint); border-radius: 7px; padding: 0 10px; margin: 12px 0 4px }
+#workspace-dashboard article p { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-variant-numeric: tabular-nums }
+#workspace-dashboard article small { font-size: 12px; letter-spacing: normal; color: inherit; font-weight: 600 }
 .rule-trigger,.rule-fields { display: flex; align-items: center; flex-wrap: wrap; gap: 10px }
 .rule-trigger label:first-child { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px }
 .rule-fields { background: var(--paper); border-radius: 8px; padding: 12px }
@@ -77,8 +80,6 @@
   .rule-overview { margin-left: 0 }
   .collection-item-heading h3 { flex-basis: calc(100% - 48px) }
   .collection-item-heading button { margin-left: auto }
-  .distribution { justify-content: center }
-  .completion-ring { display: none }
 }
 
 .report-metric { color: inherit; font: inherit; text-align: left; padding: 0; border: 0; background: transparent }

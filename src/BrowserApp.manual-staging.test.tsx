@@ -30,7 +30,10 @@ function configure() {
 it('TDD 907: BrowserApp displays local staging without issuing network or queue writes on mount', () => {
   const onStage = vi.fn(async () => ['id'])
   fixture(onStage)
-  expect(screen.getByRole('region', { name: 'Encrypted local Task staging' })).toBeTruthy()
+  const sharing = screen.getByText('Encrypted sharing').closest('details')
+  expect(sharing?.open).toBe(false)
+  expect(sharing?.contains(screen.getByRole('region', { name: 'Workspace data' }))).toBe(false)
+  expect(sharing?.contains(screen.getByRole('region', { name: 'Encrypted local Task staging' }))).toBe(true)
   expect(onStage).not.toHaveBeenCalled()
 })
 

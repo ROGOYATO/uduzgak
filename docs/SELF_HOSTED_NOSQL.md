@@ -1,9 +1,6 @@
 # Self-hosted NoSQL connection option
 
-Uduzgak remains local-first. The Storage panel has two modes:
-
-* **This device only**: the existing browser workspace, with no server dependency.
-* **My server**: a connection test for a user-managed Uduzgak API on a local machine, home server, VPS, or rented host.
+Uduzgak saves work in the browser. To check a user-managed Uduzgak API, go to **Data & sync → Encrypted sharing → My server → Check server**. Enter the URL and access token, then select **Test connection**.
 
 ## Connection contract
 
@@ -15,7 +12,7 @@ The browser requests `GET /v1/session` with `Authorization: Bearer <access token
 
 The Node-based CouchDB connection API is available using `npm run server:self-hosted`. Configure `UDUZGAK_SERVER_TOKEN`, `COUCHDB_URL`, `COUCHDB_USERNAME`, `COUCHDB_PASSWORD`, `UDUZGAK_SERVER_HOST`, `UDUZGAK_SERVER_PORT` and comma-separated `UDUZGAK_ALLOWED_ORIGINS` in your environment. The default API bind address is `127.0.0.1:8788`. CouchDB credentials remain on the server. For any non-loopback CouchDB endpoint the adapter requires HTTPS. The API itself must be deployed behind HTTPS for remote browser access.
 
-This is a **handshake only**. It does not yet upload data, migrate storage, or enable collaboration. Tokens live only in the component's memory, are cleared when the user selects local mode, and are not placed in URLs, localStorage, or backups.
+The test only checks the connection. The browser keeps the test token in memory until you close the server check, switch to the temporary relay or reload. Backups, URLs and localStorage exclude this token.
 
 Public hostnames require HTTPS. Plain HTTP is accepted only for localhost, 127.0.0.1, or IPv6 loopback during local development. Redirects are rejected to avoid forwarding authorization tokens. Server operators must configure CORS and TLS when hosting the API remotely.
 

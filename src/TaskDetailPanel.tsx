@@ -61,6 +61,7 @@ export function TaskDetailPanel({
 }: TaskDetailPanelProps) {
   const project = activeProjects.find(item => item.id === task.projectId)
   const list = lists.find(item => item.id === task.listId)
+  const relationships = relationshipEditing.relationshipsFor(task.id).length
   const tracked = Number(getTaskTrackedMinutes(task).toFixed(1))
   const headingRef = useRef<HTMLHeadingElement>(null)
 
@@ -77,9 +78,8 @@ export function TaskDetailPanel({
     }} aria-label="Task details">
       <div className="task-detail-heading">
         <div>
-          {project && <p className="detail-path">{[project.name, list?.name ?? 'Tasks'].join(' / ')}</p>}
           <h2 tabIndex={-1} ref={headingRef} aria-label={`Task details: ${task.title}`}>
-            {textEditing.canRename ? 'Task details' : task.title}
+            {textEditing.canRename ? <span className="detail-path">{project?.name ?? 'Tasks'}{list && <> / {list.name}</>}</span> : task.title}
           </h2>
         </div>
         <button type="button" onClick={onClose} aria-label="Close task details"><WorkspaceIcon name="close" /></button>
@@ -133,20 +133,27 @@ export function TaskDetailPanel({
           ))}
         </fieldset>
       ) : null}
-      <TaskChecklistEditor task={task} editing={taskChecklistEditing} />
-      {subtasks.length > 0 && <Subtasks key={task.id} tasks={subtasks} onNavigate={onNavigate} />}
-      <SubtaskCreator task={task} editing={subtaskEditing} />
       <div key={`tools-${task.id}`} className="task-tools">
+        <TaskChecklistEditor task={task} editing={taskChecklistEditing} />
+        {(subtaskEditing.canCreateSubtask || subtasks.length > 0) && (
+          <details open={subtasks.length > 0 || undefined}>
+            <summary><WorkspaceIcon name="list" />Subtasks{subtasks.length > 0 && <small>{subtasks.length}</small>}</summary>
+            <div>
+              {subtasks.length > 0 && <Subtasks tasks={subtasks} onNavigate={onNavigate} />}
+              <SubtaskCreator task={task} editing={subtaskEditing} />
+            </div>
+          </details>
+        )}
         {relationshipEditing.canCreate && (
           <details>
-            <summary><WorkspaceIcon name="links" />Relationships <small>{relationshipEditing.relationshipsFor(task.id).length}</small></summary>
+            <summary><WorkspaceIcon name="links" />Relationships {relationships > 0 && <small>{relationships}</small>}</summary>
             <TaskRelationshipEditor task={task} editing={relationshipEditing} />
           </details>
         )}
         {(taskTimeEditing.canTrack || taskTimeEditing.canEstimate) && (
           <details>
             <summary><WorkspaceIcon name="history" />Time tracking
-              <small>{task.timerStartedAt ? 'Running' : `${tracked} min`}</small>
+              {(task.timerStartedAt || tracked > 0) && <small>{task.timerStartedAt ? 'Running' : `${tracked} min`}</small>}
             </summary>
             <div className="time-tools">
               <TaskTimeEditor task={task} editing={taskTimeEditing} />
@@ -155,7 +162,7 @@ export function TaskDetailPanel({
         )}
         {onAddTaskAttachment && onDeleteTaskAttachment && (
           <details>
-            <summary><WorkspaceIcon name="clip" />Attachments <small>{task.attachments?.length ?? 0}</small></summary>
+            <summary><WorkspaceIcon name="clip" />Attachments{!!task.attachments?.length && <small>{task.attachments.length}</small>}</summary>
             <div className="file-tools">
               <TaskAttachments task={task} onAddTaskAttachment={onAddTaskAttachment} onDeleteTaskAttachment={onDeleteTaskAttachment} reportError={reportError} />
             </div>
@@ -230,8 +237,7 @@ function Subtasks({ tasks, onNavigate }: { tasks: Array<Task>; onNavigate: (id: 
   const pageCount = Math.ceil(tasks.length / taskPageSize)
   const page = Math.min(requested, pageCount)
   return (
-    <section className="detail-subtasks">
-      <h3>Subtasks <small>{tasks.length}</small></h3>
+    <div className="detail-subtasks">
       {pageCount > 1 && <TaskPager label="Subtask page" count={tasks.length} page={page}
         pageCount={pageCount} onChange={setRequested} />}
       <ul>
@@ -243,6 +249,6 @@ function Subtasks({ tasks, onNavigate }: { tasks: Array<Task>; onNavigate: (id: 
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   )
 }

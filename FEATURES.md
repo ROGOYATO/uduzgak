@@ -35,7 +35,7 @@ List includes editable columns. Timeline includes Gantt scheduling on the same r
 Use **Filter** to sort, filter or save a view. Open a task by title to edit it on the right. The three dots beside
 the project name open **Manage project** for lists and project settings.
 Choose one of eight project colors there or reset to the stable default.
-Use the pencil on a list to rename it. Move offers before and after destinations. In task details, expand Relationships, Time tracking, Attachments or Location and recurrence to edit those fields. With more than 100 relationship targets, search by title or page through the results. Your current selection stays available across searches.
+Use the pencil on a list to rename it. Move offers before and after destinations. In task details, expand Checklist, Subtasks, Relationships, Time tracking, Attachments or Location and recurrence to edit those fields. With more than 100 relationship targets, search by title or page through the results. Your current selection stays available across searches.
 Right-click a List row or Board card or use its three-dot button to open
 details, rename, duplicate, save as a template, archive or delete. Escape
 returns focus to the button. Cards preview two lines of the description.
@@ -52,7 +52,7 @@ returns focus to the button. Cards preview two lines of the description.
 | Bulk actions | Edit status and priority directly. On narrow screens, More fields reveals dates, tags, people, custom fields and project/list moves. Selection changes cancel pending delete confirmation. Archive, restore and delete apply to the selected visible tasks. |
 | Templates | Preview saved lists, tasks, subtasks and checklists before copying. Choose a destination for Task templates. Copies receive fresh IDs. |
 | Automations | Editable starter for prioritizing new tasks, paused by default. Collapsed trigger, condition and action summaries, incomplete-rule indicators, local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
-| Goals and dashboard | Guided manual or linked-Task goals with expandable editors, searchable pages of up to 100 tasks per linked goal, progress, counts, distribution charts, due-date attention and Project completion. Open a task count, distribution or project to review matching tasks and change their status in a side panel. |
+| Goals and dashboard | Guided manual or linked-Task goals with expandable editors, searchable pages of up to 100 tasks per linked goal, four task totals, completion percentage, status and priority bars, due dates and project progress. Open a task count, distribution or project to review matching tasks and change their status in a side panel. |
 
 List, Board, Calendar, Timeline, activity history, relationship targets and linked goals share previous, next and direct page controls.
 
@@ -67,7 +67,7 @@ data. View-specific filters and sort restore when returning to a layout.
 
 ## Persistence and optional sharing
 
-**Data & sync** keeps backup and connection controls separate from manual Room operations. **Prepare changes** stages selected fields on this device. Choose the remote storage before using **Upload changes** or **Preview changes**. Opening a section does not initiate a transfer.
+**Data & sync** shows backup and recovery first. Expand **Encrypted sharing** to choose a destination, check your server, or share changes manually. **Prepare changes** stages selected fields on this device. Choose the remote storage before using **Upload changes** or **Preview changes**. Opening a section does not initiate a transfer.
 
 | Capability | Implemented behavior |
 | --- | --- |

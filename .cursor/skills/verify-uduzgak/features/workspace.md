@@ -13,7 +13,7 @@
 - At 320 px in both themes, a delayed scroll notification leaves the menu visible. Moving the trigger by scrolling closes the menu.
 - Open one Task details panel from its title, and close it to return to the working view.
 - Check that desktop and mobile both expose just List, Board, Calendar and Timeline. Verify a rule draft survives switching categories in Workspace settings → Automations.
-- Keep checklist and tracked-time drafts when switching views; save both through the ordinary UI. Verify one entry per task in List and Timeline, editing in the details panel, and no page-wide horizontal overflow at 390 px.
+- Confirm the empty Checklist and Subtasks editors start closed. Open Checklist. Keep checklist and tracked-time drafts when switching views; save both through the ordinary UI. Verify one entry per task in List and Timeline, editing in the details panel, and no page-wide horizontal overflow at 390 px.
 - Create a text custom field, save its value on blur and reload.
 - Change Task status and restore from local storage after reload.
 - Reject a synthetic storage write, retain the edited title and project description, retry explicitly and verify after reload.

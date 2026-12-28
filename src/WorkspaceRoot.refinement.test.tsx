@@ -274,3 +274,20 @@ it('offers exactly the same four views on desktop and mobile without alternate m
     expect(picker.value).toBe(name.toLowerCase())
   }
 })
+
+it('keeps empty checklist and subtask editors folded and preserves pending text', () => {
+  fixture()
+  click('Open details for Review')
+  for (const label of ['Checklist item for Review', 'Subtask title for Review']) {
+    const input = screen.getByLabelText(label)
+    const group = input.closest('details')
+    expect(group?.open).toBe(false)
+    const summary = group!.querySelector('summary')!
+    fireEvent.click(summary)
+    expect(group?.open).toBe(true)
+    fill(label, 'Draft')
+    fireEvent.click(summary)
+    fireEvent.click(summary)
+    expect(input).toHaveProperty('value', 'Draft')
+  }
+})

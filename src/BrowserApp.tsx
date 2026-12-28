@@ -202,7 +202,10 @@ export function BrowserApp({
       />
       <div role="main" id="workspace-data-sync" tabIndex={-1} className="workspace-secondary" aria-labelledby="workspace-data-sync-heading">
         <div className="workspace-secondary-heading">
-          <h2 id="workspace-data-sync-heading">Data &amp; sync</h2>
+          <div>
+            <h2 id="workspace-data-sync-heading">Data &amp; sync</h2>
+            <p>Changes are saved in this browser. Sharing is optional.</p>
+          </div>
           <a href="#workspace-content">Back to tasks</a>
         </div>
         <div className="local-data">
@@ -229,61 +232,63 @@ export function BrowserApp({
             }}
           />
 
-          <StorageConnectionPanel onCheck={checkSelfHostedServer} />
           {recovery}
         </div>
-        <header className="sharing-heading">
-          <h2>Encrypted sharing</h2>
-          <p>Optional and manual. Prepare selected task fields locally, then choose when to upload or preview changes.</p>
-        </header>
-        <details className="sharing-step">
-          <summary><WorkspaceIcon name="lock" />Prepare changes<small>On this device</small></summary>
-          <ManualRoomTaskStaging
-            onInspect={inspectEncryptedQueue ?? (async room => inspectEncryptedRoomOutbox(
-              createDurableChangeOutbox(createIndexedDbOutboxBackend()), room,
-            ))}
-            key={applicationRevision}
-            tasks={workspace.tasks}
-            onStage={stageEncryptedTask ?? (async (settings, task, fields) => {
+        <details className="sharing">
+          <summary>
+            <WorkspaceIcon name="lock" />
+            <span><strong>Encrypted sharing</strong><small>Send or preview selected changes manually.</small></span>
+          </summary>
+          <fieldset aria-label="Encrypted remote storage">
+            <legend>Destination</legend>
+            <label>
+              <input type="radio" name="encrypted-transport" checked={remoteTransport === 'durable'}
+                onChange={() => setRemoteTransport('durable')} />
+              My server
+            </label>
+            <label>
+              <input type="radio" name="encrypted-transport" checked={remoteTransport === 'temporary'}
+                onChange={() => setRemoteTransport('temporary')} />
+              Temporary relay
+            </label>
+            {remoteTransport === 'durable' && <StorageConnectionPanel onCheck={checkSelfHostedServer} />}
+          </fieldset>
+          <details className="sharing-step">
+            <summary><WorkspaceIcon name="lock" />Prepare changes<small>On this device</small></summary>
+            <ManualRoomTaskStaging
+              onInspect={inspectEncryptedQueue ?? (async room => inspectEncryptedRoomOutbox(
+                createDurableChangeOutbox(createIndexedDbOutboxBackend()), room,
+              ))}
+              key={applicationRevision}
+              tasks={workspace.tasks}
+              onStage={stageEncryptedTask ?? (async (settings, task, fields) => {
+                const backend = createIndexedDbOutboxBackend()
+                const reserve = createIndexedDbRoomClockReservation()
+                return stageSelectedTaskFields(backend, reserve, settings, task, fields)
+              })}
+            />
+          </details>
+          <details className="sharing-step">
+            <summary><WorkspaceIcon name="upload" />Upload changes<small>Send from queue</small></summary>
+            <ManualEncryptedUploadPanel key={`${applicationRevision}:${remoteTransport}`} onUpload={uploadEncryptedQueue ?? (async settings => {
               const backend = createIndexedDbOutboxBackend()
-              const reserve = createIndexedDbRoomClockReservation()
-              return stageSelectedTaskFields(backend, reserve, settings, task, fields)
-            })}
-          />
-        </details>
-        <fieldset aria-label="Encrypted remote storage">
-          <legend>Encrypted remote storage</legend>
-          <label>
-            <input type="radio" name="encrypted-transport" checked={remoteTransport === 'durable'}
-              onChange={() => setRemoteTransport('durable')} />
-            My durable server
-          </label>
-          <label>
-            <input type="radio" name="encrypted-transport" checked={remoteTransport === 'temporary'}
-              onChange={() => setRemoteTransport('temporary')} />
-            Temporary encrypted relay
-          </label>
-        </fieldset>
-        <details className="sharing-step">
-          <summary><WorkspaceIcon name="upload" />Upload changes<small>Send from queue</small></summary>
-          <ManualEncryptedUploadPanel onUpload={uploadEncryptedQueue ?? (async settings => {
-            const backend = createIndexedDbOutboxBackend()
-            const outbox = createDurableChangeOutbox(backend)
-            const { createOptionalRoomTransport } = await import('./persistence/optional-room-transport')
-            const client = createOptionalRoomTransport(remoteTransport, settings.serverUrl, settings.token)
-            return flushEncryptedOutbox(outbox, client, settings.room)
-          })} />
-        </details>
-        <details className="sharing-step">
-          <summary><WorkspaceIcon name="download" />Preview changes<small>Read only</small></summary>
-          <ManualRoomSyncPanel key={`${applicationRevision}:${remoteTransport}`} onPreview={async ({ serverUrl, room, secret, token }) => {
-            const backend = createIndexedDbOutboxBackend()
-            const inbox = createEncryptedInbox(backend)
-            const { createOptionalRoomTransport } = await import('./persistence/optional-room-transport')
-            const client = createOptionalRoomTransport(remoteTransport, serverUrl, token)
-            const { previewRemoteRoom } = await import('./sync/manual-room-preview')
-            return previewRemoteRoom(inbox, backend, client, room, secret, application.store.getState().tasks)
-          }} />
+              const outbox = createDurableChangeOutbox(backend)
+              const { createOptionalRoomTransport } = await import('./persistence/optional-room-transport')
+              const client = createOptionalRoomTransport(remoteTransport, settings.serverUrl, settings.token)
+              return flushEncryptedOutbox(outbox, client, settings.room)
+            })} />
+          </details>
+          <details className="sharing-step">
+            <summary><WorkspaceIcon name="download" />Preview changes<small>Read only</small></summary>
+            <ManualRoomSyncPanel key={`${applicationRevision}:${remoteTransport}`} onPreview={async ({ serverUrl, room, secret, token }) => {
+              const backend = createIndexedDbOutboxBackend()
+              const inbox = createEncryptedInbox(backend)
+              const { createOptionalRoomTransport } = await import('./persistence/optional-room-transport')
+              const client = createOptionalRoomTransport(remoteTransport, serverUrl, token)
+              const { previewRemoteRoom } = await import('./sync/manual-room-preview')
+              return previewRemoteRoom(inbox, backend, client, room, secret, application.store.getState().tasks)
+            }} />
+          </details>
         </details>
       </div>
     </>

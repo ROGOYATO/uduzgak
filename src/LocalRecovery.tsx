@@ -95,7 +95,7 @@ export function LocalRecovery({ storage, workspace, preferences, download }: Rec
         {workspace && <label><input type="checkbox" checked={history?.enabled ?? false} disabled={!history || busy || status !== 'saved'}
           onChange={event => void update(event.target.checked ? 'enable' : 'disable')} />Automatic backups</label>}
       </div>
-      <p>Keep the latest {copyLimit} copies after edits in this browser. Copies are unencrypted and clearing site data removes them.</p>
+      <p>Keep up to {copyLimit} unencrypted copies in this browser. Clearing site data deletes them.</p>
       <div className="recovery-stats">
         <span>Saved workspace <strong>{bytes === undefined ? 'Unavailable' : size(bytes)}</strong></span>
         {history && <span>Recovery copies <strong>{copies.length} / {copyLimit} · {size(copies.reduce((total, copy) => total + copy.bytes, 0))}</strong></span>}

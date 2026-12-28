@@ -71,3 +71,16 @@ it('TDD 941: the upload workflow does not alter persisted Workspace state', asyn
   await waitFor(() => expect(upload).toHaveBeenCalledTimes(1))
   expect(storage.getItem('workspace-app.workspace')).toBe(before)
 })
+
+it('clears upload credentials when switching destinations without sending changes', () => {
+  const upload = vi.fn(async () => ({ uploaded: 0, remaining: 0 }))
+  mount(upload)
+  configure()
+  expect(uploadButton().disabled).toBe(false)
+  fireEvent.click(screen.getByLabelText('Temporary relay'))
+  for (const label of ['Upload server URL', 'Upload room ID', 'Upload room access token']) {
+    expect(screen.getByLabelText<HTMLInputElement>(label).value).toBe('')
+  }
+  expect(uploadButton().disabled).toBe(true)
+  expect(upload).not.toHaveBeenCalled()
+})

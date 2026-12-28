@@ -7,7 +7,7 @@
 
 ## How to get to it (user POV)
 
-Use `Local staging room ID`, `Local staging encryption key`, `Task to share`, and `Stage encrypted changes`. Select `Check local encrypted queue` afterward.
+Open Data & sync → Encrypted sharing → Prepare changes. Use `Local staging room ID`, `Local staging encryption key`, `Task to share`, and `Stage encrypted changes`. Select `Check local encrypted queue` afterward.
 
 ## Driving it with Playwright
 

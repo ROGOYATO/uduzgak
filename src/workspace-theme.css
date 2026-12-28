@@ -63,6 +63,20 @@
 .first-step input,.task-composer input { flex: 1 1 150px }
 .project-bar > .task-composer { max-width: 450px }
 .task-work-item { flex-wrap: wrap; padding: 7px 5px; border-bottom: 1px solid var(--line) }
+/* Keep native controls and tab order. Fixed menus must escape paint containment. */
+@media screen {
+  .task-work-item:not(:focus-within, :has(.task-action-options)) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 30px;
+  }
+  .task-work-item.task-board-card { contain-intrinsic-block-size: auto 64px }
+  @container (max-width: 780px) {
+    .task-work-item:not(.task-board-card) { contain-intrinsic-block-size: auto 72px }
+  }
+  @container (max-width: 560px) {
+    .task-work-item:not(.task-board-card) { contain-intrinsic-block-size: auto 106px }
+  }
+}
 .task-work-item:first-child { border-top: 1px solid var(--line) }
 .task-work-item:hover { background: var(--paper) }
 .task-work-item:has([aria-expanded=true].task-detail-trigger) { background: #f5f2ff }
