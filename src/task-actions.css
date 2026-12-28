@@ -121,3 +121,7 @@
 .color-picker button[aria-pressed] { border: 0; padding: 0; width: 26px; height: 26px; border-radius: 50%; color: white }
 .color-picker button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink) }
 .color-picker svg { filter: drop-shadow(0 1px 1px #0006) }
+.field-options button[aria-pressed=true] { background: var(--tint); color: var(--accent); font-weight: 600 }
+.field-options form { display: grid; gap: 10px; padding: 8px }
+.field-options input { display: block; margin-top: 5px; width: 100% }
+.field-options form > div { display: flex; justify-content: flex-end; gap: 6px }

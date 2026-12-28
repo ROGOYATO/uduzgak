@@ -45,13 +45,7 @@ export function TaskActionDisclosure({
   }
 
   return (
-    <div className="task-action-disclosure" onKeyDown={event => {
-      if (open && event.key === 'Escape') {
-        event.preventDefault()
-        event.stopPropagation()
-        close(true)
-      }
-    }}>
+    <div className="task-action-disclosure">
       <button type="button" ref={trigger} className="task-action-trigger"
         aria-label={`Task actions for ${task.title}`} aria-expanded={open}
         aria-controls={open ? `task-actions-${task.id}` : undefined}

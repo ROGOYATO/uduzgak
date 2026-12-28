@@ -257,6 +257,11 @@ export function App({
   } = bulk.archived
   const bulkSelectionMode = bulk.enabled
   const compactInteraction = {
+    onChangeTaskPriority, onChangeTaskDueDate,
+    onStatus: onChangeTaskStatus && ((id: string, status: TaskStatus) => {
+      const task = index.activeTasksById.get(id)
+      if (task) {board.select(task, status, false)}
+    }),
     selectedTaskId,
     selectedTaskIds: selectedVisibleTaskIdSet,
     onSelectTask: changeVisibleTaskSelection,

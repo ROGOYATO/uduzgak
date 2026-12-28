@@ -1,9 +1,17 @@
+import { TaskFieldMenu, DueDateMenu } from './TaskFieldMenu'
+import { boardStatusLabel } from './BoardStatusInteraction'
+import { taskStatuses, taskPriorities } from './select-value'
+import type { TaskPriority, TaskStatus } from './domain/task'
+import type { TaskWorkItemCommands } from './TaskWorkItem'
 import { ScheduleScale, scheduleGrid, useScheduleRange, dayNumber } from './ScheduleScale'
 import type { TaskTableRow } from './domain/task-table'
 import type { TaskTimelineItem } from './domain/task-timeline'
 import { TaskOpenButton } from './TaskWorkItem'
 
-export interface RowInteraction {
+const priorityLabels: Record<TaskPriority, string> = { low: 'Low', normal: 'Normal', high: 'High' }
+
+export interface RowInteraction extends Pick<TaskWorkItemCommands, 'onChangeTaskPriority' | 'onChangeTaskDueDate'> {
+  onStatus?: (id: string, status: TaskStatus) => void
   selectedTaskId?: string
   selectedTaskIds: ReadonlySet<string>
   onSelectTask: (taskId: string, selected: boolean) => void
@@ -50,9 +58,36 @@ export function TaskTableView({ projectName, rows, interaction }: {
           {rows.map(row => (
             <tr key={row.taskId}>
               <td><TaskRowHeading taskId={row.taskId} title={row.title} interaction={interaction} /></td>
-              <td><span className="task-tag" data-status={row.status.toLowerCase().replace(' ', '')}>{row.status}</span></td>
-              <td><span className="task-tag" data-priority={row.priority.toLowerCase()}>{row.priority}</span></td>
-              <td data-label="Due date">{row.dueDate}</td>
+              <td>
+                {interaction.onStatus ? (
+                  <TaskFieldMenu label={`Change status for ${row.title}`} value={boardStatusLabel(row.status)} status={row.status}>
+                    {close => taskStatuses.map(status => (
+                      <button type="button" key={status} aria-pressed={status === row.status}
+                        onClick={() => {interaction.onStatus?.(row.taskId, status); close()}}>
+                        {boardStatusLabel(status)}
+                      </button>
+                    ))}
+                  </TaskFieldMenu>
+                ) : boardStatusLabel(row.status)}
+              </td>
+              <td>
+                {interaction.onChangeTaskPriority ? (
+                  <TaskFieldMenu label={`Change priority for ${row.title}`} value={priorityLabels[row.priority]} priority={row.priority}>
+                    {close => taskPriorities.map(priority => (
+                      <button type="button" key={priority} aria-pressed={priority === row.priority}
+                        onClick={() => {if (interaction.onChangeTaskPriority?.(row.taskId, priority) !== false) {close()}}}>
+                        {priorityLabels[priority]}
+                      </button>
+                    ))}
+                  </TaskFieldMenu>
+                ) : priorityLabels[row.priority]}
+              </td>
+              <td data-label="Due date">
+                {interaction.onChangeTaskDueDate
+                  ? <DueDateMenu id={row.taskId} title={row.title} date={row.dueDate}
+                      onChange={interaction.onChangeTaskDueDate} />
+                  : row.dueDate ?? 'No due date'}
+              </td>
               <td data-label="List">{row.list}</td>
             </tr>
           ))}
@@ -96,9 +131,11 @@ export function TaskTimelineView({ projectName, items, interaction, start, end }
               data-end={(range.start - first) / span > 0.5} title={`${task.startDate ?? task.dueDate} · ${dueDateLabel}`}
               style={{ marginLeft: `${100 * (range.start - first) / span}%`, width: `${100 * (range.finish - range.start + 1) / span}%` }}>
               <time dateTime={task.dueDate ?? task.startDate}>{dueDateLabel}</time>
-            </span> : <small>{dueDateLabel}</small>}
+            </span> : !task.dueDate && interaction.onChangeTaskDueDate
+              ? <DueDateMenu id={task.id} title={task.title} onChange={interaction.onChangeTaskDueDate} />
+              : <small>{dueDateLabel}</small>}
           </div>
-          <span className="task-tag" data-status={task.status}>{task.status === 'todo' ? 'To do' : task.status === 'doing' ? 'Doing' : 'Done'}</span>
+          <span className="task-tag" data-status={task.status}>{boardStatusLabel(task.status)}</span>
         </li>
       )})}
     </ol>

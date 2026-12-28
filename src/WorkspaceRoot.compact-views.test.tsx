@@ -60,9 +60,14 @@ describe('WorkspaceRoot compact task views', () => {
     const role = viewMode === 'table' ? 'table' : 'list'
     const name = `Task ${viewMode} for Robotics Research`
     const compactView = within(projectView.getByRole(role, { name }))
-    expect(compactView.getAllByRole('button').map(button => button.textContent)).toEqual([
+    expect(compactView.getAllByRole('button', { name: /^Open details for/ }).map(button => button.textContent)).toEqual([
       'Alpha notes', 'Beta review', 'Low-priority cleanup',
     ])
+    expect(compactView.getAllByRole('button', { name: /^Change due date for/ })).toHaveLength(viewMode === 'table' ? 3 : 1)
+    if (viewMode === 'table') {
+      expect(compactView.getAllByRole('button', { name: /^Change priority for/ })).toHaveLength(3)
+      expect(compactView.getAllByRole('button', { name: /^Change status for/ })).toHaveLength(3)
+    }
     expect(projectView.getAllByRole('button', { name: /^Open details for/ })).toHaveLength(3)
     expect(projectView.queryByRole('heading', { name: 'High' })).toBeNull()
     expect(screen.queryByLabelText('Status for Alpha notes')).toBeNull()
