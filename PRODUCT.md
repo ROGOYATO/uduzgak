@@ -16,7 +16,7 @@ are not implemented; the application must not imply they exist.
 
 Make project and task work easy to navigate, edit and review. The primary
 workflow starts from a project and its tasks, not a dashboard of statistics.
-A single sidebar organizes projects, lists and text pages in folders. Team channels support chat, shared files and Meet invitations.
+A single sidebar organizes projects, lists and text pages in folders. Team channels support chat, shared files and in-app Meet audio and video.
 
 ## Positioning
 

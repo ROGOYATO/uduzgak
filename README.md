@@ -40,10 +40,16 @@ Open **Join team** on the same origin as the host. Use a display name and the te
 
 - Join again with a different key to add another team in the same sidebar. Each team opens directly to Chat. The Tasks tab is a shared checklist. Files collects uploads from every channel in that team. Uploading here posts a copy to #general. Reloading the tab disconnects every team. Leaving one team keeps other connections open.
 - **New channel** creates a channel shared by everyone with the team key. Enter sends a message. Shift+Enter adds a line. The paperclip shares a file from the device or the local Files collection.
-- **Meet** posts a fresh Jitsi invitation. **Join Meet** opens meet.jit.si in a new tab. The host may need to sign in. Anyone who obtains the link can attempt to join.
+- **Meet** opens a live audio and video meeting inside the current channel. Select it to start or join. The badge shows the number of participants. Microphone and camera start off. Leave or press Escape to disconnect. Everyone with the team key can join. No invitation post or external meeting account is required.
 - The key changes at restart unless the host explicitly sets `TEAM_KEY` to a long random secret (20–128 printable non-space ASCII characters). The browser keeps it in memory for the session. Display names are unverified. Anyone with the key can read every channel, download shared files and edit or delete team tasks.
 - The server stores shared tasks, conversations and shared copies in plain SQLite at `~/.uduzgak/team.sqlite`. Set `TEAM_DIR` outside the served directory to isolate a team. Shared files are limited to 20 MiB each and 512 MiB total. The service has no per-member permissions or message retention controls. Use test data on a trusted host. For other devices use a trusted HTTPS reverse proxy to the built service. Keep the Vite dev server private.
 - **Files** keeps local originals in a separate IndexedDB database. Removing a task attachment leaves the file in Files. Download important files separately before changing origins or clearing browser data. Workspace JSON and recovery copies include page text and attachment references. They exclude file bytes and team history.
+
+### Hosting Meet
+
+Use localhost for development and HTTPS for other devices. The team server exchanges WebRTC connection information in memory. It does not record calls. A disconnected participant expires after about 30 seconds. Each channel supports up to six people. Each browser connects to each other participant, so bandwidth use increases with group size.
+
+By default Meet tries direct connections only. For networks that cannot connect directly, set `MEET_ICE_SERVERS` on the team server to a JSON array such as `[{"urls":"turns:relay.example.org:5349","username":"<user>","credential":"<password>"}]` and replace the example values. Supply one URL per entry. A STUN server alone cannot relay media. Joined clients receive these credentials, so use scoped relay credentials and limit usage on the relay. Do not use relay administrator credentials.
 
 ### Hosting several teams
 

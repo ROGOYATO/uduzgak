@@ -52,7 +52,7 @@ returns focus to the button. Cards preview two lines of the description.
 | Bulk actions | Edit status and priority directly. On narrow screens, More fields reveals dates, tags, people, custom fields and project/list moves. Selection changes cancel pending delete confirmation. Archive, restore and delete apply to the selected visible tasks. |
 | Templates | Preview saved lists, tasks, subtasks and checklists before copying. Choose a destination for Task templates. Copies receive fresh IDs. |
 | Personal | Search projects, task lists, documents and notes by name or page text. Use the folder action or enter a path such as Design/Research to group pages up to six levels deep. Empty folders disappear. Export text, move pages between projects and edit titles in place. |
-| Teams | Join multiple teams for the current tab session. Each has its own channels, shared checklist, file index and Jitsi Meet invitations. A team key gives access to everything in that team. Personal projects remain local. |
+| Teams | Join multiple teams for the current tab session. Each has its own channels, shared checklist, file index and in-app video meetings. A team key gives access to everything in that team. Personal projects remain local. |
 
 List, Board, Calendar, Timeline, activity history and relationship targets share previous, next and direct page controls.
 

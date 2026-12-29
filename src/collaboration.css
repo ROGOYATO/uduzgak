@@ -58,7 +58,7 @@
 .posts article p { white-space: pre-wrap; color: var(--ink); font-size: 14px; margin-top: 3px }
 .posts time { font-size: 11px; color: var(--muted); margin-left: 9px }
 .avatar { display: grid; place-items: center; height: 34px; flex: 0 0 34px; background: var(--tint); color: var(--accent); font-weight: 650; border-radius: 11px }
-.invite, .shared-file { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; margin-top: 6px }
+.shared-file { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; margin-top: 6px }
 .invite svg { color: var(--accent) }
 .composer { display: flex; align-items: center; gap: 8px; margin: 12px 18px 18px; padding: 8px; border: 1px solid var(--line); border-radius: 12px }
 .composer:focus-within { border-color: var(--accent) }

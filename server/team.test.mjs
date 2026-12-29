@@ -31,13 +31,12 @@ it('requires the team key for channel, post and file access', async () => {
   expect((await post('not json')).status).toBe(400)
   expect((await post(JSON.stringify({ author: 'A', message: '  ' }))).status).toBe(400)
 })
-it('separates channels and generates unique meeting invitations', async () => {
+it('separates channel history and rejects invitation posts', async () => {
   expect(await (await post('Design', 'channels')).json()).toEqual(['general', 'design'])
-  const message = JSON.stringify({ author: 'A', meet: true })
+  expect((await post(JSON.stringify({ author: 'A', meet: true }))).status).toBe(400)
+  const message = JSON.stringify({ author: 'A', message: 'Hello' })
   const first = await (await post(message, 'channels/design')).json()
   const second = await (await post(message, 'channels/design')).json()
-  expect(first.meeting).toMatch(/^uduzgak-/)
-  expect(first.meeting).not.toBe(second.meeting)
   expect(await (await fetch(url + 'channels/general', { headers })).json()).toEqual([])
   expect(await (await fetch(url + 'channels/design?before=' + second.id, { headers })).json()).toEqual([first])
 })
@@ -93,4 +92,43 @@ it('isolates tasks, files and chat across teams, including after reopening', asy
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+function meet(data, channel = 'general') {
+  return post(JSON.stringify(data), 'channels/' + channel + '/meet')
+}
+it('keeps meeting signals private to their recipient and out of channel history', async () => {
+  await post('design', 'channels')
+  expect((await fetch(url + 'channels/general/meet', { method: 'POST' })).status).toBe(401)
+  expect((await meet({ action: 'join', author: 'A' }, 'missing')).status).toBe(404)
+  const a = await (await meet({ action: 'join', author: 'A' })).json()
+  const b = await (await meet({ action: 'join', author: 'B' })).json()
+  const sync = { action: 'sync', signals: [], seen: [] }
+  expect((await meet({ ...sync, ...a }, 'design')).status).toBe(410)
+  expect((await meet({ ...sync, ...a, ticket: b.ticket })).status).toBe(410)
+  const signal = { to: b.id, sdp: 'offer' }
+  const peers = await (await meet({ ...sync, ...a, signals: [signal], audio: true })).json()
+  expect(peers).toEqual([{ id: b.id, author: 'B', video: false, audio: false }])
+  const c = await (await meet({ action: 'join', author: 'C' })).json()
+  const recipients = await (await meet({ ...sync, ...b })).json()
+  expect(recipients[0]).toEqual({ id: a.id, author: 'A', video: false, audio: true, sdp: 'offer' })
+  expect((await (await meet({ ...sync, ...c })).json())[0]).not.toHaveProperty('sdp')
+  expect((await (await meet({ ...sync, ...b, seen: [a.id] })).json())[0]).not.toHaveProperty('sdp')
+  const history = await fetch(url + 'channels/general', { headers })
+  expect(history.headers.get('x-meet-count')).toBe('3')
+  expect(await history.json()).toEqual([])
+  expect((await meet({ ...b, action: 'leave' })).ok).toBe(true)
+  expect((await meet({ ...sync, ...b })).status).toBe(410)
+  expect(await (await meet({ ...sync, ...a })).json()).toHaveLength(1)
+})
+
+it('limits each channel independently and releases a seat on leave', async () => {
+  await post('design', 'channels')
+  const request = { action: 'join', author: 'Member' }
+  const first = await (await meet(request)).json()
+  for (let n = 1; n < 6; n++) {expect((await meet(request)).ok).toBe(true)}
+  expect((await meet(request)).status).toBe(409)
+  expect((await meet(request, 'design')).ok).toBe(true)
+  await meet({ ...first, action: 'leave' })
+  expect((await meet(request)).ok).toBe(true)
 })

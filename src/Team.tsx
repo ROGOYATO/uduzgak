@@ -7,6 +7,7 @@ import type { LocalFile } from './file-store'
 
 import { request, readPosts, explain, parsePost, upload } from './team-api'
 import type { Session, Post } from './team-api'
+import { Meet } from './Meet'
 import { TeamCollection } from './TeamCollection'
 
 async function readChannels(response: Response) {
@@ -21,6 +22,7 @@ function Conversation({ session, channel, active, children }: { session: Session
   const [error, setError] = useState('')
   const [offline, setOffline] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [attendance, setAttendance] = useState(0)
   const [older, setOlder] = useState(false)
   const [files, setFiles] = useState<Array<LocalFile>>()
   const fileInput = useRef<HTMLInputElement>(null)
@@ -44,8 +46,10 @@ function Conversation({ session, channel, active, children }: { session: Session
     let first = true
     async function poll() {
       try {
-        const batch = await readPosts(await request(session, path))
+        const response = await request(session, path)
+        const batch = await readPosts(response)
         if (!live) {return}
+        setAttendance(Number(response.headers.get('X-Meet-Count')))
         if (first) {setOlder(batch.length === 60); first = false}
         merge(batch)
         setOffline(false)
@@ -66,12 +70,12 @@ function Conversation({ session, channel, active, children }: { session: Session
     try {await action()} catch (error_) {setError(explain(error_))} finally {setBusy(false)}
   }
 
-  function send(kind: 'text' | 'meet' | File) {
+  function send(kind: 'text' | File) {
     if (busy || (kind === 'text' && !draft.trim())) {return}
     void run(async () => {
       const response = typeof kind !== 'string'
         ? await upload(session, path, kind)
-        : await request(session, path, JSON.stringify(kind === 'meet' ? { author, meet: true } : { author, message: draft }))
+        : await request(session, path, JSON.stringify({ author, message: draft }))
       const sent = parsePost(await response.json())
       if (kind === 'text') {write('')}
       follow.current = true
@@ -83,9 +87,7 @@ function Conversation({ session, channel, active, children }: { session: Session
   return <section className="conversation" aria-label={'Channel ' + channel}>
     <header className="hub-row">
       {children}
-      <button type="button" className="primary" disabled={busy} title="Post a Jitsi meeting invitation to this channel" onClick={() => send('meet')}>
-        <WorkspaceIcon name="video" />Meet
-      </button>
+      {active && <Meet session={session} channel={channel} attendance={attendance} />}
     </header>
     <div className="posts" ref={log} role="log" aria-label="Messages" onScroll={event => {
       const area = event.currentTarget
@@ -97,14 +99,11 @@ function Conversation({ session, channel, active, children }: { session: Session
         setOlder(previous.length === 60)
         merge(previous)
       })}>Earlier messages</button>}
-      {!posts.length && !offline && <div className="empty-hub"><h3>Start the conversation</h3><p>Messages, files and Meet invitations are shared with everyone on this team.</p></div>}
+      {!posts.length && !offline && <div className="empty-hub"><h3>Start the conversation</h3><p>Messages and files are shared with everyone on this team.</p></div>}
       {posts.map(post => <article key={post.id}>
         <span className="avatar" aria-hidden="true">{post.author.slice(0, 1).toUpperCase()}</span>
         <div><strong>{post.author}</strong><time>{new Date(post.created).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</time>
-          {post.meeting ? <div className="invite"><WorkspaceIcon name="video" />
-            <a href={'https://meet.jit.si/' + encodeURIComponent(post.meeting)} target="_blank" rel="noopener noreferrer">Join Meet</a>
-            <small>Jitsi · The host may need to sign in.</small></div>
-            : post.filename ? <div><button type="button" className="shared-file" disabled={busy} onClick={() => void run(async () => {
+          {post.filename ? <div><button type="button" className="shared-file" disabled={busy} onClick={() => void run(async () => {
               const response = await request(session, 'files/' + post.id)
               download(await response.blob(), post.filename ?? 'download')
             })}><WorkspaceIcon name="download" />{post.filename} · {fileSize(post.size)}</button></div>

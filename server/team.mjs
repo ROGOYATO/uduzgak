@@ -1,3 +1,4 @@
+import { createMeetings } from './meet.mjs'
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
@@ -5,7 +6,7 @@ import { join } from 'node:path'
 import { homedir } from 'node:os'
 
 const maxFile = 20 * 1024 * 1024
-const columns = 'id, author, created, message, meeting, filename, length(content) AS size'
+const columns = 'id, author, created, message, filename, length(content) AS size'
 
 function reject(status) {
   throw Object.assign(new Error('Invalid team request'), { status })
@@ -35,6 +36,7 @@ export function teamService(path, key, teamName = 'My team') {
     const supplied = Buffer.from(req.headers.authorization ?? '')
     return auth.length === supplied.length && timingSafeEqual(auth, supplied)
   }
+  const meetings = createMeetings()
   const db = new DatabaseSync(path)
   db.exec(`
     CREATE TABLE IF NOT EXISTS identity (id TEXT PRIMARY KEY);
@@ -43,7 +45,7 @@ export function teamService(path, key, teamName = 'My team') {
     INSERT OR IGNORE INTO channels VALUES ('general');
     CREATE TABLE IF NOT EXISTS posts (
       id INTEGER PRIMARY KEY, channel TEXT REFERENCES channels(name), author TEXT NOT NULL,
-      created INTEGER NOT NULL, message TEXT, meeting TEXT, filename TEXT, content BLOB
+      created INTEGER NOT NULL, message TEXT, filename TEXT, content BLOB
     );
     CREATE INDEX IF NOT EXISTS channel_posts ON posts(channel, id);
   `)
@@ -100,12 +102,21 @@ export function teamService(path, key, teamName = 'My team') {
       res.setHeader('Content-Type', 'application/octet-stream')
       return res.end(entry.content)
     }
-    const channel = pathname.match(/^\/team\/channels\/([a-z0-9_-]+)$/)?.[1]
+    const route = pathname.match(/^\/team\/channels\/([a-z0-9_-]+)(\/meet)?$/)
+    const channel = route?.[1]
     if (!channel || !db.prepare('SELECT 1 FROM channels WHERE name = ?').get(channel)) {reject(404)}
+    if (route[2]) {
+      if (req.method !== 'POST') {reject(405)}
+      const body = await read(req, 200_000)
+      let input
+      try {input = JSON.parse(body.toString())} catch {reject(400)}
+      return json(meetings.exchange(channel, input))
+    }
     if (req.method === 'GET') {
+      res.setHeader('X-Meet-Count', String(meetings.count(channel)))
       const cursor = Number(searchParams.get('before') ?? Number.MAX_SAFE_INTEGER)
       if (!Number.isSafeInteger(cursor)) {reject(400)}
-      return json(db.prepare('SELECT ' + columns + ' FROM posts WHERE channel = ? AND id < ? ORDER BY id DESC LIMIT 60')
+      return json(db.prepare('SELECT ' + columns + ' FROM posts WHERE channel = ? AND (message IS NOT NULL OR filename IS NOT NULL) AND id < ? ORDER BY id DESC LIMIT 60')
         .all(channel, cursor).reverse())
     }
     if (req.method !== 'POST') {reject(405)}
@@ -113,7 +124,6 @@ export function teamService(path, key, teamName = 'My team') {
     let bytes = null
     let name = null
     let message = null
-    let meeting = null
     if (req.headers['content-type'] === 'application/octet-stream') {
       if (uploading) {reject(429)}
       uploading = true
@@ -128,18 +138,17 @@ export function teamService(path, key, teamName = 'My team') {
     } else {
       const input = await read(req, 20_000)
       try {payload = JSON.parse(input.toString())} catch {reject(400)}
-      if (payload?.meet === true) {meeting = 'uduzgak-' + randomUUID()}
-      else {message = field(payload?.message, 4000)}
+      message = field(payload?.message, 4000)
     }
     const author = field(payload.author, 60)
-    const result = db.prepare('INSERT INTO posts(channel,author,created,message,meeting,filename,content) VALUES(?,?,?,?,?,?,?)')
-      .run(channel, author, Date.now(), message, meeting, name, bytes)
+    const result = db.prepare('INSERT INTO posts(channel,author,created,message,filename,content) VALUES(?,?,?,?,?,?)')
+      .run(channel, author, Date.now(), message, name, bytes)
     json(db.prepare('SELECT ' + columns + ' FROM posts WHERE id = ?').get(result.lastInsertRowid))
   }
 
   return {
     accepts,
-    close: () => db.close(),
+    close() {meetings.close(); db.close()},
     handle(req, res) {
       void handle(req, res).catch(/** @param {unknown} error */ error => {
         res.statusCode = error && typeof error === 'object' && 'status' in error && typeof error.status === 'number' ? error.status : 500

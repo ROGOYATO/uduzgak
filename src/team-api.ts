@@ -7,7 +7,6 @@ export interface Post {
   channel?: string
   filename: string | null
   size: number
-  meeting: string | null
 }
 
 export async function request({ token, id }: { token: string; id?: string }, path: string, body?: string | File, headers?: Record<string, string>) {
@@ -16,9 +15,11 @@ export async function request({ token, id }: { token: string; id?: string }, pat
   if (id) {auth.set('X-Team', id)}
   const response = await fetch('/team/' + path, {
     method: body === undefined ? 'GET' : 'POST', body, redirect: 'error',
-    headers: auth,
+    headers: auth, signal: path.endsWith('/meet') ? AbortSignal.timeout(10_000) : undefined,
   })
   if (response.status === 401) {throw new Error('Check the team key. The server may have restarted.')}
+  if (response.status === 409) {throw new Error('This meeting is full. Try again later.')}
+  if (response.status === 410) {throw new Error('Your meeting connection expired. Leave and rejoin.')}
   if (response.status === 413) {throw new Error('The file or team storage limit was reached.')}
   if (response.status === 429) {throw new Error('Another upload is in progress. Try again shortly.')}
   if (!response.ok || response.headers.get('Content-Type')?.startsWith('text/html')) {
@@ -37,7 +38,6 @@ export function parsePost(data: unknown): Post {
     message: 'message' in data && typeof data.message === 'string' ? data.message : null,
     channel: 'channel' in data && typeof data.channel === 'string' ? data.channel : undefined,
     filename: 'filename' in data && typeof data.filename === 'string' ? data.filename : null,
-    meeting: 'meeting' in data && typeof data.meeting === 'string' && /^uduzgak-[a-f0-9-]{36}$/.test(data.meeting) ? data.meeting : null,
     size: 'size' in data && typeof data.size === 'number' ? data.size : 0,
   }
 }
