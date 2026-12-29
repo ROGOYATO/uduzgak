@@ -2,7 +2,8 @@ import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
 
 import { WorkspaceIcon } from './WorkspaceIcon'
 
-function section(fragment: string, hasDataSettings: boolean) {
+export function section(fragment: string, hasDataSettings: boolean) {
+  if (fragment.startsWith('workspace-team/')) {return 'workspace-team'}
   if (fragment.startsWith('workspace-pages/')) {return 'workspace-pages'}
   if (fragment === 'workspace-team' || fragment === 'workspace-files' || fragment === 'workspace-pages') {return fragment}
   if (hasDataSettings && fragment === 'workspace-data-sync') {return fragment}
@@ -49,6 +50,7 @@ function ThemeSwitch() {
 }
 
 interface SidebarProps {
+  create?: () => void
   children: React.ReactNode
   hasDataSettings?: boolean
   allProjects: boolean
@@ -56,14 +58,14 @@ interface SidebarProps {
   onSettings: () => void
 }
 
-export function WorkspaceSectionNavigation({ children, hasDataSettings = false, allProjects, onAllProjects, onSettings }: SidebarProps) {
+export function WorkspaceSectionNavigation({ children, create, hasDataSettings = false, allProjects, onAllProjects, onSettings }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false)
   const fragment = useFragment()
   const active = section(fragment, hasDataSettings)
   const tasks = active === 'workspace-content'
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
   useLayoutEffect(() => {
-    if (fragment !== active && !fragment.startsWith('workspace-pages/')) {return}
+    if (fragment !== active && !fragment.startsWith(active + '/')) {return}
     const frame = requestAnimationFrame(() => document.getElementById(active)?.focus({ preventScroll: true }))
     document.documentElement.scrollTop = 0
     return () => cancelAnimationFrame(frame)
@@ -85,22 +87,24 @@ export function WorkspaceSectionNavigation({ children, hasDataSettings = false, 
             aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}><WorkspaceIcon name="panel" /></button>
         </header>
         <nav aria-label="Workspace sections" className="workspace-section-nav">
-          <button type="button" className="workspace-project-choice" title="All projects" aria-label="All projects"
-            aria-pressed={tasks && allProjects} onClick={onAllProjects}>
-            <WorkspaceIcon name="folder" /><span>All projects</span>
-          </button>
-          <a title="Pages" aria-label="Pages" href="#workspace-pages"
-            aria-current={active === 'workspace-pages' ? 'page' : undefined}>
-            <WorkspaceIcon name="page" /><span>Pages</span>
-          </a>
-          {children}
-          <div className="sidebar-tools">
-            <a title="Team" aria-label="Team" href="#workspace-team" aria-current={active === 'workspace-team' ? 'page' : undefined}>
-              <WorkspaceIcon name="people" /><span>Team</span>
-            </a>
+          <div className="project-directory">
+            <div className="personal-header">
+              <a title="Personal" aria-label="Personal" href="#workspace-pages" aria-current={fragment === 'workspace-pages' ? 'page' : undefined}>
+                <WorkspaceIcon name="lock" /><span>Personal</span>
+              </a>
+              {create && <button type="button" title="New item" aria-label="New item" aria-haspopup="dialog" onClick={create}>
+                <WorkspaceIcon name="plus" /></button>}
+            </div>
+            <button type="button" className="workspace-project-choice" title="All tasks" aria-label="All tasks"
+              aria-pressed={tasks && allProjects} onClick={onAllProjects}>
+              <WorkspaceIcon name="workspace-content" /><span>All tasks</span>
+            </button>
             <a title="Files" aria-label="Files" href="#workspace-files" aria-current={active === 'workspace-files' ? 'page' : undefined}>
               <WorkspaceIcon name="clip" /><span>Files</span>
             </a>
+            {children}
+          </div>
+          <div className="sidebar-tools">
             {hasDataSettings && <a title="Data & sync" aria-label="Data & sync" href="#workspace-data-sync"
               aria-current={active === 'workspace-data-sync' ? 'page' : undefined}>
               <WorkspaceIcon name="workspace-data-sync" /><span>Data &amp; sync</span>

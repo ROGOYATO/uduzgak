@@ -1,6 +1,9 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 import { createServer } from 'node:http'
 import { afterEach, beforeEach, it, expect } from 'vitest'
-import { teamService } from './team.mjs'
+import { teamDirectory, teamService } from './team.mjs'
 
 const key = 'test-team-key-never-used-for-production'
 const headers = { Authorization: 'Bearer ' + key }
@@ -9,7 +12,7 @@ let server
 let url
 beforeEach(async () => {
   team = teamService(':memory:', key)
-  server = createServer(team.handle)
+  server = createServer((req, res) => team.handle(req, res))
   await new Promise(resolve => {server.listen(0, '127.0.0.1', resolve)})
   url = 'http://127.0.0.1:' + server.address().port + '/team/'
 })
@@ -48,4 +51,46 @@ it('round trips binary content without including it in the timeline', async () =
   const response = await fetch(url + 'files/' + entry.id, { headers })
   expect(response.headers.get('Content-Disposition')).toBe('attachment')
   expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes)
+})
+
+function change(data) {return post(JSON.stringify(data), 'tasks')}
+it('shares task changes by id and rejects invalid or stale edits', async () => {
+  const first = await (await change({ action: 'add', title: ' Review ' })).json()
+  expect(first).toEqual([{ id: 1, title: 'Review', done: 0 }])
+  expect((await change({ action: 'set', id: 1, done: 'false' })).status).toBe(400)
+  expect(await (await change({ action: 'set', id: 1, done: true })).json()).toEqual([{ id: 1, title: 'Review', done: 1 }])
+  expect(await (await change({ action: 'delete', id: 1 })).json()).toEqual([])
+  await change({ action: 'add', title: 'Another' })
+  expect((await change({ action: 'delete', id: 1 })).status).toBe(404)
+})
+
+it('isolates tasks, files and chat across teams, including after reopening', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'team-test-'))
+  try {
+    const keys = { Robotics: key, 'Tasarım': key + '-other' }
+    expect(() => teamDirectory(dir, { One: key, Two: key })).toThrow()
+    function reopen() {
+      team.close()
+      team = teamDirectory(dir, keys)
+    }
+    reopen()
+    for (const name of ['info', 'tasks', 'files']) {expect((await fetch(url + name)).status).toBe(401)}
+    const other = { Authorization: 'Bearer ' + keys.Tasarım }
+    const info = await (await fetch(url + 'info', { headers })).json()
+    expect(info.name).toBe('Robotics')
+    await post(JSON.stringify({ action: 'add', title: 'Calibrate' }), 'tasks')
+    await post('test', 'channels/general', {
+      'Content-Type': 'application/octet-stream', 'X-Author': 'Ada', 'X-Filename': 'data.txt',
+    })
+    reopen()
+    expect(await (await fetch(url + 'info', { headers })).json()).toEqual(info)
+    for (const name of ['tasks', 'files', 'channels/general']) {
+      expect(await (await fetch(url + name, { headers })).json()).toHaveLength(1)
+      expect(await (await fetch(url + name, { headers: other })).json()).toEqual([])
+    }
+    expect((await fetch(url + 'files/1', { headers: other })).status).toBe(404)
+    expect((await fetch(url + 'tasks', { headers: { ...other, 'X-Team': info.id } })).status).toBe(401)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

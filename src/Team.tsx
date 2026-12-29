@@ -5,59 +5,14 @@ import { useFragment } from './WorkspaceSectionNavigation'
 import { download, fileSize, listFiles, readFile } from './file-store'
 import type { LocalFile } from './file-store'
 
-interface Session { author: string; token: string }
-interface Post {
-  id: number
-  author: string
-  created: number
-  message: string | null
-  filename: string | null
-  size: number
-  meeting: string | null
-}
-
-async function request(token: string, path: string, body?: string | File, headers?: Record<string, string>) {
-  const response = await fetch('/team/' + path, {
-    method: body === undefined ? 'GET' : 'POST', body, redirect: 'error',
-    headers: { Authorization: 'Bearer ' + token, ...headers },
-  })
-  if (response.status === 401) {throw new Error('Check the team key. The server may have restarted.')}
-  if (response.status === 413) {throw new Error('The file or team storage limit was reached.')}
-  if (response.status === 429) {throw new Error('Another upload is in progress. Try again shortly.')}
-  if (!response.ok || response.headers.get('Content-Type')?.startsWith('text/html')) {
-    throw new Error('Could not reach the team service. Check the server and retry.')
-  }
-  return response
-}
+import { request, readPosts, explain, parsePost, upload } from './team-api'
+import type { Session, Post } from './team-api'
+import { TeamCollection } from './TeamCollection'
 
 async function readChannels(response: Response) {
   const data: unknown = await response.json()
   if (!Array.isArray(data) || !data.every(item => typeof item === 'string')) {throw new Error('Invalid channel list.')}
   return data
-}
-
-function parsePost(data: unknown): Post {
-  if (!data || typeof data !== 'object' || !('id' in data) || !Number.isSafeInteger(data.id) ||
-    !('author' in data) || typeof data.author !== 'string' || !('created' in data) || typeof data.created !== 'number') {
-    throw new Error('Invalid message.')
-  }
-  return {
-    id: Number(data.id), author: data.author, created: data.created,
-    message: 'message' in data && typeof data.message === 'string' ? data.message : null,
-    filename: 'filename' in data && typeof data.filename === 'string' ? data.filename : null,
-    meeting: 'meeting' in data && typeof data.meeting === 'string' && /^uduzgak-[a-f0-9-]{36}$/.test(data.meeting) ? data.meeting : null,
-    size: 'size' in data && typeof data.size === 'number' ? data.size : 0,
-  }
-}
-
-async function readPosts(response: Response) {
-  const data: unknown = await response.json()
-  if (!Array.isArray(data)) {throw new Error('Invalid messages.')}
-  return data.map(parsePost)
-}
-
-function explain(error: unknown) {
-  return error instanceof Error ? error.message : 'Could not connect. Try again.'
 }
 
 function Conversation({ session, channel, active, children }: { session: Session; channel: string; active: boolean; children: React.ReactNode }) {
@@ -72,7 +27,7 @@ function Conversation({ session, channel, active, children }: { session: Session
   const log = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const path = 'channels/' + encodeURIComponent(channel)
-  const { token, author } = session
+  const { author } = session
 
   function merge(batch: Array<Post>) {
     setPosts(previous => {
@@ -89,7 +44,7 @@ function Conversation({ session, channel, active, children }: { session: Session
     let first = true
     async function poll() {
       try {
-        const batch = await readPosts(await request(token, path))
+        const batch = await readPosts(await request(session, path))
         if (!live) {return}
         if (first) {setOlder(batch.length === 60); first = false}
         merge(batch)
@@ -99,7 +54,7 @@ function Conversation({ session, channel, active, children }: { session: Session
     }
     void poll()
     return () => {live = false; window.clearTimeout(timer)}
-  }, [active, path, token])
+  }, [active, path, session])
 
   useLayoutEffect(() => {
     if (log.current && follow.current) {log.current.scrollTop = log.current.scrollHeight}
@@ -114,12 +69,9 @@ function Conversation({ session, channel, active, children }: { session: Session
   function send(kind: 'text' | 'meet' | File) {
     if (busy || (kind === 'text' && !draft.trim())) {return}
     void run(async () => {
-      if (typeof kind !== 'string' && kind.size > 20 * 1024 * 1024) {throw new Error('Choose a file up to 20 MB.')}
       const response = typeof kind !== 'string'
-        ? await request(token, path, kind, {
-          'Content-Type': 'application/octet-stream', 'X-Filename': encodeURIComponent(kind.name), 'X-Author': encodeURIComponent(author),
-        })
-        : await request(token, path, JSON.stringify(kind === 'meet' ? { author, meet: true } : { author, message: draft }))
+        ? await upload(session, path, kind)
+        : await request(session, path, JSON.stringify(kind === 'meet' ? { author, meet: true } : { author, message: draft }))
       const sent = parsePost(await response.json())
       if (kind === 'text') {write('')}
       follow.current = true
@@ -140,7 +92,7 @@ function Conversation({ session, channel, active, children }: { session: Session
       follow.current = area.scrollHeight - area.scrollTop - area.clientHeight < 48
     }}>
       {older && posts.length > 0 && <button type="button" disabled={busy} onClick={() => void run(async () => {
-        const previous = await readPosts(await request(token, path + '?before=' + posts[0].id))
+        const previous = await readPosts(await request(session, path + '?before=' + posts[0].id))
         follow.current = false
         setOlder(previous.length === 60)
         merge(previous)
@@ -153,7 +105,7 @@ function Conversation({ session, channel, active, children }: { session: Session
             <a href={'https://meet.jit.si/' + encodeURIComponent(post.meeting)} target="_blank" rel="noopener noreferrer">Join Meet</a>
             <small>Jitsi · The host may need to sign in.</small></div>
             : post.filename ? <div><button type="button" className="shared-file" disabled={busy} onClick={() => void run(async () => {
-              const response = await request(token, 'files/' + post.id)
+              const response = await request(session, 'files/' + post.id)
               download(await response.blob(), post.filename ?? 'download')
             })}><WorkspaceIcon name="download" />{post.filename} · {fileSize(post.size)}</button></div>
               : <p>{post.message}</p>}
@@ -163,7 +115,7 @@ function Conversation({ session, channel, active, children }: { session: Session
     {offline && <p role="status">Reconnecting… If the server key changed, leave and rejoin.</p>}
     {error && <p role="alert">{error}</p>}
     {files && <div className="share-picker">
-      <div className="hub-row"><strong>Share a copy · 20 MB max</strong><button type="button" onClick={() => setFiles(undefined)}>Cancel</button></div>
+      <div className="hub-row"><strong>Share a personal copy with {session.name} · 20 MB max</strong><button type="button" onClick={() => setFiles(undefined)}>Cancel</button></div>
       <button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>Choose from device</button>
       {files.map(item => <button type="button" key={item.id} disabled={busy} onClick={() => {
         void readFile(item.id).then(send, (error_: unknown) => setError(explain(error_)))
@@ -186,84 +138,151 @@ function Conversation({ session, channel, active, children }: { session: Session
   </section>
 }
 
-export function Team({ people }: { people: Array<Person> }) {
-  const active = useFragment() === 'workspace-team'
-  const [session, connect] = useState<Session>()
+export function useTeams() {
+  const [sessions, setSessions] = useState<Array<Session>>([])
+  return {
+    sessions,
+    join(session: Session) {
+      setSessions(previous => [...previous.filter(item => item.id !== session.id), session])
+      window.location.hash = 'workspace-team/' + session.id + '/chat'
+    },
+    leave(id: string) {
+      setSessions(previous => previous.filter(item => item.id !== id))
+      window.location.hash = 'workspace-team'
+    },
+  }
+}
+
+export function TeamLinks({ sessions }: { sessions: Array<Session> }) {
+  const fragment = useFragment()
+  return <div className="team-links">
+    {sessions.map(session => {
+      const url = 'workspace-team/' + session.id + '/'
+      return <a key={session.id} href={'#' + url + 'chat'} title={session.name} aria-label={session.name}
+        aria-current={fragment.startsWith(url) ? 'location' : undefined}>
+        <b aria-hidden="true">{session.name.slice(0, 1).toUpperCase()}</b><span>{session.name}</span>
+      </a>
+    })}
+    <a title="Join team" aria-label="Join team" href="#workspace-team" aria-current={fragment === 'workspace-team' ? 'page' : undefined}>
+      <WorkspaceIcon name="people" /><span>Join team</span>
+    </a>
+  </div>
+}
+
+function JoinTeam({ people, join }: { people: Array<Person>; join: (session: Session) => void }) {
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+  const live = useRef(true)
+  useEffect(() => {
+    live.current = true
+    return () => {live.current = false}
+  }, [])
+  return <div className="join">
+    <form className="hub-box" onSubmit={event => {
+      event.preventDefault()
+      const data = new FormData(event.currentTarget)
+      const author = String(data.get('author')).trim()
+      const token = String(data.get('token')).trim()
+      if (!author || !token) {return}
+      void (async () => {
+        setPending(true)
+        setError('')
+        try {
+          const data: unknown = await (await request({ token }, 'info')).json()
+          if (!data || typeof data !== 'object' || !('id' in data) || typeof data.id !== 'string' ||
+            !/^[a-f0-9-]{36}$/.test(data.id) || !('name' in data) || typeof data.name !== 'string') {
+            throw new Error('Invalid team details.')
+          }
+          if (live.current) {join({ author, token, id: data.id, name: data.name })}
+        } catch (error_) {setError(explain(error_))} finally {setPending(false)}
+      })()
+    }}>
+      <WorkspaceIcon name="people" />
+      <h3>Connect with a key</h3>
+      <p>Shared tasks, chat and files appear beside your personal items.</p>
+      {error && <p role="alert">{error}</p>}
+      <label>Display name<input name="author" list="team-people" maxLength={60} required autoComplete="off" disabled={pending} /></label>
+      <datalist id="team-people">{people.map(person => <option key={person.id} value={person.name} />)}</datalist>
+      <label>Team key<input name="token" type="password" required autoComplete="off" disabled={pending} /></label>
+      <button type="submit" className="primary" disabled={pending}>{pending ? 'Connecting…' : 'Join team'}</button>
+      <small>Ask your host for the key. Anyone with it can edit team tasks and see all channels and shared files. Names are unverified. Reloading this tab disconnects your teams.</small>
+    </form>
+  </div>
+}
+
+function TeamChat({ session, active }: { session: Session; active: boolean }) {
   const [channel, choose] = useState('general')
-  const [names, setNames] = useState<Array<string>>([])
+  const [names, setNames] = useState(['general'])
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
   const [pending, setPending] = useState(false)
   useEffect(() => {
-    if (!session || !active) {return}
+    if (!active) {return}
     let live = true
-    const refresh = () => void request(session.token, 'channels').then(readChannels).then(list => {
+    const refresh = () => void request(session, 'channels').then(readChannels).then(list => {
       if (live) {setNames(list)}
     }).catch(() => { /* The active conversation displays reconnect status. */ })
     refresh()
     const id = window.setInterval(refresh, 5000)
     return () => {live = false; clearInterval(id)}
   }, [active, session])
-  return <main hidden={!active} className="hub" id="workspace-team" aria-label="Team" tabIndex={-1}>
+  return <>
+    {error && <p role="alert">{error}</p>}
+    {adding && <form className="hub-row" onSubmit={event => {
+      event.preventDefault()
+      const name = String(new FormData(event.currentTarget).get('channel')).trim().toLowerCase()
+      void (async () => {
+        setPending(true)
+        setError('')
+        try {
+          const list = await readChannels(await request(session, 'channels', name))
+          setNames(list)
+          choose(name)
+          setAdding(false)
+        } catch (error_) {setError(explain(error_))} finally {setPending(false)}
+      })()
+    }}>
+      <input name="channel" aria-label="Channel name" placeholder="design-team" required pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]{0,39}" title="Letters a-z, digits, hyphens and underscores" />
+      <button type="submit" className="primary" disabled={pending}>Create channel</button>
+    </form>}
+    <Conversation session={session} key={channel} channel={channel} active={active}>
+      <div className="hub-row channels">
+        <select aria-label="Channel" value={channel} onChange={event => choose(event.target.value)}>
+          {names.map(name => <option key={name} value={name}>#{name}</option>)}
+        </select>
+        <button type="button" aria-label={adding ? "Cancel" : "New channel"} title={adding ? "Cancel" : "New channel"} onClick={() => setAdding(!adding)}><WorkspaceIcon name="plus" />{adding ? 'Cancel' : 'New channel'}</button>
+      </div>
+    </Conversation>
+  </>
+}
+
+export function Team({ people, teams }: { people: Array<Person>; teams: ReturnType<typeof useTeams> }) {
+  const fragment = useFragment()
+  const [root, id, tab] = fragment.split('/')
+  const active = root === 'workspace-team'
+  const session = teams.sessions.find(item => item.id === id)
+  const view = tab === 'tasks' || tab === 'files' ? tab : 'chat'
+  return <main hidden={!active} className="hub" id="workspace-team" aria-label={session?.name ?? 'Join team'} tabIndex={-1}>
     <div className="hub-inner team">
-      <header><h2>Team</h2>
-        {session && <button type="button" onClick={() => {connect(undefined); setError(''); setAdding(false); choose('general')}}>Leave · {session.author}</button>}
-        <a href="#workspace-content">View tasks</a>
+      <header>
+        <h2>{session?.name ?? 'Join team'}</h2>
+        {session ? <button type="button" onClick={() => teams.leave(session.id)}>Leave · {session.author}</button>
+          : <a href="#workspace-content">View tasks</a>}
       </header>
-      {error && <p role="alert">{error}</p>}
-      {!session ? <div className="join">
-        <form className="hub-box" onSubmit={event => {
-          event.preventDefault()
-          const data = new FormData(event.currentTarget)
-          const author = String(data.get('author')).trim()
-          const token = String(data.get('token')).trim()
-          if (!author || !token) {return}
-          void (async () => {
-            setPending(true)
-            setError('')
-            try {
-              const channels = await readChannels(await request(token, 'channels'))
-              setNames(channels)
-              connect({ author, token })
-            } catch (error_) {setError(explain(error_))} finally {setPending(false)}
-          })()
-        }}>
-          <WorkspaceIcon name="people" />
-          <h3>Join your team</h3>
-          <p>Chat in channels, share files and invite teammates to Meet.</p>
-          <label>Display name<input name="author" list="team-people" maxLength={60} required autoComplete="off" /></label>
-          <datalist id="team-people">{people.map(person => <option key={person.id} value={person.name} />)}</datalist>
-          <label>Team key<input name="token" type="password" required autoComplete="off" /></label>
-          <button type="submit" className="primary" disabled={pending}>{pending ? 'Connecting…' : 'Join team'}</button>
-          <small>Ask your host for the key or check your server terminal. Everyone with the key can read every channel. Names are unverified. Messages and files are stored on the team server.</small>
-        </form>
-      </div> : <>
-        {adding && <form className="hub-row" onSubmit={event => {
-          event.preventDefault()
-          const name = String(new FormData(event.currentTarget).get('channel')).trim().toLowerCase()
-          void (async () => {
-            setPending(true)
-            setError('')
-            try {
-              const list = await readChannels(await request(session.token, 'channels', name))
-              setNames(list)
-              choose(name)
-              setAdding(false)
-            } catch (error_) {setError(explain(error_))} finally {setPending(false)}
-          })()
-        }}>
-          <input name="channel" aria-label="Channel name" placeholder="design-team" required pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]{0,39}" title="Letters a-z, digits, hyphens and underscores" />
-          <button type="submit" className="primary" disabled={pending}>Create channel</button>
-        </form>}
-        <Conversation session={session} key={channel} channel={channel} active={active}>
-          <div className="hub-row channels">
-            <select aria-label="Channel" value={channel} onChange={event => choose(event.target.value)}>
-              {names.map(name => <option key={name} value={name}>#{name}</option>)}
-            </select>
-            <button type="button" aria-label={adding ? "Cancel" : "New channel"} title={adding ? "Cancel" : "New channel"} onClick={() => setAdding(!adding)}><WorkspaceIcon name="plus" />{adding ? 'Cancel' : 'New channel'}</button>
-          </div>
-        </Conversation>
-      </>}
+      {active && !session && <JoinTeam people={people} join={session => teams.join(session)} />}
+      {session && <nav aria-label="Team tools">
+        {(['chat', 'tasks', 'files'] as const).map(name => <a key={name}
+          href={'#workspace-team/' + session.id + '/' + name} aria-current={view === name ? 'page' : undefined}>
+          {name === 'chat' ? 'Chat' : name === 'tasks' ? 'Tasks' : 'Files'}
+        </a>)}
+      </nav>}
+      {teams.sessions.map(item => {
+        const visible = active && item === session && view === 'chat'
+        return <div className="team-chat" key={item.id} hidden={!visible}>
+          <TeamChat session={item} active={visible} />
+        </div>
+      })}
+      {session && view !== 'chat' && <TeamCollection session={session} view={view} key={session.id + view} />}
     </div>
   </main>
 }

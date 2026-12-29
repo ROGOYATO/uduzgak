@@ -1,7 +1,7 @@
 # uduzgak
 
 Local-first project and task management, built with React, TypeScript and Vite.
-No account or server is required. Tasks and pages are local. Team messages and shared files go to your team server. Encrypted task exchange is a separate optional service.
+No account or server is required. Personal tasks, documents and files stay on this device. Team tasks, messages and shared files go to the team server. Encrypted task exchange is a separate optional service.
 
 This is a ROGOYATO project. Development changes target the
 [ysoktar/uduzgak](https://github.com/ysoktar/uduzgak) fork, not the
@@ -34,13 +34,22 @@ and [PRODUCT.md](PRODUCT.md) for the confirmed product direction.
 
 ## Team and files
 
-Open **Team** on the same origin as the host. Use a display name and the temporary team key shown in the server terminal. The dev server includes the Team API. For a local built copy use `npm run team` on Node 24. It serves the app and API at `http://127.0.0.1:4173`. A static build alone has no Team API.
+Select **Personal** to search projects, lists, notes and documents together. The **+** beside Personal creates any of the four. Lists belong to projects. Notes and documents can also sit at the top level. **All tasks** and **Files** under Personal only show local data.
 
+Open **Join team** on the same origin as the host. Use a display name and the temporary team key shown in the server terminal. The dev server includes the Team API. For a local built copy use `npm run team` on Node 24. It serves the app and API at `http://127.0.0.1:4173`. A static build alone has no Team API.
+
+- Join again with a different key to add another team in the same sidebar. Each team opens directly to Chat. The Tasks tab is a shared checklist. Files collects uploads from every channel in that team. Uploading here posts a copy to #general. Reloading the tab disconnects every team. Leaving one team keeps other connections open.
 - **New channel** creates a channel shared by everyone with the team key. Enter sends a message. Shift+Enter adds a line. The paperclip shares a file from the device or the local Files collection.
 - **Meet** posts a fresh Jitsi invitation. **Join Meet** opens meet.jit.si in a new tab. The host may need to sign in. Anyone who obtains the link can attempt to join.
-- The key changes at restart unless the host explicitly sets `TEAM_KEY` to a long random secret (20–128 printable non-space ASCII characters). The browser keeps it in memory for the session. Display names are unverified. All channels share a single access boundary.
-- The server stores conversations and shared copies in plain SQLite at `~/.uduzgak/team.sqlite`. Set `TEAM_DIR` outside the served directory to isolate a team. Shared files are limited to 20 MiB each and 512 MiB total. The service has no per-member permissions or message retention controls. Use test data on a trusted host. For other devices use a trusted HTTPS reverse proxy to the built service. Keep the Vite dev server private.
+- The key changes at restart unless the host explicitly sets `TEAM_KEY` to a long random secret (20–128 printable non-space ASCII characters). The browser keeps it in memory for the session. Display names are unverified. Anyone with the key can read every channel, download shared files and edit or delete team tasks.
+- The server stores shared tasks, conversations and shared copies in plain SQLite at `~/.uduzgak/team.sqlite`. Set `TEAM_DIR` outside the served directory to isolate a team. Shared files are limited to 20 MiB each and 512 MiB total. The service has no per-member permissions or message retention controls. Use test data on a trusted host. For other devices use a trusted HTTPS reverse proxy to the built service. Keep the Vite dev server private.
 - **Files** keeps local originals in a separate IndexedDB database. Removing a task attachment leaves the file in Files. Download important files separately before changing origins or clearing browser data. Workspace JSON and recovery copies include page text and attachment references. They exclude file bytes and team history.
+
+### Hosting several teams
+
+Set the server environment variable `TEAM_KEYS` to a JSON object mapping team names to distinct random secrets. For example, the shape is `{"Design":"<first secret>","Robotics":"<second secret>"}`. Replace both placeholders with independent 20–128 character secrets before starting the server. Keep this value out of client code and version control. Team names can contain up to 80 UTF-8 bytes.
+
+This mode takes precedence over `TEAM_KEY`. Each team name selects a separate SQLite file in `TEAM_DIR`. Keep the same name to rotate its key. Changing the name starts a separate database. Unset `TEAM_KEYS` to serve the single-team database again. Personal projects and local backups never merge with the shared checklist.
 
 ## Storage and sharing
 

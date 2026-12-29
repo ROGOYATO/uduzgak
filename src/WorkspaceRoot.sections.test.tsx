@@ -19,11 +19,11 @@ it('exposes named navigation with real local targets for task and workspace sect
   })
   render(<WorkspaceRoot store={store} commands={commands} />)
   const nav = within(screen.getByRole('navigation', { name: 'Workspace sections' }))
-  for (const name of ['Team', 'Pages', 'Files']) {
-    expect(nav.getByRole('link', { name }).getAttribute('href')).toBe('#workspace-' + name.toLowerCase())
+  for (const [name, path] of [['Join team', 'team'], ['Personal', 'pages'], ['Files', 'files']]) {
+    expect(nav.getByRole('link', { name }).getAttribute('href')).toBe('#workspace-' + path)
   }
   expect(screen.getByRole('link', { name: 'Tasks' }).getAttribute('href')).toBe('#workspace-content')
-  expect(nav.getByRole('navigation', { name: 'Projects' })).toBeTruthy()
+  expect(nav.getByRole('navigation', { name: 'Personal items' })).toBeTruthy()
   expect(nav.getByRole('button', { name: 'Workspace settings' })).toBeTruthy()
   expect(nav.queryByRole('link', { name: /Dashboard|Goals|Rules|Automations/ })).toBeNull()
   expect(nav.queryByRole('link', { name: 'Data & sync' })).toBeNull()
@@ -49,7 +49,7 @@ it('selects projects through the area-grouped tree and keeps the compact picker 
   commands.addTask(other.id, 'Survey')
   const user = userEvent.setup()
   render(<WorkspaceRoot store={store} commands={commands} />)
-  const tree = within(screen.getByRole('navigation', { name: 'Projects' }))
+  const tree = within(screen.getByRole('navigation', { name: 'Personal items' }))
   expect(tree.getByRole('heading', { name: 'Engineering' })).toBeTruthy()
   await user.click(tree.getByRole('button', { name: /Robotics/ }))
   expect(tree.getByRole('button', { name: /Robotics/ }).getAttribute('aria-pressed')).toBe('true')
@@ -64,4 +64,43 @@ it('selects projects through the area-grouped tree and keeps the compact picker 
   await user.selectOptions(screen.getByLabelText('View project'), other.id)
   expect(tree.getByRole('button', { name: /Research/ }).getAttribute('aria-pressed')).toBe('true')
   expect(screen.getByRole('heading', { name: 'Research' })).toBeTruthy()
+})
+
+it('creates and finds documents and lists beside their project without selecting the parent too', async () => {
+  const values = new Map<string, string>()
+  const store = createWorkspaceStore({
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => {values.set(key, value)},
+  })
+  let id = 0
+  const commands = createWorkspaceCommands(store, {
+    nextId: () => String(++id),
+    now: () => '2026-10-26T00:00:00.000Z',
+  })
+  const project = commands.addProject('Launch')
+  const user = userEvent.setup()
+  render(<WorkspaceRoot store={store} commands={commands} />)
+  const sidebar = screen.getByRole('navigation', { name: 'Workspace sections' })
+  const nav = within(sidebar)
+  const parent = nav.getByRole('button', { name: /Launch/ })
+  await user.click(parent)
+  for (const [type, name] of [['List', 'Milestones'], ['Document', 'Brief']]) {
+    await user.click(nav.getByRole('button', { name: 'New item' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'New item' }))
+    await user.click(dialog.getByRole('button', { name: type }))
+    expect(dialog.getByLabelText('Location')).toHaveProperty('value', project.id)
+    await user.type(dialog.getByRole('textbox'), name + '{Enter}')
+  }
+  await user.type(await screen.findByLabelText('Page content'), 'Antenna')
+  expect(nav.getByRole('link', { name: 'Brief' }).getAttribute('aria-current')).toBe('page')
+  expect(nav.getByRole('link', { name: 'Personal' }).hasAttribute('aria-current')).toBe(false)
+  expect(parent.getAttribute('aria-pressed')).toBe('false')
+  expect(nav.getByRole('button', { name: /Milestones/ }).getAttribute('aria-pressed')).toBe('false')
+  await user.click(nav.getByRole('link', { name: 'Personal' }))
+  await user.type(await screen.findByLabelText('Search personal items'), 'Antenna')
+  const results = within(screen.getByRole('main', { name: 'Personal' }))
+  expect(results.getByRole('link', { name: 'Brief' })).toBeTruthy()
+  expect(results.queryByRole('button', { name: 'Launch' })).toBeNull()
+  await user.click(nav.getByRole('button', { name: /Milestones/ }))
+  expect(screen.getByLabelText('View list')).toHaveProperty('value', store.getState().lists?.[0].id)
 })

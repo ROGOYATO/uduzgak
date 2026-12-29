@@ -5,9 +5,9 @@
 - Tab first to the skip link. Enter moves focus to Tasks. Each screen exposes one visible main landmark and a skip link targeting the current screen.
 
 - Reach task work immediately on desktop and mobile, navigate to Data & sync and back. Project management follows task work and has a direct link in the project header.
-- Open Team from a long project and check for horizontal overflow at 390 and 320 px.
+- Open Join team from a long project and check for horizontal overflow at 390 and 320 px.
 - Check that only the selected screen is visible, its navigation link is current and keyboard focus follows the target. Exercise Back and Forward and return to unsaved checklist and tracked-time drafts.
-- Verify one sidebar, compact navigation, Team, Pages and Files, keyboard focus, browser history, settings and project selection.
+- Verify one sidebar, compact navigation, Join team, Personal and Files, keyboard focus, browser history, settings and project selection.
 - Create a Project and Task through the normal forms.
 - Open the task Actions disclosure and press Escape to close it; low-frequency actions are not displayed by default.
 - At 320 px in both themes, a delayed scroll notification leaves the menu visible. Moving the trigger by scrolling closes the menu.

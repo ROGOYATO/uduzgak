@@ -63,7 +63,7 @@ it('retains Task and Project drafts on rejection and accepts a deliberate retry'
   expect(store.getState().tasks.find(item => item.id === task.id)?.title).toBe('Original')
   expect(screen.getByRole('alert').textContent).toContain('Storage unavailable')
 
-  fireEvent.click(screen.getByText('New project'))
+  click('New item')
   const project = input('Project name', 'Second project')
   click('Add project')
   expect(project).toHaveProperty('value', 'Second project')
@@ -77,7 +77,7 @@ it('retains Task and Project drafts on rejection and accepts a deliberate retry'
   click('Save description for Changed')
   expect(store.getState().tasks.find(item => item.id === task.id)?.description).toBe('Pending notes')
   expect(store.getState().projects.map(item => item.name)).toEqual(['Project', 'Second project'])
-  expect(project).toHaveProperty('value', '')
+  expect(screen.queryByRole('dialog', { name: 'New item' })).toBeNull()
   expect(screen.queryByRole('alert')).toBeNull()
 
   openTaskDetails('Second task')

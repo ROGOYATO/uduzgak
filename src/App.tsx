@@ -1,7 +1,7 @@
-import { Pages } from './Pages'
+import { Pages, NewItem } from './Pages'
 import type { PageCommands } from './Pages'
 import { Files } from './Files'
-import { Team } from './Team'
+import { Team, useTeams, TeamLinks } from './Team'
 import { projectColorValue } from './domain/project-color'
 import { WorkflowControls } from './WorkflowBoard'
 import { FirstStep } from './FirstStep'
@@ -322,27 +322,32 @@ export function App({
     countTasks: (projectId: string) => index.tasksByProject.get(projectId)?.length ?? 0,
   }
 
-  const creator = onCreateProject ? <ProjectCreator editing={hierarchy.project} onCreated={() => {
+  const teams = useTeams()
+  const [creating, setCreating] = useState(false)
+  function createdProject() {
     returnToTasks()
     previousProjects.current = index.activeProjectIds
-    document.getElementById('new-project')?.removeAttribute('open')
     setShowProjects(true)
     if (effectiveProjectView !== 'all') {updatePreferences({ projectView: 'all', listView: undefined })}
-  }} /> : null
+  }
+  const creator = onCreateProject ? <ProjectCreator editing={hierarchy.project} onCreated={createdProject} /> : null
   const firstProject = activeProjects.length === 0
   const noTasks = activeTasks.length === 0
   const currentProject = activeProjects.find(project => project.id === effectiveProjectView)
 
   return (
     <>
-      <WorkspaceSectionNavigation hasDataSettings={hasDataSettings} onSettings={() => settings.current?.showModal()}
+      <WorkspaceSectionNavigation create={pageCommands ? () => setCreating(true) : undefined} hasDataSettings={hasDataSettings} onSettings={() => settings.current?.showModal()}
         allProjects={effectiveProjectView === 'all'} onAllProjects={() => selectProject('all')}>
-        <WorkspaceProjectNavigation {...navigation} pages={state.knowledgeDocuments} colors={viewPreferences.projectColors} creator={creator}
+        <WorkspaceProjectNavigation {...navigation} pages={state.knowledgeDocuments} colors={viewPreferences.projectColors}
           areas={areas} counts={index.listCounts} />
+        <TeamLinks sessions={teams.sessions} />
       </WorkspaceSectionNavigation>
-      {pageCommands && <Pages state={state} commands={pageCommands} project={currentProject} select={selectProject} />}
+      {pageCommands && creating && <NewItem state={state} commands={pageCommands} select={selectProject}
+        projectId={currentProject?.id} createdProject={createdProject} close={() => setCreating(false)} />}
+      {pageCommands && <Pages state={state} commands={pageCommands} create={() => setCreating(true)} select={selectProject} />}
       <Files tasks={state.tasks} />
-      <Team people={people} />
+      <Team people={people} teams={teams} />
       <main style={taskIconMasks} data-view={taskViewMode} id="workspace-content" tabIndex={-1}
         data-empty={firstProject ? 'workspace' : noTasks ? 'tasks' : undefined}
         className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
@@ -351,7 +356,7 @@ export function App({
         <WorkspaceProjectPicker {...navigation} />
         <div className="view-heading">{currentProject
           ? <span className="project-dot" aria-hidden="true" style={{ backgroundColor: projectColorValue(currentProject.id, viewPreferences.projectColors) }} />
-          : <WorkspaceIcon name="folder" />}{currentProject?.name ?? 'All projects'}{focusedList ? <><WorkspaceIcon name="chevron" />{focusedList.name}</> : null}</div>
+          : <WorkspaceIcon name="folder" />}{currentProject?.name ?? 'All tasks'}{focusedList ? <><WorkspaceIcon name="chevron" />{focusedList.name}</> : null}</div>
         <nav aria-label="Workspace navigation" className="workspace-navigation">
           <a href="#workspace-filters" onClick={() => setShowTaskFilters(true)}>Task filters</a>
           <a href="#workspace-projects" onClick={() => setShowProjects(true)}>Projects</a>

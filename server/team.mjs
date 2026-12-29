@@ -28,11 +28,17 @@ function field(value, limit) {
   return value.trim()
 }
 
-export function teamService(path, key) {
+export function teamService(path, key, teamName = 'My team') {
   if (!/^[\u0021-\u007E]{20,128}$/.test(key)) {throw new Error('TEAM_KEY requires 20–128 printable non-space ASCII characters')}
   const auth = Buffer.from('Bearer ' + key)
+  function accepts(req) {
+    const supplied = Buffer.from(req.headers.authorization ?? '')
+    return auth.length === supplied.length && timingSafeEqual(auth, supplied)
+  }
   const db = new DatabaseSync(path)
   db.exec(`
+    CREATE TABLE IF NOT EXISTS identity (id TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, done INTEGER DEFAULT 0);
     CREATE TABLE IF NOT EXISTS channels (name TEXT PRIMARY KEY);
     INSERT OR IGNORE INTO channels VALUES ('general');
     CREATE TABLE IF NOT EXISTS posts (
@@ -41,17 +47,42 @@ export function teamService(path, key) {
     );
     CREATE INDEX IF NOT EXISTS channel_posts ON posts(channel, id);
   `)
+  db.prepare('INSERT INTO identity SELECT ? WHERE NOT EXISTS (SELECT 1 FROM identity)').run(randomUUID())
+  const { id } = db.prepare('SELECT id FROM identity').get()
   let uploading = false
 
   async function handle(req, res) {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
-    const supplied = Buffer.from(req.headers.authorization ?? '')
-    if (auth.length !== supplied.length || !timingSafeEqual(auth, supplied)) {reject(401)}
+    if (!accepts(req) || (req.headers['x-team'] && req.headers['x-team'] !== id)) {reject(401)}
     const { pathname, searchParams } = new URL(req.url, 'http://localhost')
     function json(data) {
       res.setHeader('Content-Type', 'application/json')
       res.end(JSON.stringify(data))
+    }
+    if (pathname === '/team/info' && req.method === 'GET') {return json({ id, name: teamName })}
+    if (pathname === '/team/files' && req.method === 'GET') {
+      return json(db.prepare('SELECT channel, ' + columns + ' FROM posts WHERE filename IS NOT NULL ORDER BY id DESC').all())
+    }
+    if (pathname === '/team/tasks') {
+      if (req.method === 'POST') {
+        const input = await read(req, 4096)
+        let change
+        try {change = JSON.parse(input.toString())} catch {reject(400)}
+        if (change?.action === 'add') {
+          db.prepare('INSERT INTO tasks(title) VALUES (?)').run(field(change.title, 300))
+        } else {
+          if (!Number.isSafeInteger(change?.id)) {reject(400)}
+          let result
+          if (change.action === 'delete') {
+            result = db.prepare('DELETE FROM tasks WHERE id = ?').run(change.id)
+          } else if (change.action === 'set' && typeof change.done === 'boolean') {
+            result = db.prepare('UPDATE tasks SET done = ? WHERE id = ?').run(Number(change.done), change.id)
+          } else {reject(400)}
+          if (!result.changes) {reject(404)}
+        }
+      } else if (req.method !== 'GET') {reject(405)}
+      return json(db.prepare('SELECT id,title,done FROM tasks ORDER BY done,id').all())
     }
     if (pathname === '/team/channels') {
       if (req.method === 'POST') {
@@ -107,6 +138,7 @@ export function teamService(path, key) {
   }
 
   return {
+    accepts,
     close: () => db.close(),
     handle(req, res) {
       void handle(req, res).catch(/** @param {unknown} error */ error => {
@@ -117,9 +149,41 @@ export function teamService(path, key) {
   }
 }
 
+export function teamDirectory(directory, keys) {
+  if (!keys || typeof keys !== 'object' || Array.isArray(keys)) {throw new Error('Expected a TEAM_KEYS object')}
+  const entries = Object.entries(keys)
+  if (!entries.length || new Set(Object.values(keys)).size !== entries.length) {throw new Error('Supply distinct team keys')}
+  const teams = []
+  try {
+    for (const [name, key] of entries) {
+      if (!name || name !== name.trim() || Buffer.byteLength(name) > 80 || /\p{C}/u.test(name) || typeof key !== 'string') {
+        throw new Error('Invalid team configuration')
+      }
+      const filename = 'team-' + Buffer.from(name).toString('hex') + '.sqlite'
+      teams.push(teamService(join(directory, filename), key, name))
+    }
+  } catch (error) {
+    for (const team of teams) {team.close()}
+    throw error
+  }
+  return {
+    close() {for (const team of teams) {team.close()}},
+    handle(req, res) {
+      const team = teams.find(entry => entry.accepts(req))
+      if (team) {return team.handle(req, res)}
+      res.writeHead(401, { 'Cache-Control': 'no-store' }).end()
+    },
+  }
+}
+
 export function openTeam() {
   const directory = process.env.TEAM_DIR || join(homedir(), '.uduzgak')
   mkdirSync(directory, { recursive: true, mode: 0o700 })
+  if (process.env.TEAM_KEYS) {
+    let keys
+    try {keys = JSON.parse(process.env.TEAM_KEYS)} catch {throw new Error('Invalid TEAM_KEYS JSON')}
+    return teamDirectory(directory, keys)
+  }
   const key = process.env.TEAM_KEY || randomBytes(24).toString('base64url')
   if (!process.env.TEAM_KEY) {process.stdout.write('Temporary team key (private): ' + key + '\n')}
   return teamService(join(directory, 'team.sqlite'), key)

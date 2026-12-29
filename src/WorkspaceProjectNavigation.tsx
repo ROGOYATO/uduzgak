@@ -1,5 +1,5 @@
 import { PageTree, pagePath } from './PageTree'
-import { useFragment } from './WorkspaceSectionNavigation'
+import { section, useFragment } from './WorkspaceSectionNavigation'
 import type { KnowledgeDocument } from './domain/knowledge-document'
 import type { ProjectColor } from './domain/project-color'
 import { projectColorValue } from './domain/project-color'
@@ -20,7 +20,6 @@ interface ProjectSelection {
 interface ProjectNavigationProps extends ProjectSelection {
   pages?: ReadonlyArray<KnowledgeDocument>
   colors?: Record<string, ProjectColor>
-  creator?: React.ReactNode
   areas: ReadonlyArray<Area>
   counts: ReadonlyMap<string, number>
 }
@@ -30,8 +29,9 @@ function projectLabel(project: Project, count: number) {
 }
 
 /** The desktop project tree and narrow-screen picker use the same selection. */
-export function WorkspaceProjectNavigation({ pages = [], colors, creator, areas, projects, selected, listId, listsByProject, counts, countTasks, onSelect }: ProjectNavigationProps) {
+export function WorkspaceProjectNavigation({ pages = [], colors, areas, projects, selected, listId, listsByProject, counts, countTasks, onSelect }: ProjectNavigationProps) {
   const active = useFragment()
+  const tasks = section(active, true) === 'workspace-content'
   const documents = new Map<string | undefined, Array<KnowledgeDocument>>()
   for (const page of pages) {
     if (!documents.has(page.projectId)) {documents.set(page.projectId, [])}
@@ -52,7 +52,7 @@ export function WorkspaceProjectNavigation({ pages = [], colors, creator, areas,
     const projectPages = documents.get(project.id) ?? []
     const button = (
       <button type="button" className="workspace-project-choice" title={project.name}
-        aria-label={projectLabel(project, count)} aria-pressed={selected === project.id && !listId}
+        aria-label={projectLabel(project, count)} aria-pressed={tasks && selected === project.id && !listId}
         onClick={() => onSelect(project.id)}>
         <span className="project-dot" style={{ backgroundColor: projectColorValue(project.id, colors) }} aria-hidden="true" />
         <span>{project.name}</span>{count > 0 ? <small>{count}</small> : null}
@@ -62,18 +62,15 @@ export function WorkspaceProjectNavigation({ pages = [], colors, creator, areas,
       {button}
       {lists.length || projectPages.length ? (
         <details open={selected === project.id || projectPages.some(page => active === pagePath(page.id)) || undefined}>
-          <summary aria-label={`Lists in ${project.name}`} title="Toggle lists"><WorkspaceIcon name="chevron" /></summary>
-          <PageTree pages={projectPages} lists={lists} active={active} selectedList={listId} select={onSelect} counts={counts} />
+          <summary aria-label={`Items in ${project.name}`} title="Toggle items"><WorkspaceIcon name="chevron" /></summary>
+          <PageTree pages={projectPages} lists={lists} active={active} selectedList={tasks ? listId : undefined} select={onSelect} counts={counts} />
         </details>
       ) : null}
     </div>
   }
 
   return (
-    <div className="project-directory">
-      <nav className="workspace-project-tree" aria-label="Projects">
-        {documents.has(undefined) && <PageTree pages={documents.get(undefined) ?? []} active={active} />}
-        {projects.length > 0 && <h2>Projects</h2>}
+      <nav className="workspace-project-tree" aria-label="Personal items">
         {areas.map(area => {
           const group = groups.get(area.id)
           return group ? (
@@ -84,14 +81,8 @@ export function WorkspaceProjectNavigation({ pages = [], colors, creator, areas,
           ) : null
         })}
         {groups.get(undefined)?.map(projectButton)}
+        {documents.has(undefined) && <PageTree pages={documents.get(undefined) ?? []} active={active} />}
       </nav>
-      {projects.length > 0 && creator ? (
-        <details id="new-project">
-          <summary aria-label="New project" title="New project"><WorkspaceIcon name="plus" /><span>New project</span></summary>
-          {creator}
-        </details>
-      ) : null}
-    </div>
   )
 }
 
@@ -100,7 +91,7 @@ export function WorkspaceProjectPicker({ projects, selected, listId, listsByProj
     <div className="workspace-project-picker">
       <label htmlFor="project-view">View project</label>
       <select id="project-view" value={selected} onChange={event => onSelect(event.target.value)}>
-        <option value="all">All projects</option>
+        <option value="all">All tasks</option>
         {projects.map(project => {
           const count = countTasks(project.id)
           return <option key={project.id} value={project.id}>{projectLabel(project, count)}</option>
