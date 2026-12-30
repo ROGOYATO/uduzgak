@@ -3,8 +3,8 @@ import { explain, request } from './team-api'
 import type { Session } from './team-api'
 import { WorkspaceIcon } from './WorkspaceIcon'
 
-type Action = 'login' | 'register' | 'join' | 'leave' | 'logout'
-interface Account { username: string | null; teams: Array<Session> }
+type Action = 'login' | 'register' | 'join' | 'leave' | 'logout' | 'create'
+interface Account { created?: string; username: string | null; teams: Array<Session> }
 const signedOut: Account = { username: null, teams: [] }
 const marker = 'uduzgak.team-session'
 
@@ -17,7 +17,9 @@ function teamInfo(value: unknown) {
     !/^[a-f0-9-]{36}$/.test(value.id) || !('name' in value) || typeof value.name !== 'string') {
     throw new Error('Invalid team details.')
   }
-  return { id: value.id, name: value.name }
+  const owner = 'owner' in value && typeof value.owner === 'string' ? value.owner : undefined
+  const parent = 'parent' in value && typeof value.parent === 'string' ? value.parent : undefined
+  return { id: value.id, name: value.name, owner, parent }
 }
 
 async function account(action?: Action, data?: Record<string, string>): Promise<Account> {
@@ -26,6 +28,7 @@ async function account(action?: Action, data?: Record<string, string>): Promise<
     headers: { 'X-Uduzgak': '1', 'Content-Type': 'application/json' },
     body: action ? JSON.stringify(data) : undefined,
   })
+  if (action === 'create' && !response.ok) {throw new Error('Could not create this folder. Check its name, depth and your permissions.')}
   if (response.status === 401) {throw new Error(action === 'login' ? 'Incorrect username or password.' : 'Sign in again.')}
   if (response.status === 403) {throw new Error('Check the team key and use HTTPS or localhost.')}
   if (response.status === 409) {throw new Error('That username is taken.')}
@@ -40,7 +43,8 @@ async function account(action?: Action, data?: Record<string, string>): Promise<
   const author = result.username
   if (author === null) {return signedOut}
   if (typeof author !== 'string') {throw new Error('Invalid username.')}
-  return { username: author, teams: result.teams.map((item: unknown) => ({ ...teamInfo(item), author })) }
+  const created = 'created' in result && typeof result.created === 'string' ? result.created : undefined
+  return { created, username: author, teams: result.teams.map((item: unknown) => ({ ...teamInfo(item), author })) }
 }
 
 function openTeam(id?: string) {
@@ -75,6 +79,25 @@ export function useTeams() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!current.username || pending) {return}
+    const version = revision.current
+    let live = true
+    const refresh = async () => {
+      if (document.hidden) {return}
+      try {
+        const next = await account()
+        if (live && version === revision.current && (current.username !== next.username || JSON.stringify(current.teams) !== JSON.stringify(next.teams))) {
+          setCurrent(next)
+        }
+      } catch { /* Retry on the next refresh. */ }
+    }
+    const check = () => void refresh()
+    const timer = window.setInterval(check, 15_000)
+    window.addEventListener('focus', check)
+    return () => {live = false; clearInterval(timer); window.removeEventListener('focus', check)}
+  }, [current, pending])
+
   async function change(action: Action, fields: Record<string, string> = {}) {
     setPending(true)
     setError('')
@@ -88,11 +111,18 @@ export function useTeams() {
         else {localStorage.removeItem(marker)}
       } catch { /* The cookie still authenticates this browser. */ }
       if (action === 'logout') {setDemo(undefined)}
+      if (action === 'create') {
+        openTeam(next.created)
+        return next.created
+      }
       const target = action === 'join' ? next.teams.find(team => !current.teams.some(entry => entry.id === team.id))
         : action === 'leave' ? undefined : next.teams[0]
       openTeam(target?.id)
       if (action === 'join' && !target) {setError('You already belong to that team.')}
-    } catch (error_) {setError(explain(error_))} finally {setPending(false)}
+    } catch (error_) {
+      if (action === 'create') {throw error_}
+      setError(explain(error_))
+    } finally {setPending(false)}
   }
 
   async function tryDemo(author: string) {

@@ -6,6 +6,7 @@ import { Pages, NewItem } from './Pages'
 import type { PageCommands } from './Pages'
 import { FileDialog, useLocalFiles } from './Files'
 import { Team } from './Team'
+import { SharedFolderForm } from './TeamDirectory'
 import { useTeams } from './TeamAccount'
 import { projectColorValue } from './domain/project-color'
 import { WorkflowControls } from './WorkflowBoard'
@@ -325,6 +326,10 @@ export function App({
   }
 
   const teams = useTeams()
+  const teamPlaces = state.teamPlaces?.flatMap(place => {
+    const [author, id] = place.id.split(':')
+    return author === teams.username && id ? [{ id, folder: place.folder }] : []
+  })
   const local = useLocalFiles(state)
   const [manage, setManage] = useState<{ id: string }>()
   useLayoutEffect(() => {
@@ -345,7 +350,7 @@ export function App({
   const folders = useMemo(() => folderIndex({
     projects: state.projects, filePlaces: state.filePlaces, folders: state.folders, lists: state.lists, knowledgeDocuments: state.knowledgeDocuments,
   }), [state.projects, state.filePlaces, state.folders, state.lists, state.knowledgeDocuments])
-  const tree = { ...navigation, teams: teams.sessions, teamPlaces: state.teamPlaces, folders, files: local.files, openFile: local.select,
+  const tree = { ...navigation, teams: teams.sessions, teamPlaces, folders, files: local.files, openFile: local.select,
     pages: state.knowledgeDocuments, colors: viewPreferences.projectColors,
     areas, counts: index.listCounts, organize: pageCommands ? organize : undefined }
   function createdProject() {
@@ -366,19 +371,21 @@ export function App({
         <WorkspaceProjectNavigation {...tree} />
       </WorkspaceSectionNavigation>
       {pageCommands && popup && editor && (editor.kind === 'new'
-        ? <NewItem anchor={popup.anchor} state={state} commands={pageCommands} select={selectProject} destination={editor.destination}
+        ? <NewItem share={() => organize({ kind: 'shared', folder: editor.destination?.folder }, popup.anchor)} anchor={popup.anchor} state={state} commands={pageCommands} select={selectProject} destination={editor.destination}
             folders={folders} projectId={currentProject?.id} listFolder={focusedList?.folder} createdProject={createdProject} close={closePopup} />
+        : editor.kind === 'shared' ? <SharedFolderForm anchor={popup.anchor} close={closePopup} teams={teams}
+            parent={editor.parent} folder={editor.folder} commands={pageCommands} />
         : <ItemActions anchor={popup.anchor} manage={id => {selectProject(id); setManage({ id })}} item={editor} commands={pageCommands} folders={folders} organize={organize}
             close={closePopup} removed={() => {
               if (editor.kind === 'list' && focusedList?.id === editor.id) {updatePreferences({ listView: undefined })}
               if (editor.kind === 'page' && window.location.hash === '#' + pagePath(editor.id)) {window.location.hash = 'workspace-pages'}
             }} />)}
-      {pageCommands && <Pages teams={teams.sessions} files={local.files} openFile={local.select} fileError={local.error} state={state} commands={pageCommands} organize={organize} select={selectProject}>
+      {pageCommands && <Pages teams={teams.sessions} teamPlaces={teamPlaces} files={local.files} openFile={local.select} fileError={local.error} state={state} commands={pageCommands} organize={organize} select={selectProject}>
         <WorkspaceProjectNavigation {...tree} expanded />
       </Pages>}
       {local.selected && pageCommands && <FileDialog item={local.selected} state={state} commands={pageCommands}
         folders={folders} close={() => local.select(undefined)} />}
-      <Team teams={teams} places={state.teamPlaces} />
+      <Team teams={teams} organize={organize} places={teamPlaces} />
       <main style={taskIconMasks} data-view={taskViewMode} id="workspace-content" tabIndex={-1}
         data-empty={firstProject ? 'workspace' : noTasks ? 'tasks' : undefined}
         className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>

@@ -31,7 +31,7 @@ function field(value, limit) {
   return value.trim()
 }
 
-export function teamService(path, key, teamName = 'My team') {
+export function teamService(path, key, teamName = 'My team', identity = randomUUID()) {
   if (!/^[\u0021-\u007E]{20,128}$/.test(key)) {throw new Error('TEAM_KEY requires 20–128 printable non-space ASCII characters')}
   const auth = Buffer.from('Bearer ' + key)
   function matchesKey(header) {
@@ -52,7 +52,7 @@ export function teamService(path, key, teamName = 'My team') {
     );
     CREATE INDEX IF NOT EXISTS channel_posts ON posts(channel, id);
   `)
-  db.prepare('INSERT INTO identity SELECT ? WHERE NOT EXISTS (SELECT 1 FROM identity)').run(randomUUID())
+  db.prepare('INSERT INTO identity SELECT ? WHERE NOT EXISTS (SELECT 1 FROM identity)').run(identity)
   const { id } = db.prepare('SELECT id FROM identity').get()
   let uploading = false
 
@@ -197,7 +197,7 @@ export function openTeam() {
   mkdirSync(directory, { recursive: true, mode: 0o700 })
   const service = openConfiguredTeam(directory)
   try {
-    return withDemoTeam(withAccounts(service, join(directory, 'accounts.sqlite')), teamService)
+    return withDemoTeam(withAccounts(service, join(directory, 'accounts.sqlite'), teamService), teamService)
   } catch (error) {
     service.close()
     throw error

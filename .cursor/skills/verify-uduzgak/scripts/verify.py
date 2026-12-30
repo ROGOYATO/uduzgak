@@ -367,6 +367,74 @@ def verify_root_tree(page, nav, evidence):
     expect(page.get_by_role('button', name='Open details for Choose sensors')).to_be_visible()
 
 
+def verify_folder_access(browser, page, url, evidence):
+    def button(scope, name):
+        return scope.get_by_role('button', name=name, exact=True)
+
+    def link(scope, name):
+        return scope.get_by_role('link', name=name, exact=True)
+
+    def create(name):
+        page.get_by_label('Folder name', exact=True).fill(name)
+        button(page, 'Create shared folder').click()
+        expect(page.get_by_role('heading', name=name, exact=True)).to_be_visible()
+
+    def contents(scope):
+        return scope.get_by_role('navigation', name='Team folder')
+
+    guest = browser.new_context(viewport={'width': 320, 'height': 640})
+    try:
+        other = guest.new_page()
+        other.goto(url + '#workspace-team')
+        button(other, 'Create account').click()
+        other.get_by_role('textbox', name='Username').fill('folder-member')
+        other.locator('input[name=password]').fill('folder verification password')
+        other.get_by_label('Team key', exact=True).fill(TEAM_KEYS['Research'])
+        button(other, 'Create account').click()
+        expect(contents(other)).to_be_visible()
+        button(page, 'New item').click()
+        button(page, 'Shared folder').click()
+        create('Engineering')
+        link(contents(page), 'People').click()
+        page.get_by_label('Account username').fill('folder-member')
+        button(page, 'Add person').click()
+        permission = page.get_by_label('Allow folder-member to add people')
+        # The checkbox reflects the server response, which can arrive after the click.
+        expect(permission).not_to_be_checked()
+        permission.click()
+        expect(permission).to_be_checked()
+        link(page.get_by_role('main'), 'Engineering').click()
+        button(page, 'New folder').click()
+        create('Hardware')
+        link(contents(page), 'People').click()
+        expect(permission).to_be_checked()
+        permission.click()
+        expect(permission).not_to_be_checked()
+        snapshot(page, evidence, 'accounts-inherited')
+        other.reload()
+        link(other.locator('.workspace-sidebar'), 'Root folder').click()
+        link(other.get_by_role('main'), 'Engineering').click()
+        link(contents(other), 'Hardware').click()
+        link(contents(other), 'People').click()
+        expect(other.get_by_role('list', name='Members of Hardware')).to_contain_text('@folder-member')
+        expect(button(other, 'Add person')).to_have_count(0)
+        snapshot(other, evidence, 'accounts-member-mobile')
+        page.once('dialog', lambda dialog: dialog.accept())
+        button(page, 'Block folder-member').click()
+        expect(button(page, 'Unblock folder-member')).to_be_visible()
+        other.reload()
+        link(other.locator('.workspace-sidebar'), 'Root folder').click()
+        link(other.get_by_role('main'), 'Engineering').click()
+        expect(contents(other)).to_be_visible()
+        expect(link(contents(other), 'Hardware')).to_have_count(0)
+        button(page, 'Unblock folder-member').click()
+        expect(permission).to_be_visible()
+        other.reload()
+        expect(link(contents(other), 'Hardware')).to_be_visible()
+    finally:
+        guest.close()
+
+
 def run_feature(feature, browser, url, evidence):
     context = browser.new_context(accept_downloads=True, viewport={'width': 1440, 'height': 1000})
     requests = []
@@ -702,6 +770,7 @@ def run_feature(feature, browser, url, evidence):
             expect(page.get_by_role('heading', name='Design')).to_be_visible()
             expect(nav.get_by_role('link', name='Research')).to_be_visible()
             expect(tree.get_by_role('link', name='Design')).to_be_visible()
+            verify_folder_access(browser, page, url, evidence)
 
         elif feature == 'board':
             page.get_by_role('button', name='Board', exact=True).click()

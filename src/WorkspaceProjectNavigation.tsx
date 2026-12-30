@@ -74,12 +74,19 @@ export function WorkspaceProjectNavigation({ teams = [], teamPlaces, files, open
 
   const rootTeams = []
   const places = new Map(teamPlaces?.map(item => [item.id, item.folder]))
+  const ancestors = new Set<string>()
+  let current = teams.find(team => active.startsWith('workspace-team/' + team.id + '/'))
+  while (current && !ancestors.has(current.id)) {
+    ancestors.add(current.id)
+    current = teams.find(team => team.id === current?.parent)
+  }
   for (const team of teams) {
+    if (team.parent && !places.has(team.id)) {continue}
     const path = places.get(team.id)
     const folder = path && folders?.get(undefined)?.has(path) ? path : undefined
-    const row = <TeamBranch key={'team-' + team.id} team={team} folder={folder} active={active}
+    const row = <TeamBranch key={'team-' + team.id} team={team} folder={folder} active={active} teams={teams} ancestors={ancestors} places={places}
       expanded={expanded} organize={organize} />
-    if (folder) {nested.push({ folder, row, current: active.startsWith('workspace-team/' + team.id + '/') })}
+    if (folder) {nested.push({ folder, row, current: ancestors.has(team.id) })}
     else {rootTeams.push(row)}
   }
 

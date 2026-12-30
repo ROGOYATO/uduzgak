@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { JoinTeam } from './TeamAccount'
+import type { Organize } from './ItemActions'
 import type { WorkspaceState } from './domain/workspace'
 import type { useTeams } from './TeamAccount'
 import { WorkspaceIcon } from './WorkspaceIcon'
@@ -186,12 +187,14 @@ function TeamChat({ session, active }: { session: Session; active: boolean }) {
   </>
 }
 
-export function Team({ teams, places }: { teams: ReturnType<typeof useTeams>; places?: WorkspaceState['teamPlaces'] }) {
+export function Team({ teams, places, organize }: { organize: Organize; teams: ReturnType<typeof useTeams>; places?: WorkspaceState['teamPlaces'] }) {
   const fragment = useFragment()
   const [root, id, tab] = fragment.split('/')
   const active = root === 'workspace-team'
   const session = teams.sessions.find(item => item.id === id)
-  const tool = teamTools.find(([name]) => name === tab)
+  const parent = teams.sessions.find(item => item.id === session?.parent)
+  const children = session ? teams.sessions.filter(item => item.parent === session.id) : []
+  const tool = session && teamTools.find(([name]) => name === tab)
   const view = tool?.[0]
   const folder = places?.find(place => place.id === id)?.folder
   return <main hidden={!active} className="hub" id="workspace-team" aria-label={session?.name ?? 'Join team'} tabIndex={-1}>
@@ -199,17 +202,24 @@ export function Team({ teams, places }: { teams: ReturnType<typeof useTeams>; pl
       <header>
         {session ? <div className="team-path">
           <a href="#workspace-pages" aria-label="Root folder">/ {folder?.split('/').join(' / ')}</a>
+          {parent && <a href={'#workspace-team/' + parent.id + '/'}>{parent.name} /</a>}
           <h2>{tool ? <a href={'#workspace-team/' + session.id + '/'}>{session.name}</a> : session.name}</h2>
           {tool && <strong><WorkspaceIcon name="chevron" />{tool[1]}</strong>}
         </div> : <h2>Join team</h2>}
         {session?.demo && <small title="Cleared when the local server restarts">Temporary</small>}
-        {session ? !tool && <button type="button" disabled={teams.pending} onClick={() => teams.leave(session)}>Leave team</button>
+        {session && !tool && !session.demo && (!session.owner || session.owner === session.author) &&
+          <button type="button" aria-haspopup="dialog" onClick={event => organize({ kind: 'shared', parent: session.id }, event.currentTarget)}>
+            <WorkspaceIcon name="plus" />New folder</button>}
+        {session ? !tool && !session.owner && <button type="button" disabled={teams.pending} onClick={() => teams.leave(session)}>Leave team</button>
           : <a href="#workspace-content">View tasks</a>}
         {!tool && teams.username && <button type="button" disabled={teams.pending} onClick={() => void teams.change('logout')}>Sign out · @{teams.username}</button>}
       </header>
       {teams.error && <p role="alert">{teams.error}</p>}
       {active && !session && <JoinTeam teams={teams} />}
       {session && !tool && <nav className="team-contents" aria-label="Team folder">
+        {children.map(child => <a key={child.id} href={'#workspace-team/' + child.id + '/'}>
+          <WorkspaceIcon name="teamFolder" /><span>{child.name}</span><WorkspaceIcon name="chevron" />
+        </a>)}
         {teamTools.map(([name, label, icon]) => <a key={name} href={'#workspace-team/' + session.id + '/' + name}>
           <WorkspaceIcon name={icon} /><span>{label}</span><WorkspaceIcon name="chevron" />
         </a>)}

@@ -4,13 +4,13 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { teamDirectory } from './team.mjs'
+import { teamDirectory, teamService } from './team.mjs'
 import { withAccounts } from './accounts.mjs'
 
 const keys = { Design: 'first-team-integration-test', Research: 'other-team-integration-test' }
 const registration = { username: 'Ada', password: 'local test password', key: keys.Design }
 let directory, database, api, server, url
-function open() {return withAccounts(teamDirectory(directory, keys), database)}
+function open() {return withAccounts(teamDirectory(directory, keys), database, teamService)}
 beforeEach(async () => {
   directory = mkdtempSync(join(tmpdir(), 'uduzgak-account-'))
   database = join(directory, 'accounts.sqlite')
@@ -105,4 +105,40 @@ it('checks origin, invitation and credentials before creating sessions', async (
   expect((await send('account/login', '', { username: 'ada', password: 'wrong password' })).status).toBe(401)
   for (let n = 0; n < 16; n++) {await send(path, '', {})}
   expect((await send(path, '', registration)).status).toBe(429)
+})
+
+it('inherits access down shared folders, limits invitations and blocks a whole branch', async () => {
+  const ada = session(await send('account/register', '', registration))
+  const bob = session(await send('account/register', '', { ...registration, username: 'bob', key: keys.Research }))
+  const eve = session(await send('account/register', '', { ...registration, username: 'eve', key: keys.Research }))
+  const create = async (name, parent) => (await (await send('account/create', ada, { name, username: 'ada', parent })).json()).created
+  const root = await create('Robotics')
+  const child = await create('Hardware', root)
+  const deep = await create('Sensors', child)
+  const as = (cookie, username, team, path = 'tasks', body) => send(path, cookie, body, { 'X-Account': username, 'X-Team': team })
+  const manage = (team, action, username, enabled) => as(ada, 'ada', team, 'access', { action, username, enabled })
+  expect((await as(bob, 'bob', deep)).status).toBe(403)
+  expect((await manage(root, 'add', 'bob')).status).toBe(200)
+  expect((await as(bob, 'bob', deep, 'tasks', { action: 'add', title: 'Review' })).status).toBe(200)
+  const add = () => as(bob, 'bob', child, 'access', { action: 'add', username: 'eve' })
+  expect((await add()).status).toBe(403)
+  expect((await manage(root, 'invite', 'bob', true)).status).toBe(200)
+  expect((await add()).status).toBe(200)
+  expect((await as(eve, 'eve', root)).status).toBe(403)
+  expect((await as(eve, 'eve', deep)).status).toBe(200)
+  expect((await as(bob, 'bob', child, 'access', { action: 'block', username: 'eve' })).status).toBe(403)
+  expect((await manage(child, 'invite', 'bob', false)).status).toBe(200)
+  expect((await add()).status).toBe(403)
+  expect((await manage(child, 'block', 'bob')).status).toBe(200)
+  expect((await as(bob, 'bob', root)).status).toBe(200)
+  for (const path of ['tasks', 'channels/general', 'channels/general/meet', 'members', 'files/1', 'access']) {
+    expect((await as(bob, 'bob', deep, path)).status).toBe(403)
+  }
+  expect((await manage(deep, 'add', 'bob')).status).toBe(409)
+  expect((await (await send('account', bob)).json()).teams.map(team => team.id)).not.toContain(child)
+  expect((await manage(child, 'restore', 'bob')).status).toBe(200)
+  api.close()
+  api = open()
+  expect(await (await as(bob, 'bob', deep)).json()).toMatchObject([{ title: 'Review' }])
+  expect((await (await send('account', eve)).json()).teams.find(team => team.id === child)).not.toHaveProperty('parent')
 })

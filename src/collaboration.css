@@ -102,9 +102,18 @@
 .team-branch .page-tree a[aria-current] { background: var(--tint); color: var(--accent) }
 .team-members h3 { margin: 0 0 10px; color: var(--muted); font-size: 13px; font-weight: 500 }
 .team-members small { color: var(--muted); font-weight: 500 }
-.team-members li { flex-wrap: nowrap }
+.team-members > p, .team-members > form { margin-bottom: 16px }
+.team-members li label { display: inline-flex; align-items: center; gap: 5px }
+.team-members li .grow { overflow-wrap: anywhere }
+.team-members li .grow small { margin: 3px 0 0; color: var(--muted) }
+.team-members li button { font-size: 13px }
+.team-members li > small { margin: 0; color: var(--accent) }
+.team-members li > .avatar { align-self: flex-start }
+@media (max-width: 550px) {
+  .team-members li label { flex: 1 1 100% }
+  .team-members li button { width: 100% }
+}
 .team-members li span { overflow-wrap: anywhere }
-.team-members li small { margin: 0 0 0 auto; color: var(--accent) }
 .team-path { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-right: auto; overflow-wrap: anywhere }
 .team-path > a, .team-path strong svg { color: var(--muted) }
 .team-path h2 a { font: inherit; color: inherit }

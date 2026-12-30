@@ -32,11 +32,12 @@ const types = [
   ['file', 'upload', 'File'],
 ] as const
 
-export function NewItem({ anchor, state, commands, select, projectId, listFolder, destination, folders, close, createdProject }: DirectoryProps & PopoverProps & {
+export function NewItem({ share, anchor, state, commands, select, projectId, listFolder, destination, folders, close, createdProject }: DirectoryProps & PopoverProps & {
   projectId?: string
   listFolder?: string
   destination?: Destination
   folders: Folders
+  share: () => void
   createdProject: () => void
 }) {
   const [kind, setKind] = useState<typeof types[number][0]>()
@@ -58,7 +59,9 @@ export function NewItem({ anchor, state, commands, select, projectId, listFolder
     {!kind ? <div className="item-choices">
       {types.map(([id, icon, name]) => <button key={id} type="button" onClick={() => setKind(id)}>
         <WorkspaceIcon name={icon} />{name}</button>)}
-      {!destination && <button type="button" className="separated" onClick={() => {close(); window.location.hash = 'workspace-team'}}>
+      {!destination?.projectId && <button type="button" className="separated" onClick={share}>
+        <WorkspaceIcon name="teamFolder" />Shared folder</button>}
+      {!destination && <button type="button" onClick={() => {close(); window.location.hash = 'workspace-team'}}>
         <WorkspaceIcon name="people" />Join team</button>}
     </div> :
     <form onSubmit={event => {
@@ -118,8 +121,9 @@ export function NewItem({ anchor, state, commands, select, projectId, listFolder
   </ItemPopover>
 }
 
-export function Pages({ teams, state, commands, select, organize, children, files, openFile, fileError }: DirectoryProps & {
+export function Pages({ teams, teamPlaces, state, commands, select, organize, children, files, openFile, fileError }: DirectoryProps & {
   teams: Array<Session>
+  teamPlaces?: WorkspaceState['teamPlaces']
   organize: Organize; children: React.ReactNode; files: Array<TreeFile>; openFile: (file: TreeFile) => void; fileError: string
 }) {
   const active = useFragment()
@@ -215,7 +219,7 @@ export function Pages({ teams, state, commands, select, organize, children, file
         })}
         {matchingTeams.map(team => <li key={'team-' + team.id}><WorkspaceIcon name="teamFolder" />
           <div className="grow"><a href={'#workspace-team/' + team.id + '/'}>{team.name}</a>
-            <small>Team · {state.teamPlaces?.find(item => item.id === team.id)?.folder ?? '/'}</small></div>
+            <small>{team.owner ? 'Shared folder' : 'Team'} · {teamPlaces?.find(item => item.id === team.id)?.folder ?? '/'}</small></div>
         </li>)}
         {matchingFiles.map(file => <li key={'file-' + file.id}><WorkspaceIcon name="clip" />
           <button type="button" className="link" onClick={() => openFile(file)}>{file.name}</button>

@@ -9,9 +9,10 @@ import type { PageCommands } from './Pages'
 export interface Destination { projectId?: string; folder?: string }
 export type Item = Destination & (
   | { kind: 'folder'; folder: string }
-  | { kind: 'list' | 'page' | 'project' | 'team'; id: string; name: string }
+  | { kind: 'list' | 'page' | 'project'; id: string; name: string }
+  | { kind: 'team'; id: string; name: string; placeId: string }
 )
-type Target = Item | { kind: 'new'; destination?: Destination }
+type Target = Item | { kind: 'shared'; parent?: string; folder?: string } | { kind: 'new'; destination?: Destination }
 export interface Editor { target: Target; anchor: HTMLButtonElement }
 export type Organize = (target: Target, anchor: HTMLButtonElement) => void
 export type Folders = ReadonlyMap<string | undefined, ReadonlySet<string>>
@@ -81,7 +82,7 @@ export function ItemActions({ item, anchor, organize, close, commands, folders, 
       } else if (item.kind === 'folder') {
         commands.changeFolder(item.projectId, item.folder, childPath(folder, name))
       } else {
-        commands.movePage(item.kind, item.id, folder)
+        commands.movePage(item.kind, item.kind === 'team' ? item.placeId : item.id, folder)
       }
       close()
     } catch (error_) {setError(errorMessage(error_))}
@@ -95,6 +96,8 @@ export function ItemActions({ item, anchor, organize, close, commands, folders, 
       {(item.kind === 'folder' || item.kind === 'project') && <button type="button" onClick={() =>
         organize({ kind: 'new', destination: item.kind === 'folder' ? item : { projectId: item.id } }, anchor)}>
         <WorkspaceIcon name="plus" />New item here</button>}
+      {item.kind === 'folder' && !item.projectId && <button type="button" onClick={() =>
+        organize({ kind: 'shared', folder: item.folder }, anchor)}><WorkspaceIcon name="teamFolder" />New shared folder</button>}
       {item.kind === 'team' ? <button type="button" onClick={() => {close(); window.location.hash = 'workspace-team/' + item.id + '/people'}}>
         <WorkspaceIcon name="people" />People</button> :
         <button type="button" onClick={() => setMode('rename')}><WorkspaceIcon name="pencil" />Rename</button>}

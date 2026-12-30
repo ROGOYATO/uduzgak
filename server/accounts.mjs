@@ -1,4 +1,5 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
+import { sharedFolders } from './shared-folders.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
 
@@ -35,7 +36,7 @@ function createLimiter() {
   }
 }
 
-export function withAccounts(service, path) {
+export function withAccounts(service, path, createTeam) {
   const db = new DatabaseSync(path)
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
@@ -51,6 +52,7 @@ export function withAccounts(service, path) {
     CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
   `)
   const teams = service.teams ?? [service]
+  const folders = sharedFolders(db, path, teams, createTeam)
   const limit = createLimiter()
   let pending = 0
 
@@ -101,19 +103,22 @@ export function withAccounts(service, path) {
     const token = req.headers.cookie?.match(/(?:^|;\s*)uduzgak_session=([\w-]{43})(?:;|$)/)?.[1]
     const previous = token && digest(token)
     let user = previous && db.prepare('SELECT username FROM sessions WHERE hash=? AND expires>?').get(previous, Date.now())?.username
-    const action = req.url.match(/^\/team\/account(?:\/(register|login|logout|join|leave))?$/)
+    const action = req.url.match(/^\/team\/account(?:\/(register|login|logout|join|leave|create))?$/)
     if (!action) {
       if (!user || user !== req.headers['x-account']) {reject(401)}
-      const team = teams.find(entry => entry.info.id === req.headers['x-team'])
-      if (!team || !db.prepare('SELECT 1 FROM memberships WHERE username=? AND team=?').get(user, team.info.id)) {reject(403)}
-      if (req.url === '/team/members') {
-        if (req.method !== 'GET') {reject(405)}
-        const members = db.prepare('SELECT username FROM memberships WHERE team=? ORDER BY username').all(team.info.id)
+      const target = folders.open(req.headers['x-team'], user)
+      if (req.url === '/team/members' || req.url === '/team/access') {
+        if (req.method === 'POST' && req.url === '/team/access') {
+          limit(req.socket.remoteAddress)
+          target.change(await readForm(req))
+        } else if (req.method !== 'GET') {reject(405)}
+        const members = target.members()
         res.setHeader('Content-Type', 'application/json')
-        return res.end(JSON.stringify(members.map(row => row.username)))
+        return res.end(JSON.stringify(req.url === '/team/members' ? members.map(row => row.username) : members))
       }
-      return team.handle(req, res, user)
+      return target.content().handle(req, res, user)
     }
+    let created
     const operation = action[1]
     if (req.method !== (operation ? 'POST' : 'GET')) {reject(405)}
     function cookie(value, age) {
@@ -135,7 +140,9 @@ export function withAccounts(service, path) {
         user = undefined
       } else {
         if (!user || user !== form.username) {reject(401)}
-        if (operation === 'join') {
+        if (operation === 'create') {
+          created = folders.create(user, form.name, form.parent)
+        } else if (operation === 'join') {
           const team = invitedTeam(form.key)
           db.prepare('INSERT OR IGNORE INTO memberships VALUES (?,?)').run(user, team.info.id)
         } else {
@@ -144,14 +151,13 @@ export function withAccounts(service, path) {
         }
       }
     }
-    const joined = user ? db.prepare('SELECT team FROM memberships WHERE username=? ORDER BY rowid').all(user)
-      .flatMap(row => teams.find(entry => entry.info.id === row.team)?.info ?? []) : []
+    const joined = user ? folders.list(user) : []
     res.setHeader('Content-Type', 'application/json')
-    res.end(JSON.stringify({ username: user ?? null, teams: joined }))
+    res.end(JSON.stringify({ username: user ?? null, teams: joined, created }))
   }
 
   return {
-    close() {service.close(); db.close()},
+    close() {folders.close(); service.close(); db.close()},
     handle(req, res) {
       res.setHeader('Cache-Control', 'no-store')
       void handle(req, res).catch(/** @param {unknown} error */ error => {

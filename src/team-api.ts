@@ -1,4 +1,8 @@
-export interface Session { demo?: boolean; author: string; token?: string; id: string; name: string }
+export interface Session { owner?: string; parent?: string; demo?: boolean; author: string; token?: string; id: string; name: string }
+export function shortcutId(author: string, id: string) {
+  return author + ':' + id
+}
+
 export interface Post {
   id: number
   author: string
@@ -21,6 +25,11 @@ export async function request({ token, id, author }: { token?: string; id?: stri
     method: body === undefined ? 'GET' : 'POST', body, redirect: 'error',
     headers: auth, signal: path.endsWith('/meet') ? AbortSignal.timeout(10_000) : undefined,
   })
+  if (path === 'access' && body !== undefined) {
+    if (response.status === 403) {throw new Error('You do not have permission to make that change.')}
+    if (response.status === 404) {throw new Error('Account not found. Enter an existing username.')}
+    if (response.status === 409) {throw new Error('This person already has access or is blocked.')}
+  }
   if (!token && (response.status === 401 || response.status === 403)) {
     window.dispatchEvent(new Event('team-access-changed'))
     throw new Error('Team access changed. Sign in again.')
