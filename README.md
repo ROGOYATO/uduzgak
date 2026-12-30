@@ -34,18 +34,22 @@ and [PRODUCT.md](PRODUCT.md) for the confirmed product direction.
 
 ## Team and files
 
-Select **Personal** to search projects, lists, notes and documents together. Use **+** beside Personal or a project to create a folder or item. Choose **… → New item here** inside a folder to nest another folder, list, note or document. Use **…** to rename or move items. **Remove folder** moves its contents up one level. **Delete list** asks for confirmation and leaves all tasks in their project. Lists belong to projects. Notes and documents can also sit at the top level. **All tasks** and **Files** under Personal only show local data.
+Select **/** to browse and search the folder tree. The **+** opens the item picker for projects, folders, lists, notes, documents and files. Open a folder’s **… → New item here** to add content inside it. Lists belong to projects. The project menu immediately below its row lets you move the project to another folder or open its settings. Click the logo to return to tasks across projects.
+
+**Remove folder** moves its contents up one level. **Delete list** asks for confirmation and leaves its tasks in the project. Drop files at the root or choose **File** in the picker. Select a file to preview, move, download or delete it. Remove task attachment links before deleting a file.
 
 For a quick local trial, start `npm run dev` with Node 24 and open **Join team → Try demo team**. The display name is optional. Open the same local URL in another tab and join again to try chat, shared tasks, files and Meet. The demo is only available on loopback. It uses a separate in-memory database shared between local sessions and clears when the server restarts. Use test data only.
 
-To join a configured team, open **Join team** on the same origin as the host. Use a display name and the temporary team key shown in the server terminal. The dev server includes the Team API. For a local built copy use `npm run team` on Node 24. It serves the app and API at `http://127.0.0.1:4173`. A static build alone has no Team API.
+### Accounts and team membership
 
-- Join again with a different key to add another team in the same sidebar. Each team opens directly to Chat. The Tasks tab is a shared checklist. Files collects uploads from every channel in that team. Uploading here posts a copy to #general. Reloading the tab disconnects every team. Leaving one team keeps other connections open.
-- **New channel** creates a channel shared by everyone with the team key. Enter sends a message. Shift+Enter adds a line. The paperclip shares a file from the device or the local Files collection.
-- **Meet** opens a live audio and video meeting inside the current channel. Select it to start or join. The badge shows the number of participants. Microphone and camera start off. Leave or press Escape to disconnect. Everyone with the team key can join. No invitation post or external meeting account is required.
-- The key changes at restart unless the host explicitly sets `TEAM_KEY` to a long random secret (20–128 printable non-space ASCII characters). The browser keeps it in memory for the session. Display names are unverified. Anyone with the key can read every channel, download shared files and edit or delete team tasks.
-- The server stores shared tasks, conversations and shared copies in plain SQLite at `~/.uduzgak/team.sqlite`. Set `TEAM_DIR` outside the served directory to isolate a team. Shared files are limited to 20 MiB each and 512 MiB total. The service has no per-member permissions or message retention controls. Use test data on a trusted host. For other devices use a trusted HTTPS reverse proxy to the built service. Keep the Vite dev server private.
-- **Files** keeps local originals in a separate IndexedDB database. Removing a task attachment leaves the file in Files. Download important files separately before changing origins or clearing browser data. Workspace JSON and recovery copies include page text and attachment references. They exclude file bytes and team history.
+Use **Join team → Create account** with a username, a password of 12–256 characters and a key for the first team. The local host prints a key in the terminal unless configured below. Use **Join team** again to add another team. On a different browser, select **Sign in** with the same username and password on the same host.
+
+- A browser session lasts 30 days. **Sign out** ends that browser session and retains membership. **Leave team** removes membership and requires a key to rejoin. There is no password recovery yet.
+- The server stores salted scrypt password hashes, memberships and hashed session identifiers in `accounts.sqlite` under `TEAM_DIR` (default `~/.uduzgak`). It sends the session in an HttpOnly cookie. Signing out leaves local tasks, documents and files in that browser profile. Use separate browser profiles on shared devices.
+- Each team has channels, shared tasks, files and Meet. Enter sends a message. Shift+Enter adds a line. Files uploaded to the team file index are posted to #general. All members have equal access. Any holder of the key can register or join. Rotating the key changes future admission and keeps existing memberships.
+- The key changes at restart unless the host sets `TEAM_KEY` to a random secret of 20–128 printable non-space ASCII characters. The account API replaces direct key access to configured teams. Demo access remains temporary.
+- The dev server includes the team API. For a local built copy run `npm run team` on Node 24 and open `http://127.0.0.1:4173`. A static build alone has no team API. Use HTTPS for other devices with a trusted reverse proxy preserving the original Host header. Keep Vite private.
+- Keep `TEAM_DIR` outside the served directory. The single team uses `team.sqlite`. Conversations, tasks and files are stored in plain SQLite. Shared files are limited to 20 MiB each and 512 MiB total. Local JSON backups exclude account data, team history and file bytes.
 
 ### Hosting Meet
 

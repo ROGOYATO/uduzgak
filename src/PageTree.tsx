@@ -1,5 +1,6 @@
 import { Actions } from './ItemActions'
 import type { Organize } from './ItemActions'
+import type { TreeFile } from './Files'
 import type { ReactNode } from 'react'
 import type { KnowledgeDocument } from './domain/knowledge-document'
 import type { TaskList } from './domain/task-list'
@@ -16,7 +17,10 @@ interface Branch {
   path: string
 }
 
-export function PageTree({ projectId, paths, organize, expanded, pages, lists = [], active, selectedList, select, counts }: {
+export function PageTree({ projects, files, openFile, projectId, paths, organize, expanded, pages, lists = [], active, selectedList, select, counts }: {
+  files?: Array<TreeFile>
+  openFile?: (file: TreeFile) => void
+  projects?: Array<{ folder?: string; current: boolean; row: ReactNode }>
   projectId?: string
   organize?: Organize
   paths?: ReadonlySet<string>
@@ -40,6 +44,7 @@ export function PageTree({ projectId, paths, organize, expanded, pages, lists = 
     if (row) {branch.items.push(row)}
   }
   for (const path of paths ?? []) {append(path, false)}
+  for (const project of projects ?? []) {append(project.folder, project.current, project.row)}
   for (const list of lists) {
     append(list.folder, selectedList === list.id,
       <div className="item-row" key={'list-' + list.id}>
@@ -59,6 +64,13 @@ export function PageTree({ projectId, paths, organize, expanded, pages, lists = 
       </a>
       <Actions item={{ kind: 'page', id: page.id, name: page.title, projectId, folder: page.folder }} organize={organize} />
       </div>)
+  }
+  for (const file of files ?? []) {
+    append(file.folder, false, <div className="item-row" key={'file-' + file.id}>
+      <button className="workspace-project-choice" type="button" title={file.name} onClick={() => openFile?.(file)}>
+        <WorkspaceIcon name="clip" /><span>{file.name}</span>
+      </button>
+    </div>)
   }
   function render(branch: Branch): ReactNode {
     return <div className="page-tree">

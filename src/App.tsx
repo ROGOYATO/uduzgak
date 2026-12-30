@@ -4,8 +4,9 @@ import type { Editor } from './ItemActions'
 import { pagePath } from './PageTree'
 import { Pages, NewItem } from './Pages'
 import type { PageCommands } from './Pages'
-import { Files } from './Files'
-import { Team, useTeams, TeamLinks } from './Team'
+import { FileDialog, useLocalFiles } from './Files'
+import { Team, TeamLinks } from './Team'
+import { useTeams } from './TeamAccount'
 import { projectColorValue } from './domain/project-color'
 import { WorkflowControls } from './WorkflowBoard'
 import { FirstStep } from './FirstStep'
@@ -327,11 +328,27 @@ export function App({
   }
 
   const teams = useTeams()
+  const local = useLocalFiles(state)
+  const [manage, setManage] = useState<{ id: string }>()
+  useLayoutEffect(() => {
+    if (!manage) {return}
+    const panel = document.getElementById('project-management-' + manage.id)
+    if (panel?.tagName === 'DETAILS') {
+      panel.setAttribute('open', '')
+      panel.querySelector('summary')?.focus()
+      panel.scrollIntoView?.({ block: 'nearest' })
+    }
+  }, [manage])
   const [editor, setEditor] = useState<Editor>()
   const folders = useMemo(() => folderIndex({
-    folders: state.folders, lists: state.lists, knowledgeDocuments: state.knowledgeDocuments,
-  }), [state.folders, state.lists, state.knowledgeDocuments])
-  const tree = { ...navigation, folders, pages: state.knowledgeDocuments, colors: viewPreferences.projectColors,
+    projects: state.projects, filePlaces: state.filePlaces, folders: state.folders, lists: state.lists, knowledgeDocuments: state.knowledgeDocuments,
+  }), [state.projects, state.filePlaces, state.folders, state.lists, state.knowledgeDocuments])
+  const tree = { ...navigation, folders, files: local.files, openFile: local.select,
+    manage: (id: string) => {selectProject(id); setManage({ id })},
+    moveProject: (id: string, path?: string) => {
+      try {pageCommands?.movePage('project', id, path)} catch {setError('Could not move this project.')}
+    },
+    pages: state.knowledgeDocuments, colors: viewPreferences.projectColors,
     areas, counts: index.listCounts, organize: pageCommands ? setEditor : undefined }
   function createdProject() {
     returnToTasks()
@@ -347,7 +364,7 @@ export function App({
   return (
     <>
       <WorkspaceSectionNavigation create={pageCommands ? () => setEditor({ kind: 'new' }) : undefined} hasDataSettings={hasDataSettings} onSettings={() => settings.current?.showModal()}
-        allProjects={effectiveProjectView === 'all'} onAllProjects={() => selectProject('all')}>
+        onAllProjects={() => {setShowProjects(true); updatePreferences({ projectView: 'all', listView: undefined })}}>
         <WorkspaceProjectNavigation {...tree} />
         <TeamLinks sessions={teams.sessions} />
       </WorkspaceSectionNavigation>
@@ -359,11 +376,12 @@ export function App({
               if (editor.kind === 'list' && focusedList?.id === editor.id) {updatePreferences({ listView: undefined })}
               if (editor.kind === 'page' && window.location.hash === '#' + pagePath(editor.id)) {window.location.hash = 'workspace-pages'}
             }} />)}
-      {pageCommands && <Pages state={state} commands={pageCommands} organize={setEditor} select={selectProject}>
+      {pageCommands && <Pages files={local.files} openFile={local.select} fileError={local.error} state={state} commands={pageCommands} organize={setEditor} select={selectProject}>
         <WorkspaceProjectNavigation {...tree} expanded />
       </Pages>}
-      <Files tasks={state.tasks} />
-      <Team people={people} teams={teams} />
+      {local.selected && pageCommands && <FileDialog item={local.selected} state={state} commands={pageCommands}
+        folders={folders} close={() => local.select(undefined)} />}
+      <Team teams={teams} />
       <main style={taskIconMasks} data-view={taskViewMode} id="workspace-content" tabIndex={-1}
         data-empty={firstProject ? 'workspace' : noTasks ? 'tasks' : undefined}
         className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
@@ -372,7 +390,7 @@ export function App({
         <WorkspaceProjectPicker {...navigation} />
         <div className="view-heading">{currentProject
           ? <span className="project-dot" aria-hidden="true" style={{ backgroundColor: projectColorValue(currentProject.id, viewPreferences.projectColors) }} />
-          : <WorkspaceIcon name="folder" />}{currentProject?.name ?? 'All tasks'}{focusedList ? <><WorkspaceIcon name="chevron" />{focusedList.name}</> : null}</div>
+          : <WorkspaceIcon name="folder" />}{currentProject?.name ?? 'Tasks'}{focusedList ? <><WorkspaceIcon name="chevron" />{focusedList.name}</> : null}</div>
         <nav aria-label="Workspace navigation" className="workspace-navigation">
           <a href="#workspace-filters" onClick={() => setShowTaskFilters(true)}>Task filters</a>
           <a href="#workspace-projects" onClick={() => setShowProjects(true)}>Projects</a>
@@ -498,27 +516,27 @@ export function App({
             <section key={project.id} className="workspace-project" data-vacant={!projectSummary.total}>
               <div className="project-bar">
                 <ProjectHeading section={section} color={projectColorValue(project.id, viewPreferences.projectColors)} />
+                <WorkspaceProjectManagement project={project} activeProjects={activeProjects}
+                  color={viewPreferences.projectColors?.[project.id]}
+                  onColorChange={color => {
+                    const next = { ...viewPreferences.projectColors }
+                    if (color) {next[project.id] = color}
+                    else {delete next[project.id]}
+                    updatePreferences({ projectColors: next })
+                  }}
+                  areas={areas} projectLists={projectLists} listCounts={index.listCounts}
+                  projectEditing={hierarchy.project} listEditing={hierarchy.list}
+                  onChangeProjectArea={onChangeProjectArea} onDeleteTaskList={onDeleteTaskList}
+                  onMoveTaskList={onMoveTaskList} onMoveTaskListBefore={onMoveTaskListBefore}
+                  onMoveTaskListAfter={onMoveTaskListAfter} onMoveProject={onMoveProject}
+                  onMoveProjectBefore={onMoveProjectBefore} onMoveProjectAfter={onMoveProjectAfter}
+                  onArchiveProject={onArchiveProject} onDeleteProject={onDeleteProject}
+                  onSaveProjectTemplate={onSaveProjectTemplate} reportError={setError}
+                  onProjectRemoved={projectId => {
+                    if (effectiveProjectView === projectId) {updatePreferences({ projectView: 'all', listView: undefined })}
+                  }} />
                 {noTasks && visibleProjects.length === 1 && taskViewMode !== 'board' ? <FirstStep>{composer}</FirstStep> : composer}
               </div>
-              <WorkspaceProjectManagement project={project} activeProjects={activeProjects}
-                color={viewPreferences.projectColors?.[project.id]}
-                onColorChange={color => {
-                  const next = { ...viewPreferences.projectColors }
-                  if (color) {next[project.id] = color}
-                  else {delete next[project.id]}
-                  updatePreferences({ projectColors: next })
-                }}
-                areas={areas} projectLists={projectLists} listCounts={index.listCounts}
-                projectEditing={hierarchy.project} listEditing={hierarchy.list}
-                onChangeProjectArea={onChangeProjectArea} onDeleteTaskList={onDeleteTaskList}
-                onMoveTaskList={onMoveTaskList} onMoveTaskListBefore={onMoveTaskListBefore}
-                onMoveTaskListAfter={onMoveTaskListAfter} onMoveProject={onMoveProject}
-                onMoveProjectBefore={onMoveProjectBefore} onMoveProjectAfter={onMoveProjectAfter}
-                onArchiveProject={onArchiveProject} onDeleteProject={onDeleteProject}
-                onSaveProjectTemplate={onSaveProjectTemplate} reportError={setError}
-                onProjectRemoved={projectId => {
-                  if (effectiveProjectView === projectId) {updatePreferences({ projectView: 'all', listView: undefined })}
-                }} />
               <ProjectTaskView section={section} interaction={compactInteraction} itemProps={taskWorkItemProps}
                 grouped={taskGroup !== 'none'} bulk={bulkSelectionMode}
                 calendar={{ focus: calendarMonths.get(project.id) ?? '', onDueDate: onChangeTaskDueDate,

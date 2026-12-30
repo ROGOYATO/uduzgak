@@ -257,7 +257,7 @@ function isValidTaskActivityEntry(value: unknown): boolean {
 
 function isValidProject(value: unknown): boolean {
   return (
-    isRecord(value) &&
+    isRecord(value) && validFolder(value.folder) &&
     typeof value.id === 'string' &&
     value.id.trim().length > 0 &&
     typeof value.name === 'string' &&
@@ -707,6 +707,9 @@ function isValidTask(value: unknown): boolean {
 export function assertWorkspaceShape(workspace: unknown): asserts workspace is WorkspaceState {
   if (
     !isRecord(workspace) ||
+    (workspace.filePlaces !== undefined && (!Array.isArray(workspace.filePlaces) ||
+      !workspace.filePlaces.every((item: unknown) => isRecord(item) && typeof item.id === 'string' && item.id &&
+        validFolder(item.folder) && (item.projectId === undefined || typeof item.projectId === 'string')))) ||
     (workspace.folders !== undefined && (!Array.isArray(workspace.folders) ||
       !workspace.folders.every((entry: unknown) => isRecord(entry) && typeof entry.path === 'string' &&
         validFolder(entry.path) && (entry.projectId === undefined || typeof entry.projectId === 'string')))) ||

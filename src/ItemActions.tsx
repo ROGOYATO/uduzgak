@@ -32,7 +32,7 @@ export function FolderPicker({ folders, projectId, folder, exclude }: Destinatio
   return <div className="folder-picker">
     <label>Folder
       <select name="folder" value={selection} onChange={event => setSelection(event.target.value)}>
-        <option value="">Top level</option>
+        <option value="">/</option>
         {paths.sort((a,b) => a.localeCompare(b)).map(path =>
           <option key={path} value={path}>{path.split('/').join(' / ')}</option>)}
       </select>

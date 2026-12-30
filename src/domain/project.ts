@@ -5,6 +5,7 @@
   archivedAt?: string
   description?: string
   areaId?: string
+  folder?: string
 }
 
 export interface CreateProjectInput {

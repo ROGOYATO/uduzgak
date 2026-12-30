@@ -1,0 +1,156 @@
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
+import { DatabaseSync } from 'node:sqlite'
+import { promisify } from 'node:util'
+
+const derive = promisify(scrypt)
+const lifetime = 30 * 24 * 60 * 60
+const digest = value => createHash('sha256').update(value).digest('hex')
+
+function reject(status) {
+  throw Object.assign(new Error('Account request failed'), { status })
+}
+
+async function readForm(req) {
+  if (req.headers['content-type'] !== 'application/json') {reject(415)}
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > 4096) {reject(413)}
+    chunks.push(chunk)
+  }
+  try {return JSON.parse(Buffer.concat(chunks).toString()) ?? {}} catch {reject(400)}
+}
+
+function createLimiter() {
+  const attempts = new Map()
+  return address => {
+    const now = Date.now()
+    for (const [key, value] of attempts) {
+      if (value.until <= now) {attempts.delete(key)}
+    }
+    const slot = attempts.get(address) ?? { count: 0, until: now + 60_000 }
+    if (++slot.count > 20 || attempts.size >= 4096) {reject(429)}
+    attempts.set(address, slot)
+  }
+}
+
+export function withAccounts(service, path) {
+  const db = new DatabaseSync(path)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      username TEXT PRIMARY KEY, salt BLOB NOT NULL, password_hash BLOB NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS memberships (
+      username TEXT REFERENCES users(username), team TEXT NOT NULL, PRIMARY KEY(username, team)
+    );
+    CREATE TABLE IF NOT EXISTS sessions (
+      hash TEXT PRIMARY KEY, username TEXT REFERENCES users(username), expires INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
+  `)
+  const teams = service.teams ?? [service]
+  const limit = createLimiter()
+  let pending = 0
+
+  function invitedTeam(key) {
+    if (typeof key !== 'string' || !/^[\u0021-\u007E]{20,128}$/.test(key)) {reject(403)}
+    const team = teams.find(entry => entry.matchesKey('Bearer ' + key))
+    if (!team) {reject(403)}
+    return team
+  }
+
+  async function authenticate(action, form) {
+    const username = typeof form.username === 'string' ? form.username.trim().toLowerCase() : ''
+    const password = form.password
+    if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username) ||
+      typeof password !== 'string' || password.length < 12 || password.length > 256) {reject(400)}
+    const invite = action === 'register' ? invitedTeam(form.key) : null
+    const existing = db.prepare('SELECT * FROM users WHERE username=?').get(username)
+    const salt = existing?.salt ?? randomBytes(16)
+    if (pending >= 3) {reject(429)}
+    pending++
+    let hash
+    try {
+      hash = await derive(password, salt, 64, { N: 65_536, r: 8, p: 2, maxmem: 96 * 1024 * 1024 })
+    } finally {pending--}
+    if (invite) {
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        const added = db.prepare('INSERT OR IGNORE INTO users VALUES (?,?,?)').run(username, salt, hash)
+        if (!added.changes) {reject(409)}
+        db.prepare('INSERT INTO memberships VALUES (?,?)').run(username, invite.info.id)
+        db.exec('COMMIT')
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
+      }
+    } else if (!existing || !timingSafeEqual(hash, existing.password_hash)) {reject(401)}
+    return username
+  }
+
+  async function handle(req, res) {
+    const host = req.headers.host
+    const origin = req.headers.origin
+    const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host ?? '')
+    const secure = origin === 'https://' + host
+    if (req.headers['x-uduzgak'] !== '1' || !host ||
+      (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') ||
+      ((origin || req.method !== 'GET') && !secure && !(local && origin === 'http://' + host))) {reject(403)}
+    const token = req.headers.cookie?.match(/(?:^|;\s*)uduzgak_session=([\w-]{43})(?:;|$)/)?.[1]
+    const previous = token && digest(token)
+    let user = previous && db.prepare('SELECT username FROM sessions WHERE hash=? AND expires>?').get(previous, Date.now())?.username
+    const action = req.url.match(/^\/team\/account(?:\/(register|login|logout|join|leave))?$/)
+    if (!action) {
+      if (!user || user !== req.headers['x-account']) {reject(401)}
+      const team = teams.find(entry => entry.info.id === req.headers['x-team'])
+      if (!team || !db.prepare('SELECT 1 FROM memberships WHERE username=? AND team=?').get(user, team.info.id)) {reject(403)}
+      return team.handle(req, res, user)
+    }
+    const operation = action[1]
+    if (req.method !== (operation ? 'POST' : 'GET')) {reject(405)}
+    function cookie(value, age) {
+      res.setHeader('Set-Cookie', 'uduzgak_session=' + value + '; Path=/team/; HttpOnly; SameSite=Strict; Max-Age=' + age + (secure ? '; Secure' : ''))
+    }
+    if (operation) {
+      if (operation !== 'logout' && operation !== 'leave') {limit(req.socket.remoteAddress)}
+      const form = await readForm(req)
+      if (operation === 'login' || operation === 'register') {
+        const username = await authenticate(operation, form)
+        const session = randomBytes(32).toString('base64url')
+        db.prepare('DELETE FROM sessions WHERE hash=? OR expires<=?').run(previous ?? '', Date.now())
+        db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(digest(session), username, Date.now() + lifetime * 1000)
+        cookie(session, lifetime)
+        user = username
+      } else if (operation === 'logout') {
+        if (previous) {db.prepare('DELETE FROM sessions WHERE hash=?').run(previous)}
+        cookie('', 0)
+        user = undefined
+      } else {
+        if (!user || user !== form.username) {reject(401)}
+        if (operation === 'join') {
+          const team = invitedTeam(form.key)
+          db.prepare('INSERT OR IGNORE INTO memberships VALUES (?,?)').run(user, team.info.id)
+        } else {
+          if (typeof form.team !== 'string') {reject(400)}
+          db.prepare('DELETE FROM memberships WHERE username=? AND team=?').run(user, form.team)
+        }
+      }
+    }
+    const joined = user ? db.prepare('SELECT team FROM memberships WHERE username=? ORDER BY rowid').all(user)
+      .flatMap(row => teams.find(entry => entry.info.id === row.team)?.info ?? []) : []
+    res.setHeader('Content-Type', 'application/json')
+    res.end(JSON.stringify({ username: user ?? null, teams: joined }))
+  }
+
+  return {
+    close() {service.close(); db.close()},
+    handle(req, res) {
+      res.setHeader('Cache-Control', 'no-store')
+      void handle(req, res).catch(/** @param {unknown} error */ error => {
+        const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined
+        res.writeHead(typeof status === 'number' ? status : 500).end()
+      })
+    },
+  }
+}

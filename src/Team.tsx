@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { Person } from './domain/person'
+import { JoinTeam } from './TeamAccount'
+import type { useTeams } from './TeamAccount'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { useFragment } from './WorkspaceSectionNavigation'
 import { download, fileSize, listFiles, readFile } from './file-store'
@@ -114,7 +115,7 @@ function Conversation({ session, channel, active, children }: { session: Session
     {offline && <p role="status">Reconnecting… If the server key changed, leave and rejoin.</p>}
     {error && <p role="alert">{error}</p>}
     {files && <div className="share-picker">
-      <div className="hub-row"><strong>Share a personal copy with {session.name} · 20 MB max</strong><button type="button" onClick={() => setFiles(undefined)}>Cancel</button></div>
+      <div className="hub-row"><strong>Share a local file with {session.name} · 20 MB max</strong><button type="button" onClick={() => setFiles(undefined)}>Cancel</button></div>
       <button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>Choose from device</button>
       {files.map(item => <button type="button" key={item.id} disabled={busy} onClick={() => {
         void readFile(item.id).then(send, (error_: unknown) => setError(explain(error_)))
@@ -137,21 +138,6 @@ function Conversation({ session, channel, active, children }: { session: Session
   </section>
 }
 
-export function useTeams() {
-  const [sessions, setSessions] = useState<Array<Session>>([])
-  return {
-    sessions,
-    join(session: Session) {
-      setSessions(previous => [...previous.filter(item => item.id !== session.id), session])
-      window.location.hash = 'workspace-team/' + session.id + '/chat'
-    },
-    leave(id: string) {
-      setSessions(previous => previous.filter(item => item.id !== id))
-      window.location.hash = 'workspace-team'
-    },
-  }
-}
-
 export function TeamLinks({ sessions }: { sessions: Array<Session> }) {
   const fragment = useFragment()
   return <div className="team-links">
@@ -165,66 +151,6 @@ export function TeamLinks({ sessions }: { sessions: Array<Session> }) {
     <a title="Join team" aria-label="Join team" href="#workspace-team" aria-current={fragment === 'workspace-team' ? 'page' : undefined}>
       <WorkspaceIcon name="people" /><span>Join team</span>
     </a>
-  </div>
-}
-
-function JoinTeam({ people, join }: { people: Array<Person>; join: (session: Session) => void }) {
-  const [error, setError] = useState('')
-  const [pending, setPending] = useState(false)
-  const live = useRef(true)
-  useEffect(() => {
-    live.current = true
-    return () => {live.current = false}
-  }, [])
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
-  async function connect(author: string, key?: string) {
-    setPending(true)
-    setError('')
-    try {
-      let token = key
-      if (!token) {
-        const response = await fetch('/team/demo', { method: 'POST', redirect: 'error' })
-        const result: unknown = response.ok ? await response.json() : null
-        if (!result || typeof result !== 'object' || !('token' in result) || typeof result.token !== 'string') {
-          throw new Error('Start the local app with npm run dev to use the demo team.')
-        }
-        token = result.token
-      }
-      const data: unknown = await (await request({ token }, 'info')).json()
-      if (!data || typeof data !== 'object' || !('id' in data) || typeof data.id !== 'string' ||
-        !/^[a-f0-9-]{36}$/.test(data.id) || !('name' in data) || typeof data.name !== 'string') {
-        throw new Error('Invalid team details.')
-      }
-      if (live.current) {join({ author, token, id: data.id, name: data.name, demo: !key })}
-    } catch (error_) {setError(explain(error_))} finally {setPending(false)}
-  }
-
-  return <div className="join">
-    <form className="hub-box" onSubmit={event => {
-      event.preventDefault()
-      const form = event.currentTarget
-      const data = new FormData(form)
-      const author = String(data.get('author')).trim()
-      const token = String(data.get('token')).trim()
-      if (author && token) {void connect(author, token)}
-    }}>
-      <WorkspaceIcon name="people" />
-      <h3>Connect with a key</h3>
-      <p>Shared tasks, chat and files appear beside your personal items.</p>
-      {error && <p role="alert">{error}</p>}
-      <label>Display name<input name="author" list="team-people" maxLength={60} required autoComplete="off" disabled={pending} /></label>
-      <datalist id="team-people">{people.map(person => <option key={person.id} value={person.name} />)}</datalist>
-      <label>Team key<input name="token" type="password" required autoComplete="off" disabled={pending} /></label>
-      <button type="submit" className="primary" disabled={pending}>{pending ? 'Connecting…' : 'Join team'}</button>
-      {local && <div className="demo-choice">
-        <button type="button" disabled={pending} onClick={event => {
-          const form = new FormData(event.currentTarget.form ?? undefined)
-          void connect(String(form.get('author') ?? '').trim() || 'Guest')
-        }}>Try demo team</button>
-        <small>No key required. Shared across local tabs until the server restarts. Use test data only.</small>
-      </div>}
-      <small>Ask your host for the key. Anyone with it can edit team tasks and see all channels and shared files. Names are unverified. Reloading this tab disconnects your teams.</small>
-    </form>
   </div>
 }
 
@@ -274,7 +200,7 @@ function TeamChat({ session, active }: { session: Session; active: boolean }) {
   </>
 }
 
-export function Team({ people, teams }: { people: Array<Person>; teams: ReturnType<typeof useTeams> }) {
+export function Team({ teams }: { teams: ReturnType<typeof useTeams> }) {
   const fragment = useFragment()
   const [root, id, tab] = fragment.split('/')
   const active = root === 'workspace-team'
@@ -285,10 +211,12 @@ export function Team({ people, teams }: { people: Array<Person>; teams: ReturnTy
       <header>
         <h2>{session?.name ?? 'Join team'}</h2>
         {session?.demo && <small title="Cleared when the local server restarts">Temporary</small>}
-        {session ? <button type="button" onClick={() => teams.leave(session.id)}>Leave · {session.author}</button>
+        {session ? <button type="button" disabled={teams.pending} onClick={() => teams.leave(session)}>Leave team</button>
           : <a href="#workspace-content">View tasks</a>}
+        {teams.username && <button type="button" disabled={teams.pending} onClick={() => void teams.change('logout')}>Sign out · @{teams.username}</button>}
       </header>
-      {active && !session && <JoinTeam people={people} join={session => teams.join(session)} />}
+      {teams.error && <p role="alert">{teams.error}</p>}
+      {active && !session && <JoinTeam teams={teams} />}
       {session && <nav aria-label="Team tools">
         {(['chat', 'tasks', 'files'] as const).map(name => <a key={name}
           href={'#workspace-team/' + session.id + '/' + name} aria-current={view === name ? 'page' : undefined}>
@@ -297,11 +225,11 @@ export function Team({ people, teams }: { people: Array<Person>; teams: ReturnTy
       </nav>}
       {teams.sessions.map(item => {
         const visible = active && item === session && view === 'chat'
-        return <div className="team-chat" key={item.id} hidden={!visible}>
+        return <div className="team-chat" key={item.id + ':' + item.author} hidden={!visible}>
           <TeamChat session={item} active={visible} />
         </div>
       })}
-      {session && view !== 'chat' && <TeamCollection session={session} view={view} key={session.id + view} />}
+      {session && view !== 'chat' && <TeamCollection session={session} view={view} key={session.id + view + session.author} />}
     </div>
   </main>
 }

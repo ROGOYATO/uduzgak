@@ -353,6 +353,7 @@ export function reduceStructure(
         ),
       }
 
+      if (state.filePlaces) {next.filePlaces = state.filePlaces.filter(item => item.projectId !== action.projectId)}
       if (state.folders) {next.folders = state.folders.filter(folder => folder.projectId !== action.projectId)}
       if (state.knowledgeDocuments !== undefined) {
         next.knowledgeDocuments = state.knowledgeDocuments.map((document) =>

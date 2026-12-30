@@ -1,3 +1,4 @@
+import { withAccounts } from './accounts.mjs'
 import { withDemoTeam } from './demo-team.mjs'
 import { createMeetings } from './meet.mjs'
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
@@ -33,10 +34,11 @@ function field(value, limit) {
 export function teamService(path, key, teamName = 'My team') {
   if (!/^[\u0021-\u007E]{20,128}$/.test(key)) {throw new Error('TEAM_KEY requires 20–128 printable non-space ASCII characters')}
   const auth = Buffer.from('Bearer ' + key)
-  function accepts(req) {
-    const supplied = Buffer.from(req.headers.authorization ?? '')
+  function matchesKey(header) {
+    const supplied = Buffer.from(header ?? '')
     return auth.length === supplied.length && timingSafeEqual(auth, supplied)
   }
+  const accepts = req => matchesKey(req.headers.authorization)
   const meetings = createMeetings()
   const db = new DatabaseSync(path)
   db.exec(`
@@ -54,10 +56,10 @@ export function teamService(path, key, teamName = 'My team') {
   const { id } = db.prepare('SELECT id FROM identity').get()
   let uploading = false
 
-  async function handle(req, res) {
+  async function handle(req, res, member) {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
-    if (!accepts(req) || (req.headers['x-team'] && req.headers['x-team'] !== id)) {reject(401)}
+    if ((!member && !accepts(req)) || (req.headers['x-team'] && req.headers['x-team'] !== id)) {reject(401)}
     const { pathname, searchParams } = new URL(req.url, 'http://localhost')
     function json(data) {
       res.setHeader('Content-Type', 'application/json')
@@ -111,6 +113,7 @@ export function teamService(path, key, teamName = 'My team') {
       const body = await read(req, 200_000)
       let input
       try {input = JSON.parse(body.toString())} catch {reject(400)}
+      if (member && input?.action === 'join') {input.author = member}
       return json(meetings.exchange(channel, input))
     }
     if (req.method === 'GET') {
@@ -141,17 +144,19 @@ export function teamService(path, key, teamName = 'My team') {
       try {payload = JSON.parse(input.toString())} catch {reject(400)}
       message = field(payload?.message, 4000)
     }
-    const author = field(payload.author, 60)
+    const author = member ?? field(payload.author, 60)
     const result = db.prepare('INSERT INTO posts(channel,author,created,message,filename,content) VALUES(?,?,?,?,?,?)')
       .run(channel, author, Date.now(), message, name, bytes)
     json(db.prepare('SELECT ' + columns + ' FROM posts WHERE id = ?').get(result.lastInsertRowid))
   }
 
   return {
+    info: { id, name: teamName },
+    matchesKey,
     accepts,
     close() {meetings.close(); db.close()},
-    handle(req, res) {
-      void handle(req, res).catch(/** @param {unknown} error */ error => {
+    handle(req, res, member) {
+      void handle(req, res, member).catch(/** @param {unknown} error */ error => {
         res.statusCode = error && typeof error === 'object' && 'status' in error && typeof error.status === 'number' ? error.status : 500
         res.end()
       })
@@ -177,6 +182,7 @@ export function teamDirectory(directory, keys) {
     throw error
   }
   return {
+    teams,
     close() {for (const team of teams) {team.close()}},
     handle(req, res) {
       const team = teams.find(entry => entry.accepts(req))
@@ -187,12 +193,18 @@ export function teamDirectory(directory, keys) {
 }
 
 export function openTeam() {
-  return withDemoTeam(openConfiguredTeam(), teamService)
-}
-
-function openConfiguredTeam() {
   const directory = process.env.TEAM_DIR || join(homedir(), '.uduzgak')
   mkdirSync(directory, { recursive: true, mode: 0o700 })
+  const service = openConfiguredTeam(directory)
+  try {
+    return withDemoTeam(withAccounts(service, join(directory, 'accounts.sqlite')), teamService)
+  } catch (error) {
+    service.close()
+    throw error
+  }
+}
+
+function openConfiguredTeam(directory) {
   if (process.env.TEAM_KEYS) {
     let keys
     try {keys = JSON.parse(process.env.TEAM_KEYS)} catch {throw new Error('Invalid TEAM_KEYS JSON')}

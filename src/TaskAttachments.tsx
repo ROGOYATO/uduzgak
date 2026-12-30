@@ -19,7 +19,7 @@ export function TaskAttachments({ task, onAddTaskAttachment, onDeleteTaskAttachm
       <label htmlFor={`task-attachment-${task.id}`}>
         Add attachment<span className="sr"> for {task.title}</span>
       </label>
-      <p className="task-attachment-note" id={`task-attachment-note-${task.id}`}>Stored in Files on this device. Removing a link keeps the file.</p>
+      <p className="task-attachment-note" id={`task-attachment-note-${task.id}`}>Stored on this device. Removing a link keeps the file.</p>
       <input
         aria-describedby={`task-attachment-note-${task.id}`}
         id={`task-attachment-${task.id}`}
@@ -41,7 +41,7 @@ export function TaskAttachments({ task, onAddTaskAttachment, onDeleteTaskAttachm
               } catch {
                 reportError('Could not attach ' + file.name + '. Check browser storage.')
               }
-              if (fileId) {await removeFile(fileId).catch(() => reportError('Unlinked file retained in Files.'))}
+              if (fileId) {await removeFile(fileId).catch(() => reportError('Unlinked file retained on this device.'))}
               break
             }
           })()

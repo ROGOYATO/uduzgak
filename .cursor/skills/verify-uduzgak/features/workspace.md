@@ -7,7 +7,7 @@
 - Reach task work immediately on desktop and mobile, navigate to Data & sync and back. Project management follows task work and has a direct link in the project header.
 - Open Join team from a long project and check for horizontal overflow at 390 and 320 px.
 - Check that only the selected screen is visible, its navigation link is current and keyboard focus follows the target. Exercise Back and Forward and return to unsaved checklist and tracked-time drafts.
-- Verify one sidebar, compact navigation, Join team, Personal and Files, keyboard focus, browser history, settings and project selection.
+- Verify that the logo and toggle keep their positions on collapse and project menus open directly beneath their rows. Verify one sidebar, compact navigation, Join team and the root folder, keyboard focus, browser history, settings and project selection.
 - Create a Project and Task through the normal forms.
 - Open the task Actions disclosure and press Escape to close it; low-frequency actions are not displayed by default.
 - At 320 px in both themes, a delayed scroll notification leaves the menu visible. Moving the trigger by scrolling closes the menu.
@@ -17,7 +17,7 @@
 - Create a text custom field, save its value on blur and reload.
 - Change Task status and restore from local storage after reload.
 - Reject a synthetic storage write, retain the edited title and project description, retry explicitly and verify after reload.
-- At 320 px create an empty project folder in Personal, reload, create a list inside it and add a task. Cancel deletion, confirm it and verify the task remains in the project.
+- At 320 px create an empty project folder at the root, reload, create a list inside it and add a task. Cancel deletion, confirm it and verify the task remains in the project.
 - Create and select a list, delete it before submitting a task draft, and verify no stale list ID is persisted.
 - Rename a list through its pencil control and verify focus returns after saving. Open Time tracking, Relationships, Attachments and Location and recurrence before editing their fields.
 - Reload a file attachment and relationship, download and verify the file bytes, then unlink the attachment.

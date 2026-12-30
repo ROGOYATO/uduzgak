@@ -36,7 +36,7 @@ The harness automatically runs a read-only doctor before driving: check the Vite
 
 ## Drive
 
-Use `--feature workspace`, `board`, `gantt`, `search`, `backup`, `staging`, `remote-preview`, or `all`. Read [features/README.md](features/README.md) to choose the user journey. The harness is executable Python, not a test-only application endpoint. It uses visible roles, labels, actual clicks and inputs, reloads, downloads and imports. Extend the closest feature map and journey when a feature changes; failures must not be hidden by a weakened assertion.
+Use `--feature workspace`, `accounts`, `board`, `gantt`, `search`, `backup`, `staging`, `remote-preview`, or `all`. Read [features/README.md](features/README.md) to choose the user journey. The harness is executable Python, not a test-only application endpoint. It uses visible roles, labels, actual clicks and inputs, reloads, downloads and imports. Extend the closest feature map and journey when a feature changes; failures must not be hidden by a weakened assertion.
 
 ```sh
 python .cursor/skills/verify-uduzgak/scripts/verify.py --feature all --evidence-dir /tmp/verification-evidence

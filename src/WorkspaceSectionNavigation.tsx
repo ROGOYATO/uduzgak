@@ -5,7 +5,7 @@ import { WorkspaceIcon } from './WorkspaceIcon'
 export function section(fragment: string, hasDataSettings: boolean) {
   if (fragment.startsWith('workspace-team/')) {return 'workspace-team'}
   if (fragment.startsWith('workspace-pages/')) {return 'workspace-pages'}
-  if (fragment === 'workspace-team' || fragment === 'workspace-files' || fragment === 'workspace-pages') {return fragment}
+  if (fragment === 'workspace-team' || fragment === 'workspace-pages') {return fragment}
   if (hasDataSettings && fragment === 'workspace-data-sync') {return fragment}
   return 'workspace-content'
 }
@@ -53,16 +53,14 @@ interface SidebarProps {
   create?: () => void
   children: React.ReactNode
   hasDataSettings?: boolean
-  allProjects: boolean
   onAllProjects: () => void
   onSettings: () => void
 }
 
-export function WorkspaceSectionNavigation({ children, create, hasDataSettings = false, allProjects, onAllProjects, onSettings }: SidebarProps) {
+export function WorkspaceSectionNavigation({ children, create, hasDataSettings = false, onAllProjects, onSettings }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false)
   const fragment = useFragment()
   const active = section(fragment, hasDataSettings)
-  const tasks = active === 'workspace-content'
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
   useLayoutEffect(() => {
     if (fragment !== active && !fragment.startsWith(active + '/')) {return}
@@ -75,7 +73,7 @@ export function WorkspaceSectionNavigation({ children, create, hasDataSettings =
       <a className="skip-link" href={`#${active}`}>Skip to workspace content</a>
       <div className="workspace-sidebar" data-section={active} data-collapsed={collapsed}>
         <header className="workspace-app-header">
-          <a href="#workspace-content" title="Tasks" aria-label="Tasks">
+          <a href="#workspace-content" onClick={onAllProjects} title="Tasks" aria-label="Tasks">
             <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" fill="none">
               <rect width="32" height="32" rx="10" fill="#7047ed" />
               <path d="M8 9v8a8 8 0 0 0 16 0v-4" stroke="white" strokeWidth="4" strokeLinecap="round" />
@@ -83,25 +81,16 @@ export function WorkspaceSectionNavigation({ children, create, hasDataSettings =
             </svg>
             <h1>uduzgak</h1>
           </a>
-          <button type="button" className="collapse-tree" aria-label={toggleLabel} title={toggleLabel}
-            aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}><WorkspaceIcon name="panel" /></button>
         </header>
         <nav aria-label="Workspace sections" className="workspace-section-nav">
           <div className="project-directory">
-            <div className="personal-header">
-              <a title="Personal" aria-label="Personal" href="#workspace-pages" aria-current={fragment === 'workspace-pages' ? 'page' : undefined}>
-                <WorkspaceIcon name="lock" /><span>Personal</span>
+            <div className="root-header">
+              <a title="Root folder" aria-label="Root folder" href="#workspace-pages" aria-current={fragment === 'workspace-pages' ? 'page' : undefined}>
+                <WorkspaceIcon name="folder" /><span>/</span>
               </a>
               {create && <button type="button" title="New item" aria-label="New item" aria-haspopup="dialog" onClick={create}>
                 <WorkspaceIcon name="plus" /></button>}
             </div>
-            <button type="button" className="workspace-project-choice" title="All tasks" aria-label="All tasks"
-              aria-pressed={tasks && allProjects} onClick={onAllProjects}>
-              <WorkspaceIcon name="workspace-content" /><span>All tasks</span>
-            </button>
-            <a title="Files" aria-label="Files" href="#workspace-files" aria-current={active === 'workspace-files' ? 'page' : undefined}>
-              <WorkspaceIcon name="clip" /><span>Files</span>
-            </a>
             {children}
           </div>
           <div className="sidebar-tools">
@@ -114,6 +103,8 @@ export function WorkspaceSectionNavigation({ children, create, hasDataSettings =
             </button>
             <ThemeSwitch />
           </div>
+          <button type="button" className="collapse-tree" aria-label={toggleLabel} title={toggleLabel}
+            aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}><WorkspaceIcon name="panel" /><span>Collapse</span></button>
         </nav>
       </div>
     </>

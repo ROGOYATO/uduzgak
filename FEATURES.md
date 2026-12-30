@@ -19,14 +19,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 | Relationships | Directional blocks, duplicates and references; symmetric related; inverse summaries; dependency-cycle rejection |
 | Recurrence | Completion creates a new daily, weekly or monthly occurrence; positive interval and due date required |
 | Time | Estimates, manual tracked minutes, start/stop timer and time-entry deletion |
-| Attachments | Multiple file selection, local binary storage, task download and unlink. Files supports drop, search, preview of common images, text, audio and video, download and deletion of unlinked files. |
+| Attachments | Multiple file selection, local binary storage, task download and unlink. The folder tree supports drop, search, preview of common images, text, audio and video, download and deletion of unlinked files. |
 | Activity | Workspace-wide, append-only history of tracked edits. Open Activity to search changes or filter by type in a side panel. Newest first, 100 entries per page, with local dates and times. |
 
 ## Views and productivity
 
-One collapsible sidebar shows Personal and every connected team. Use + beside Personal to add projects, folders, lists, notes and documents. The logo resumes the current task view. Personal files sit beside All tasks. Data & sync, settings and theme controls sit at the bottom. Create the first project in the center of the screen.
-Focus moves to the task name. For later projects use **New project** in the
-sidebar or the plus icon in the compact sidebar on narrow screens.
+The **/** root brings projects, folders, notes, documents, lists and local files together. Use **+** to add an item. Select the logo to see tasks across projects. The project menu opens directly below its row. The desktop logo and collapse control stay in place when the sidebar changes width.
 
 Use **Shift+N** for task entry, **Shift+F** to toggle filters and **?** for shortcuts. In a task description, Ctrl+Enter or Cmd+Enter saves the draft. The toolbar includes saved views and filter sets, and individual active filters can be removed directly.
 
@@ -51,8 +49,8 @@ returns focus to the button. Cards preview two lines of the description.
 | Preferences | Per-view filters/sort, shared project focus and List grouping; saved filter sets and saved views |
 | Bulk actions | Edit status and priority directly. On narrow screens, More fields reveals dates, tags, people, custom fields and project/list moves. Selection changes cancel pending delete confirmation. Archive, restore and delete apply to the selected visible tasks. |
 | Templates | Preview saved lists, tasks, subtasks and checklists before copying. Choose a destination for Task templates. Copies receive fresh IDs. |
-| Personal | Search projects, task lists, documents and notes by name or page text. Create folders up to six levels deep, including empty ones. The row menu creates nested items, renames or moves a whole branch and removes folders while keeping their contents one level up. Deleting a list keeps its tasks in the project. Export text, move pages between projects and edit titles in place. |
-| Teams | Join multiple teams for the current tab session. Try a keyless local demo shared across tabs until the server restarts. Each has its own channels, shared checklist, file index and in-app video meetings. A team key gives access to everything in that team. Personal projects remain local. |
+| Root folder | Search projects, local files, task lists, documents and notes by name or page text. Create folders up to six levels deep, including empty ones. The row menu creates nested items, renames or moves a whole branch and removes folders while keeping their contents one level up. Deleting a list keeps its tasks in the project. Export text, move pages between projects and edit titles in place. |
+| Teams | Register with a team key. Accounts keep multiple memberships after sign-out. Sessions last 30 days. Try a keyless local demo shared across tabs until the server restarts. Each has its own channels, shared checklist, file index and in-app video meetings. A team key gives access to everything in that team. Personal projects remain local. |
 
 List, Board, Calendar, Timeline, activity history and relationship targets share previous, next and direct page controls.
 
@@ -88,7 +86,7 @@ is enabled.
 
 ## Accessibility and interaction
 
-Tasks, Teams, Files, Personal and Data & sync have separate
+Tasks, Teams, the root folder and Data & sync have separate
 screens. Local URL fragments support direct links and browser history. Switching
 screens preserves in-memory editor drafts. Reloading restores saved data only.
 

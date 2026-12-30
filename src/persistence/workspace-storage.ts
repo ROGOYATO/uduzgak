@@ -178,6 +178,10 @@ export function parseWorkspace(value: unknown): WorkspaceState {
   for (const project of workspace.projects) {
     if (project.areaId !== undefined && !areaIds.has(project.areaId)) {invalidStorage()}
   }
+  uniqueIds(workspace.filePlaces ?? [])
+  for (const item of workspace.filePlaces ?? []) {
+    if (item.projectId !== undefined && !projectIds.has(item.projectId)) {invalidStorage()}
+  }
   const folderKeys = new Set<string>()
   for (const folder of workspace.folders ?? []) {
     const key = JSON.stringify([folder.projectId, folder.path])

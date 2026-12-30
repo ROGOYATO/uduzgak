@@ -1,4 +1,4 @@
-export interface Session { demo?: boolean; author: string; token: string; id: string; name: string }
+export interface Session { demo?: boolean; author: string; token?: string; id: string; name: string }
 export interface Post {
   id: number
   author: string
@@ -9,14 +9,22 @@ export interface Post {
   size: number
 }
 
-export async function request({ token, id }: { token: string; id?: string }, path: string, body?: string | File, headers?: Record<string, string>) {
+export async function request({ token, id, author }: { token?: string; id?: string; author?: string }, path: string, body?: string | File, headers?: Record<string, string>) {
   const auth = new Headers(headers)
-  auth.set('Authorization', 'Bearer ' + token)
+  if (token) {auth.set('Authorization', 'Bearer ' + token)}
+  else {
+    auth.set('X-Uduzgak', '1')
+    auth.set('X-Account', author ?? '')
+  }
   if (id) {auth.set('X-Team', id)}
   const response = await fetch('/team/' + path, {
     method: body === undefined ? 'GET' : 'POST', body, redirect: 'error',
     headers: auth, signal: path.endsWith('/meet') ? AbortSignal.timeout(10_000) : undefined,
   })
+  if (!token && (response.status === 401 || response.status === 403)) {
+    window.dispatchEvent(new Event('team-access-changed'))
+    throw new Error('Team access changed. Sign in again.')
+  }
   if (response.status === 401) {throw new Error('Check the team key. The server may have restarted.')}
   if (response.status === 409) {throw new Error('This meeting is full. Try again later.')}
   if (response.status === 410) {throw new Error('Your meeting connection expired. Leave and rejoin.')}

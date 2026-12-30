@@ -27,8 +27,8 @@ export function createPageCommands(
     changeFolder(projectId, path, destination) {
       store.dispatch({ type: 'folder/changed', projectId, from: path, to: destination })
     },
-    movePage(kind, id, folder) {
-      store.dispatch({ type: 'page/moved', kind, id, folder })
+    movePage(kind, id, folder, projectId) {
+      store.dispatch({ type: 'page/moved', kind, id, folder, projectId })
     },
 
     addKnowledgeDocument(title, input) {

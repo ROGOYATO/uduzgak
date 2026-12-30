@@ -41,6 +41,15 @@ export function workspaceReducer(
       return changeFolder(state, action.projectId, action.from, action.to)
     case 'page/moved': {
       const { kind, id, folder } = action
+      if (kind === 'project') {
+        return { ...state, projects: state.projects.map(project => project.id === id ? inFolder(project, folder) : project) }
+      }
+      if (kind === 'file') {
+        const places = (state.filePlaces ?? []).filter(place => place.id !== id)
+        if (action.projectId && !state.projects.some(project => project.id === action.projectId)) {throw new Error('Project not found.')}
+        if (action.projectId || folder) {places.push(inFolder({ id, projectId: action.projectId, folder }, folder))}
+        return { ...state, filePlaces: places }
+      }
       if (kind === 'list') {return { ...state, lists: state.lists?.map(item => item.id === id ? inFolder(item, folder) : item) }}
       return { ...state, knowledgeDocuments: state.knowledgeDocuments?.map(item => item.id === id ? inFolder(item, folder) : item) }
     }

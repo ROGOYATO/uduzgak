@@ -1,3 +1,4 @@
+import { inFolder } from '../domain/page-folder'
 import { createProject, createProjectTemplate, instantiateProjectTemplate } from '../domain/project'
 import { createTaskTemplate, instantiateTaskTemplate } from '../domain/task'
 import type { WorkspaceCommands, WorkspaceRuntime } from './workspace-command-contract'
@@ -37,12 +38,12 @@ export function createProjectsAndTemplatesCommands(
       })
     },
 
-    addProject(name) {
-      const project = createProject({
+    addProject(name, folder) {
+      const project = inFolder(createProject({
         id: runtime.nextId(),
         name,
         now: runtime.now(),
-      })
+      }), folder)
 
       store.dispatch({
         type: 'project/added',

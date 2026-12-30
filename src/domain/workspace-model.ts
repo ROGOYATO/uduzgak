@@ -30,6 +30,7 @@ export interface WorkspaceState {
   automations?: Array<Automation>
   goals?: Array<Goal>
   folders?: Array<PageFolder>
+  filePlaces?: Array<{ id: string; folder?: string; projectId?: string }>
   knowledgeDocuments?: Array<KnowledgeDocument>
   areas?: Array<Area>
   lists?: Array<TaskList>
@@ -52,7 +53,7 @@ export const emptyWorkspace: WorkspaceState = {
 
 export type WorkspaceBaseAction =
   | { type: 'folder/changed'; projectId?: string; from?: string; to?: string }
-  | { type: 'page/moved'; kind: 'list' | 'page'; id: string; folder?: string }
+  | { type: 'page/moved'; kind: 'list' | 'page' | 'project' | 'file'; id: string; folder?: string; projectId?: string }
   | { type: 'goal/added'; goal: Goal }
   | { type: 'goal/deleted'; goalId: string }
   | { type: 'goal/nameChanged'; goalId: string; name: string }

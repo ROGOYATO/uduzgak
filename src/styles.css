@@ -62,7 +62,6 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 }
 .skip-link:focus { position: fixed; z-index: 20; background: var(--surface); padding: 12px }
 .workspace-sidebar:not([data-section="workspace-team"]) ~ #workspace-team,
-.workspace-sidebar:not([data-section="workspace-files"]) ~ #workspace-files,
 .workspace-sidebar:not([data-section="workspace-pages"]) ~ #workspace-pages,
 .workspace-sidebar:not([data-section="workspace-content"]) ~ #workspace-content,
 .workspace-sidebar:not([data-section="workspace-data-sync"]) ~ #workspace-data-sync {
@@ -82,7 +81,7 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .workspace-shell, .workspace-secondary { margin-left: var(--sidebar) }
 .workspace-shell { display: grid; grid-template-columns: minmax(0,1fr); align-items: start }
 .workspace-app-header, .workspace-app-header a { display: flex; align-items: center; gap: 10px; color: var(--ink) }
-.workspace-app-header { padding: 16px 14px 18px 18px; justify-content: space-between }
+.workspace-app-header { padding: 14px 0 10px 12.5px; justify-content: space-between }
 .workspace-app-header h1 { font-size: 19px; letter-spacing: -.04em }
 .collapse-tree, .theme-switch { background: transparent; color: var(--muted); border: none; padding: 8px }
 .workspace-section-nav { display: flex; flex-direction: column; flex: 1; padding: 0 10px 10px; gap: 2px }
@@ -96,9 +95,12 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .workspace-section-nav a[aria-current] { color: var(--accent); background: var(--tint); font-weight: 600 }
 .sidebar-tools { margin-top: auto; border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-wrap: wrap }
 .sidebar-tools .setup-trigger { flex: 1 }
+.collapse-tree { display: flex; justify-content: flex-start; align-items: center; gap: 10px; min-height: 38px; padding-inline: 8px }
+.collapse-tree svg { width: 17px; flex-shrink: 0 }
+.collapse-tree[aria-expanded=false] svg { transform: scaleX(-1) }
 @media (min-height: 440px) and (min-width: 861px) {
-  .workspace-sidebar[data-collapsed=false] .workspace-section-nav { min-height: 0 }
-  .workspace-sidebar[data-collapsed=false] .project-directory {
+  .workspace-sidebar .workspace-section-nav { min-height: 0 }
+  .workspace-sidebar .project-directory {
     overflow-y: auto; scrollbar-width: thin; padding: 0 4px 16px; margin-inline: -4px;
   }
 }
@@ -127,14 +129,14 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 }
 @media (max-width: 860px) {
   :root { --sidebar: 48px; --compact-picker: block; --project-heading: none }
-  .workspace-app-header .collapse-tree { display: none }
+  .workspace-section-nav .collapse-tree { display: none }
   .workspace-main-content { padding-inline: 12px }
 }
 @container sidebar (max-width: 60px) {
-  .workspace-app-header { flex-direction: column; padding: 12px 0 }
+  .workspace-app-header { padding-inline: 0; justify-content: center }
   .workspace-app-header h1, .workspace-section-nav span, .workspace-project-tree { display: none }
   .workspace-section-nav { padding-inline: 4px }
-  .workspace-section-nav :is(a,button) { justify-content: center; padding: 12px 0 }
+  .workspace-section-nav :is(a,button) { justify-content: center; padding: 10px 0 }
   .sidebar-tools { flex-direction: column }
 
 }

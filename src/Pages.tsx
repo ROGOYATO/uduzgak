@@ -7,7 +7,8 @@ import type { Folders, Destination, Organize } from './ItemActions'
 import { pagePath } from './PageTree'
 import { useFragment } from './WorkspaceSectionNavigation'
 import { WorkspaceIcon } from './WorkspaceIcon'
-import { download } from './file-store'
+import type { TreeFile } from './Files'
+import { addFile, download } from './file-store'
 
 export type PageCommands = Pick<WorkspaceCommands, 'addProject' | 'addKnowledgeDocument' | 'renameKnowledgeDocument' |
   'changeKnowledgeDocumentContent' | 'changeKnowledgeDocumentProject' | 'deleteKnowledgeDocument' | 'movePage' | 'addTaskList' |
@@ -25,6 +26,7 @@ const types = [
   ['list', 'list', 'List'],
   ['note', 'pencil', 'Note'],
   ['doc', 'page', 'Document'],
+  ['file', 'upload', 'File'],
 ] as const
 
 export function NewItem({ state, commands, select, projectId, listFolder, destination, folders, close, createdProject }: DirectoryProps & {
@@ -38,12 +40,13 @@ export function NewItem({ state, commands, select, projectId, listFolder, destin
   const dialog = useRef<HTMLDialogElement>(null)
   const [kind, setKind] = useState<typeof types[number][0]>(destination ? destination.projectId ? 'list' : 'note' : 'project')
   const [error, setError] = useState('')
+  const [uploading, setUploading] = useState(false)
   const projects = state.projects.filter(project => !project.archivedAt)
   const active = useFragment()
   const page = state.knowledgeDocuments?.find(item => pagePath(item.id) === active)
   const parent = destination ? destination.projectId : page ? page.projectId : active === 'workspace-content' || !active ? projectId : undefined
   const [location, setLocation] = useState(parent ?? '')
-  const selected = location || (kind === 'list' ? projects[0]?.id : undefined)
+  const selected = kind === 'project' ? undefined : location || (kind === 'list' ? projects[0]?.id : undefined)
   const defaultFolder = destination ? destination.folder : page ? page.folder : parent ? listFolder : undefined
   const folder = selected === parent ? defaultFolder : undefined
   useLayoutEffect(() => {dialog.current?.showModal()}, [])
@@ -51,7 +54,7 @@ export function NewItem({ state, commands, select, projectId, listFolder, destin
   const label = kind === 'folder' ? 'Folder name' : kind === 'project' ? 'Project name' : kind === 'list' ? 'List name' : 'Page title'
   return <dialog className="workspace-setup new-item" ref={dialog} aria-label="New item" onClose={close}>
     <div className="settings-heading">
-      <h2>New personal item</h2>
+      <h2>New item</h2>
       <button type="button" aria-label="Cancel" onClick={close}><WorkspaceIcon name="close" /></button>
     </div>
     <div className="item-types">
@@ -64,10 +67,28 @@ export function NewItem({ state, commands, select, projectId, listFolder, destin
       const title = String(data.get('name')).trim()
       const project = String(data.get('project') ?? '')
       const path = String(data.get('folder') ?? '') || undefined
+      if (kind === 'file') {
+        const batch = data.getAll('files')
+        setUploading(true)
+        void (async () => {
+          try {
+            for (const file of batch) {
+              if (typeof file !== 'string' && file.name) {
+                const id = await addFile(file)
+                if (path || project) {commands.movePage('file', id, path, project || undefined)}
+              }
+            }
+            window.location.hash = 'workspace-pages'
+            close()
+          } catch {setError('Could not save all files. Check available storage.')}
+          finally {setUploading(false)}
+        })()
+        return
+      }
       if (!title) {setError('Enter a name.'); return}
       try {
         if (kind === 'project') {
-          commands.addProject(title)
+          commands.addProject(title, path)
           createdProject()
         } else if (kind === 'folder') {
           commands.addFolder(project || undefined, folderName(path, title))
@@ -82,21 +103,24 @@ export function NewItem({ state, commands, select, projectId, listFolder, destin
         close()
       } catch (error_) {setError(errorMessage(error_))}
     }}>
-      <input name="name" required aria-label={label} placeholder={label} autoComplete="off" />
+      {kind === 'file' ? <input type="file" name="files" required multiple aria-label="Choose local files" />
+        : <input name="name" required aria-label={label} placeholder={label} autoComplete="off" />}
       {kind !== 'project' && <select key={kind === 'list' ? 'list' : 'page'} name="project" aria-label="Location"
         required={kind === 'list'} value={selected ?? ''} onChange={event => setLocation(event.target.value)}>
-        {kind !== 'list' && <option value="">Personal</option>}
+        {kind !== 'list' && <option value="">/</option>}
         {projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select>}
-      {kind !== 'project' && <FolderPicker key={selected ?? ''} folders={folders} projectId={selected} folder={folder} />}
+      <FolderPicker key={selected ?? ''} folders={folders} projectId={selected} folder={folder} />
       {error && <p role="alert">{error}</p>}
       {kind === 'list' && !projects.length ? <p>Create a project first to hold this list.</p>
-        : <button type="submit">{kind === 'project' ? 'Add project' : kind === 'folder' ? 'Create folder' : kind === 'list' ? 'Create list' : kind === 'note' ? 'Create note' : 'Create document'}</button>}
+        : <button type="submit" disabled={uploading}>{kind === 'file' ? 'Upload files' : kind === 'project' ? 'Add project' : kind === 'folder' ? 'Create folder' : kind === 'list' ? 'Create list' : kind === 'note' ? 'Create note' : 'Create document'}</button>}
     </form>
   </dialog>
 }
 
-export function Pages({ state, commands, select, organize, children }: DirectoryProps & { organize: Organize; children: React.ReactNode }) {
+export function Pages({ state, commands, select, organize, children, files, openFile, fileError }: DirectoryProps & {
+  organize: Organize; children: React.ReactNode; files: Array<TreeFile>; openFile: (file: TreeFile) => void; fileError: string
+}) {
   const active = useFragment()
   const [query, search] = useState('')
   const [error, setError] = useState('')
@@ -104,30 +128,42 @@ export function Pages({ state, commands, select, organize, children }: Directory
   if (!active.startsWith('workspace-pages')) {return null}
   const pages = state.knowledgeDocuments ?? []
   const current = pages.find(page => pagePath(page.id) === active)
-  const folders = state.projects.filter(item => !item.archivedAt)
+  const projects = state.projects.filter(item => !item.archivedAt)
   const names = new Map(state.projects.map(item => [item.id, item.name]))
-  const items = [...folders, ...pages, ...(state.lists ?? []).filter(list => folders.some(item => item.id === list.projectId))]
+  const items = [...projects, ...pages, ...(state.lists ?? []).filter(list => projects.some(item => item.id === list.projectId))]
   const matches = query.trim() ? items.filter(item => {
     const text = 'title' in item ? item.title + ' ' + item.content : item.name
     return [text, 'folder' in item ? item.folder : ''].join(' ').toLowerCase().includes(query.trim().toLowerCase())
   }) : []
+  const matchingFiles = query.trim() ? files.filter(file =>
+    [file.name, file.folder].join(' ').toLowerCase().includes(query.trim().toLowerCase())) : []
   function edit(action: () => void) {
     try {action(); setError('')} catch {setError('Could not save this change. Check available storage and try again.')}
   }
-  const options = folders.map(item => <option key={item.id} value={item.id}>{item.name}</option>)
-  return <main id="workspace-pages" className="hub" aria-label="Personal" tabIndex={-1}>
+  const options = projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)
+  return <main id="workspace-pages" className="hub" aria-label="Root folder" tabIndex={-1}
+    onDragOver={event => {if (!current) {event.preventDefault()}}}
+    onDrop={event => {
+      if (current) {return}
+      event.preventDefault()
+      search('')
+      for (const file of Array.from(event.dataTransfer.files)) {
+        void addFile(file).catch(() => setError('Could not save ' + file.name))
+      }
+    }}>
     <div className="hub-inner">
       <header>
-        {current ? <a href="#workspace-pages">‹ Personal</a> : <h2>Personal</h2>}
+        {current ? <a href="#workspace-pages">‹ /</a> : <h2>/</h2>}
         <button className="primary" type="button" onClick={() => {search(''); organize({ kind: 'new' })}}><WorkspaceIcon name="plus" />New item</button>
       </header>
       {error && <p role="alert">{error}</p>}
+      {fileError && <p role="alert">{fileError}</p>}
       {current ? <div className="page-paper" key={current.id}>
         <div className="hub-row">
           <span>{current.kind === 'doc' ? 'Document' : 'Note'}</span>
           <select aria-label="Page project" value={current.projectId ?? ''}
             onChange={event => edit(() => commands.changeKnowledgeDocumentProject(current.id, event.target.value || null))}>
-            <option value="">Personal</option>{options}
+            <option value="">/</option>{options}
           </select>
           <button type="button" onClick={() => download(new Blob([current.content], { type: 'text/plain' }), current.title + '.txt')}>
             <WorkspaceIcon name="download" />Export
@@ -139,7 +175,7 @@ export function Pages({ state, commands, select, organize, children }: Directory
           }}><WorkspaceIcon name="trash" /></button>
         </div>
         <button type="button" className="folder-location" onClick={() => organize({kind: 'page', id: current.id, name: current.title, projectId: current.projectId, folder: current.folder})}>
-          <WorkspaceIcon name="folder" />{current.folder?.split('/').join(' / ') ?? 'Top level'}<WorkspaceIcon name="more" />
+          <WorkspaceIcon name="folder" />{current.folder?.split('/').join(' / ') ?? '/'}<WorkspaceIcon name="more" />
         </button>
         <input key={current.title} className="page-title" aria-label="Page title" defaultValue={current.title}
           onKeyDown={event => {if (event.key === 'Enter') {body.current?.focus()}}}
@@ -152,10 +188,10 @@ export function Pages({ state, commands, select, organize, children }: Directory
           defaultValue={current.content} onChange={event => edit(() => commands.changeKnowledgeDocumentContent(current.id, event.target.value))} />
         <small>{current.content.trim() ? current.content.trim().split(/\s+/).length : 0} words · Saved on this device</small>
       </div> : <>
-        <input type="search" aria-label="Search personal items" placeholder="Search personal items…" value={query} onChange={event => search(event.target.value)} />
-        {!query.trim() ? <div className="personal-directory">
+        <input type="search" aria-label="Search folders and items" placeholder="Search items…" value={query} onChange={event => search(event.target.value)} />
+        {!query.trim() ? <div className="root-directory">
           {children}
-          {!items.length && !state.folders?.length && <p>Start with a project, folder, note or document.</p>}
+          {!items.length && !state.folders?.length && !files.length && <p>Create an item or drop files here.</p>}
         </div> : <>
         <ul className="hub-list">{matches.map(item => {
           if (!('title' in item) && !('projectId' in item)) {
@@ -170,12 +206,15 @@ export function Pages({ state, commands, select, organize, children }: Directory
             <WorkspaceIcon name={isList ? 'list' : item.kind === 'doc' ? 'page' : 'pencil'} />
             <div className="grow">{isList ? <button type="button" className="link" onClick={() => select(item.projectId, item.id)}>{title}</button>
               : <a href={'#' + pagePath(item.id)}>{title}</a>}
-              <small>{[names.get(item.projectId ?? '') ?? 'Personal', item.folder].filter(Boolean).join(' / ')}</small>
+              <small>{[names.get(item.projectId ?? '') ?? '/', item.folder].filter(Boolean).join(' / ')}</small>
             </div>
             <Actions organize={organize} item={{ kind: isList ? 'list' : 'page', id: item.id, name: title, projectId: item.projectId, folder: item.folder }} />
           </li>
-        })}</ul>
-        {!matches.length && <p>No matching items.</p>}
+        })}
+        {matchingFiles.map(file => <li key={'file-' + file.id}><WorkspaceIcon name="clip" />
+          <button type="button" className="link" onClick={() => openFile(file)}>{file.name}</button>
+        </li>)}</ul>
+        {!matchingFiles.length && !matches.length && <p>No matching items.</p>}
         </>}
       </>}
     </div>

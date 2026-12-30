@@ -29,7 +29,7 @@ export function childPath(parent: string | undefined, name: string) {
 }
 
 // Older items can carry a path without explicit folder records.
-export function folderIndex(state: Pick<WorkspaceState, 'folders' | 'lists' | 'knowledgeDocuments'>) {
+export function folderIndex(state: Pick<WorkspaceState, 'folders' | 'lists' | 'knowledgeDocuments' | 'projects' | 'filePlaces'>) {
   const index = new Map<string | undefined, Set<string>>()
   function add(projectId: string | undefined, path?: string) {
     if (!path) {return}
@@ -42,6 +42,8 @@ export function folderIndex(state: Pick<WorkspaceState, 'folders' | 'lists' | 'k
     index.set(projectId, paths)
   }
   for (const entry of state.folders ?? []) {add(entry.projectId, entry.path)}
+  for (const project of state.projects) {add(undefined, project.folder)}
+  for (const item of state.filePlaces ?? []) {add(item.projectId, item.folder)}
   for (const entry of state.lists ?? []) {add(entry.projectId, entry.folder)}
   for (const entry of state.knowledgeDocuments ?? []) {add(entry.projectId, entry.folder)}
   return index
@@ -78,5 +80,6 @@ export function changeFolder(state: WorkspaceState, projectId: string | undefine
     const path = moved(item.folder)
     return path === item.folder ? item : inFolder(item, path || undefined)
   }
-  return { ...state, folders, lists: state.lists?.map(relocate), knowledgeDocuments: state.knowledgeDocuments?.map(relocate) }
+  return { ...state, folders, projects: projectId ? state.projects : state.projects.map(relocate),
+    filePlaces: state.filePlaces?.map(relocate), lists: state.lists?.map(relocate), knowledgeDocuments: state.knowledgeDocuments?.map(relocate) }
 }

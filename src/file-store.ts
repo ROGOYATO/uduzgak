@@ -44,14 +44,16 @@ export async function addFile(file: File) {
     tx.objectStore('catalog').add(entry)
     return tx.objectStore('content').add({ bytes, name: file.name, type: file.type, lastModified: file.lastModified }, id)
   })
+  window.dispatchEvent(new Event('local-files-changed'))
   return id
 }
 
-export function removeFile(id: string) {
-  return transact('readwrite', tx => {
+export async function removeFile(id: string) {
+  await transact('readwrite', tx => {
     tx.objectStore('catalog').delete(id)
     return tx.objectStore('content').delete(id)
   })
+  window.dispatchEvent(new Event('local-files-changed'))
 }
 
 function isEntry(value: unknown): value is LocalFile {

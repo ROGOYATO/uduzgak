@@ -19,7 +19,7 @@ export interface WorkspaceRuntime {
 export interface WorkspaceCommands {
   addFolder(projectId: string | undefined, path: string): void
   changeFolder(projectId: string | undefined, path: string, destination?: string): void
-  movePage(kind: 'list' | 'page', id: string, folder?: string): void
+  movePage(kind: 'list' | 'page' | 'project' | 'file', id: string, folder?: string, projectId?: string): void
   addKnowledgeDocument(
     title: string,
     input: {
@@ -87,7 +87,7 @@ export interface WorkspaceCommands {
   moveProject(projectId: string, direction: MoveDirection): void
   moveProjectBefore(projectId: string, targetProjectId: string): void
   moveProjectAfter(projectId: string, targetProjectId: string): void
-  addProject(name: string): ReturnType<typeof createProject>
+  addProject(name: string, folder?: string): ReturnType<typeof createProject>
   saveProjectTemplate(projectId: string, name: string): ReturnType<typeof createProjectTemplate>
   createProjectFromTemplate(templateId: string): ReturnType<typeof createProject>
   deleteProjectTemplate(templateId: string): void

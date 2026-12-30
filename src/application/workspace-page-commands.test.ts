@@ -55,3 +55,26 @@ it('moves a folder atomically and promotes children on removal without crossing 
   expect(store.getState().tasks[0]).toMatchObject({ id: task.id, projectId: project.id })
   expect(store.getState().tasks[0].listId).toBeUndefined()
 })
+
+it('keeps projects and local file locations together when a root folder changes', () => {
+  const storage = new MemoryStore()
+  const store = createWorkspaceStore(storage)
+  let id = 0
+  const commands = createWorkspaceCommands(store, {
+    nextId: () => String(++id), now: () => '2026-12-30T10:00:00.000Z',
+  })
+  commands.addFolder(undefined, 'Design')
+  const project = commands.addProject('Robotics', 'Design')
+  commands.addFolder(project.id, 'Boards')
+  commands.movePage('file', 'spec', 'Design')
+  commands.movePage('file', 'plan', 'Boards', project.id)
+  commands.changeFolder(undefined, 'Design', 'Studio')
+  const restored = createWorkspaceStore(storage).getState()
+  expect(restored.projects[0].folder).toBe('Studio')
+  expect(restored.filePlaces).toEqual([{ id: 'spec', folder: 'Studio' }, { id: 'plan', folder: 'Boards', projectId: project.id }])
+  commands.changeFolder(undefined, 'Studio')
+  expect(store.getState().projects[0].folder).toBeUndefined()
+  expect(store.getState().filePlaces?.[0].folder).toBeUndefined()
+  commands.movePage('project', project.id, 'Lab')
+  expect(createWorkspaceStore(storage).getState().projects[0].folder).toBe('Lab')
+})

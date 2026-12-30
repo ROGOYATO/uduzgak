@@ -1,0 +1,90 @@
+import { createServer } from 'node:http'
+import { DatabaseSync } from 'node:sqlite'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it } from 'vitest'
+import { teamDirectory } from './team.mjs'
+import { withAccounts } from './accounts.mjs'
+
+const keys = { Design: 'first-team-integration-test', Research: 'other-team-integration-test' }
+const registration = { username: 'Ada', password: 'local test password', key: keys.Design }
+let directory, database, api, server, url
+function open() {return withAccounts(teamDirectory(directory, keys), database)}
+beforeEach(async () => {
+  directory = mkdtempSync(join(tmpdir(), 'uduzgak-account-'))
+  database = join(directory, 'accounts.sqlite')
+  api = open()
+  server = createServer((req, res) => api.handle(req, res))
+  await new Promise(resolve => {server.listen(0, '127.0.0.1', resolve)})
+  url = 'http://127.0.0.1:' + server.address().port
+})
+afterEach(async () => {
+  await new Promise(resolve => {server.close(resolve)})
+  api.close()
+  rmSync(directory, { recursive: true })
+})
+function send(path, cookie = '', body, headers = {}) {
+  return fetch(url + '/team/' + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { Cookie: cookie, 'X-Uduzgak': '1', Origin: url, 'Content-Type': 'application/json', ...headers },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+}
+function session(response) {
+  expect(response.status).toBe(200)
+  const header = response.headers.get('set-cookie')
+  expect(header).toContain('HttpOnly')
+  expect(header).toContain('SameSite=Strict')
+  return header.split(';')[0]
+}
+it('restores multiple memberships after restart and signs out without leaving', async () => {
+  const created = await send('account/register', '', registration)
+  const cookie = session(created)
+  const { teams } = await created.json()
+  expect(teams).toEqual([{ name: 'Design', id: expect.any(String) }])
+  const join = { username: 'ada', key: keys.Research }
+  await send('account/join', cookie, join)
+  await send('account/join', cookie, join)
+  api.close()
+  api = open()
+  const restored = await (await send('account', cookie)).json()
+  expect(restored.teams.map(team => team.name)).toEqual(['Design', 'Research'])
+  expect(JSON.stringify(restored)).not.toContain(keys.Design)
+  await send('account/logout', cookie, {})
+  expect(await (await send('account', cookie)).json()).toEqual({ username: null, teams: [] })
+  const login = await send('account/login', '', { username: 'ada', password: registration.password })
+  const next = session(login)
+  expect(next).not.toBe(cookie)
+  expect(await login.json()).toEqual(restored)
+  const leave = await send('account/leave', next, { username: 'ada', team: teams[0].id })
+  expect((await leave.json()).teams).toEqual(restored.teams.slice(1))
+  expect((await send('tasks', next, undefined, { 'X-Account': 'ada', 'X-Team': teams[0].id })).status).toBe(403)
+})
+it('enforces membership, binds authors to the signed-in account and expires sessions', async () => {
+  const response = await send('account/register', '', registration)
+  const cookie = session(response)
+  const team = (await response.json()).teams[0]
+  const headers = { 'X-Account': 'ada', 'X-Team': team.id }
+  const post = await send('channels/general', cookie, { author: 'Other', message: 'Hello' }, headers)
+  expect(await post.json()).toMatchObject({ author: 'ada', message: 'Hello' })
+  const other = session(await send('account/register', '', { ...registration, username: 'Sam', key: keys.Research }))
+  expect((await send('tasks', other, undefined, headers)).status).toBe(401)
+  expect((await send('tasks', other, undefined, { ...headers, 'X-Account': 'sam' })).status).toBe(403)
+  expect((await send('tasks', '', undefined, { ...headers, Authorization: 'Bearer ' + keys.Design })).status).toBe(401)
+  const db = new DatabaseSync(database)
+  db.exec('UPDATE sessions SET expires=0')
+  db.close()
+  expect((await send('tasks', cookie, undefined, headers)).status).toBe(401)
+})
+it('checks origin, invitation and credentials before creating sessions', async () => {
+  const path = 'account/register'
+  expect((await send(path, '', registration, { Origin: 'https://example.org' })).status).toBe(403)
+  expect((await send(path, '', { ...registration, key: 'invalid' })).status).toBe(403)
+  expect((await send(path, '', { ...registration, password: 'short' })).status).toBe(400)
+  expect((await send(path, '', registration)).status).toBe(200)
+  expect((await send(path, '', registration)).status).toBe(409)
+  expect((await send('account/login', '', { username: 'ada', password: 'wrong password' })).status).toBe(401)
+  for (let n = 0; n < 16; n++) {await send(path, '', {})}
+  expect((await send(path, '', registration)).status).toBe(429)
+})
