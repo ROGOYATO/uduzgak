@@ -1,3 +1,5 @@
+import { Actions } from './ItemActions'
+import type { Organize } from './ItemActions'
 import type { ReactNode } from 'react'
 import type { KnowledgeDocument } from './domain/knowledge-document'
 import type { TaskList } from './domain/task-list'
@@ -11,9 +13,14 @@ interface Branch {
   folders: Map<string, Branch>
   items: Array<ReactNode>
   current?: boolean
+  path: string
 }
 
-export function PageTree({ pages, lists = [], active, selectedList, select, counts }: {
+export function PageTree({ projectId, paths, organize, expanded, pages, lists = [], active, selectedList, select, counts }: {
+  projectId?: string
+  organize?: Organize
+  paths?: ReadonlySet<string>
+  expanded?: boolean
   pages: ReadonlyArray<KnowledgeDocument>
   lists?: ReadonlyArray<TaskList>
   active: string
@@ -21,38 +28,48 @@ export function PageTree({ pages, lists = [], active, selectedList, select, coun
   select?: (projectId: string, listId: string) => void
   counts?: ReadonlyMap<string, number>
 }) {
-  const root: Branch = { folders: new Map(), items: [] }
-  function append(folder: string | undefined, current: boolean, row: ReactNode) {
+  const root: Branch = { path: '', folders: new Map(), items: [] }
+  function append(folder: string | undefined, current: boolean, row?: ReactNode) {
     let branch = root
     for (const name of folder?.split('/') ?? []) {
-      const child: Branch = branch.folders.get(name) ?? { folders: new Map(), items: [] }
+      const child: Branch = branch.folders.get(name) ?? { path: branch.path ? branch.path + '/' + name : name, folders: new Map(), items: [] }
       if (current) {child.current = true}
       branch.folders.set(name, child)
       branch = child
     }
-    branch.items.push(row)
+    if (row) {branch.items.push(row)}
   }
+  for (const path of paths ?? []) {append(path, false)}
   for (const list of lists) {
     append(list.folder, selectedList === list.id,
-      <button key={'list-' + list.id} type="button" className="workspace-project-choice"
+      <div className="item-row" key={'list-' + list.id}>
+      <button type="button" className="workspace-project-choice"
         aria-pressed={selectedList === list.id} title={list.name} onClick={() => select?.(list.projectId, list.id)}>
         <WorkspaceIcon name="list" /><span>{list.name}</span><small>{counts?.get(list.id) ?? 0}</small>
-      </button>)
+      </button>
+      <Actions item={{ kind: 'list', id: list.id, name: list.name, projectId: list.projectId, folder: list.folder }} organize={organize} />
+      </div>)
   }
   for (const page of pages) {
     const path = pagePath(page.id)
     append(page.folder, active === path,
-      <a key={path} href={'#' + path} title={page.title} aria-current={active === path ? 'page' : undefined}>
+      <div className="item-row" key={path}>
+      <a href={'#' + path} title={page.title} aria-current={active === path ? 'page' : undefined}>
         <WorkspaceIcon name={page.kind === 'note' ? 'pencil' : 'page'} /><span>{page.title}</span>
-      </a>)
+      </a>
+      <Actions item={{ kind: 'page', id: page.id, name: page.title, projectId, folder: page.folder }} organize={organize} />
+      </div>)
   }
   function render(branch: Branch): ReactNode {
     return <div className="page-tree">
       {Array.from(branch.folders, ([name, child]) => (
-        <details key={name} open={child.current || undefined}>
-          <summary><WorkspaceIcon name="folder" /><span>{name}</span></summary>
-          {render(child)}
-        </details>
+        <div className="folder-row" key={name}>
+          <details open={expanded || child.current || undefined}>
+            <summary title={child.path}><WorkspaceIcon name="chevron" /><WorkspaceIcon name="folder" /><span>{name}</span></summary>
+            {render(child)}
+          </details>
+          <Actions item={{ kind: 'folder', projectId, folder: child.path }} organize={organize} />
+        </div>
       ))}
       {branch.items}
     </div>

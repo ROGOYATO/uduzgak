@@ -1,3 +1,4 @@
+import { withDemoTeam } from './demo-team.mjs'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -131,4 +132,24 @@ it('limits each channel independently and releases a seat on leave', async () =>
   expect((await meet(request, 'design')).ok).toBe(true)
   await meet({ ...first, action: 'leave' })
   expect((await meet(request)).ok).toBe(true)
+})
+
+it('shares an ephemeral local demo across tabs without exposing the configured team', async () => {
+  team = withDemoTeam(team, teamService)
+  const open = () => fetch(url + 'demo', { method: 'POST', headers: { Origin: new URL(url).origin } })
+  expect((await post('', 'demo', { Origin: 'https://example.org' })).status).toBe(403)
+  expect((await post('', 'demo', { Origin: new URL(url).origin, 'X-Forwarded-For': '192.0.2.1' })).status).toBe(403)
+  const { token } = await (await open()).json()
+  expect(token).not.toBe(key)
+  expect((await (await open()).json()).token).toBe(token)
+  const demo = { Authorization: 'Bearer ' + token }
+  expect((await (await fetch(url + 'info', { headers: demo })).json()).name).toBe('Demo team')
+  await post('test', 'channels', demo)
+  expect(await (await fetch(url + 'channels', { headers: demo })).json()).toEqual(['general', 'test'])
+  expect(await (await fetch(url + 'channels', { headers })).json()).toEqual(['general'])
+  team.close()
+  team = withDemoTeam(teamService(':memory:', key), teamService)
+  expect((await fetch(url + 'info', { headers: demo })).status).toBe(401)
+  const renewed = await (await open()).json()
+  expect(await (await fetch(url + 'channels', { headers: { Authorization: 'Bearer ' + renewed.token } })).json()).toEqual(['general'])
 })

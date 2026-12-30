@@ -24,7 +24,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 
 ## Views and productivity
 
-One collapsible sidebar shows Personal and every connected team. Use + beside Personal to add projects, lists, notes and documents. The logo resumes the current task view. Personal files sit beside All tasks. Data & sync, settings and theme controls sit at the bottom. Create the first project in the center of the screen.
+One collapsible sidebar shows Personal and every connected team. Use + beside Personal to add projects, folders, lists, notes and documents. The logo resumes the current task view. Personal files sit beside All tasks. Data & sync, settings and theme controls sit at the bottom. Create the first project in the center of the screen.
 Focus moves to the task name. For later projects use **New project** in the
 sidebar or the plus icon in the compact sidebar on narrow screens.
 
@@ -51,8 +51,8 @@ returns focus to the button. Cards preview two lines of the description.
 | Preferences | Per-view filters/sort, shared project focus and List grouping; saved filter sets and saved views |
 | Bulk actions | Edit status and priority directly. On narrow screens, More fields reveals dates, tags, people, custom fields and project/list moves. Selection changes cancel pending delete confirmation. Archive, restore and delete apply to the selected visible tasks. |
 | Templates | Preview saved lists, tasks, subtasks and checklists before copying. Choose a destination for Task templates. Copies receive fresh IDs. |
-| Personal | Search projects, task lists, documents and notes by name or page text. Use the folder action or enter a path such as Design/Research to group pages up to six levels deep. Empty folders disappear. Export text, move pages between projects and edit titles in place. |
-| Teams | Join multiple teams for the current tab session. Each has its own channels, shared checklist, file index and in-app video meetings. A team key gives access to everything in that team. Personal projects remain local. |
+| Personal | Search projects, task lists, documents and notes by name or page text. Create folders up to six levels deep, including empty ones. The row menu creates nested items, renames or moves a whole branch and removes folders while keeping their contents one level up. Deleting a list keeps its tasks in the project. Export text, move pages between projects and edit titles in place. |
+| Teams | Join multiple teams for the current tab session. Try a keyless local demo shared across tabs until the server restarts. Each has its own channels, shared checklist, file index and in-app video meetings. A team key gives access to everything in that team. Personal projects remain local. |
 
 List, Board, Calendar, Timeline, activity history and relationship targets share previous, next and direct page controls.
 

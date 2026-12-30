@@ -308,6 +308,37 @@ def verify_task_menu_scroll(page):
         switch.click()
 
 
+def verify_personal_tree(page, nav, evidence):
+    directory = page.get_by_role('navigation', name='Browse personal items')
+    dialog = page.get_by_role('dialog')
+
+    def click(container, name):
+        container.get_by_role('button', name=name, exact=True).click()
+
+    nav.get_by_role('link', name='Personal', exact=True).click()
+    click(directory, f'Add to {PROJECT}')
+    click(dialog, 'Folder')
+    dialog.get_by_label('Folder name', exact=True).fill('Design')
+    click(dialog, 'Create folder')
+    page.reload(wait_until='domcontentloaded')
+    click(directory, 'Actions for Design')
+    click(dialog, 'New item here')
+    expect(dialog.get_by_role('combobox', name='Folder', exact=True)).to_have_value('Design')
+    dialog.get_by_label('List name', exact=True).fill('Prototype')
+    click(dialog, 'Create list')
+    create_task(page, 'Choose sensors')
+    nav.get_by_role('link', name='Personal', exact=True).click()
+    snapshot(page, evidence, 'workspace-personal-tree')
+    for choice in ('Cancel', 'Delete list'):
+        click(directory, 'Actions for Prototype')
+        click(dialog, 'Delete list')
+        click(dialog, choice)
+    expect(directory.get_by_role('button', name='Actions for Prototype')).to_have_count(0)
+    expect(directory.get_by_role('button', name='Actions for Design')).to_be_visible()
+    page.get_by_role('link', name='Tasks', exact=True).click()
+    expect(page.get_by_role('button', name='Open details for Choose sensors')).to_be_visible()
+
+
 def run_feature(feature, browser, url, evidence):
     context = browser.new_context(accept_downloads=True, viewport={'width': 1440, 'height': 1000})
     requests = []
@@ -574,6 +605,8 @@ def run_feature(feature, browser, url, evidence):
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), width
                 page.get_by_role('link', name='View tasks').click()
                 expect(page.get_by_role('heading', name=long_name, exact=True)).to_be_visible()
+
+            verify_personal_tree(page, nav, evidence)
 
         elif feature == 'board':
             page.get_by_role('button', name='Board', exact=True).click()

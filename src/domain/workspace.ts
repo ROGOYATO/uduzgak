@@ -1,4 +1,4 @@
-import { inFolder } from './page-folder'
+import { changeFolder, inFolder } from './page-folder'
 import { deriveTaskActivityEntries } from './task-activity'
 import type { WorkspaceState, WorkspaceAction } from './workspace-model'
 import { reduceCollections } from './workspace-collections-reducer'
@@ -37,6 +37,8 @@ export function workspaceReducer(
   }
 
   switch (action.type) {
+    case 'folder/changed':
+      return changeFolder(state, action.projectId, action.from, action.to)
     case 'page/moved': {
       const { kind, id, folder } = action
       if (kind === 'list') {return { ...state, lists: state.lists?.map(item => item.id === id ? inFolder(item, folder) : item) }}

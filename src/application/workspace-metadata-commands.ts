@@ -1,3 +1,4 @@
+import { inFolder } from '../domain/page-folder'
 import { createChecklistItem } from '../domain/checklist'
 import { createCustomField } from '../domain/custom-field'
 
@@ -360,13 +361,13 @@ export function createMetadataCommands(
       })
     },
 
-    addTaskList(projectId, name) {
-      const list = createTaskList({
+    addTaskList(projectId, name, folder) {
+      const list = inFolder(createTaskList({
         id: runtime.nextId(),
         projectId,
         name,
         now: runtime.now(),
-      })
+      }), folder)
 
       store.dispatch({
         type: 'list/added',

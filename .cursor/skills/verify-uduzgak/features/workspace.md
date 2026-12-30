@@ -17,6 +17,7 @@
 - Create a text custom field, save its value on blur and reload.
 - Change Task status and restore from local storage after reload.
 - Reject a synthetic storage write, retain the edited title and project description, retry explicitly and verify after reload.
+- At 320 px create an empty project folder in Personal, reload, create a list inside it and add a task. Cancel deletion, confirm it and verify the task remains in the project.
 - Create and select a list, delete it before submitting a task draft, and verify no stale list ID is persisted.
 - Rename a list through its pencil control and verify focus returns after saving. Open Time tracking, Relationships, Attachments and Location and recurrence before editing their fields.
 - Reload a file attachment and relationship, download and verify the file bytes, then unlink the attachment.

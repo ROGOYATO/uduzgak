@@ -1,3 +1,7 @@
+import { folderIndex } from './domain/page-folder'
+import { ItemActions } from './ItemActions'
+import type { Editor } from './ItemActions'
+import { pagePath } from './PageTree'
 import { Pages, NewItem } from './Pages'
 import type { PageCommands } from './Pages'
 import { Files } from './Files'
@@ -323,7 +327,12 @@ export function App({
   }
 
   const teams = useTeams()
-  const [creating, setCreating] = useState(false)
+  const [editor, setEditor] = useState<Editor>()
+  const folders = useMemo(() => folderIndex({
+    folders: state.folders, lists: state.lists, knowledgeDocuments: state.knowledgeDocuments,
+  }), [state.folders, state.lists, state.knowledgeDocuments])
+  const tree = { ...navigation, folders, pages: state.knowledgeDocuments, colors: viewPreferences.projectColors,
+    areas, counts: index.listCounts, organize: pageCommands ? setEditor : undefined }
   function createdProject() {
     returnToTasks()
     previousProjects.current = index.activeProjectIds
@@ -337,15 +346,22 @@ export function App({
 
   return (
     <>
-      <WorkspaceSectionNavigation create={pageCommands ? () => setCreating(true) : undefined} hasDataSettings={hasDataSettings} onSettings={() => settings.current?.showModal()}
+      <WorkspaceSectionNavigation create={pageCommands ? () => setEditor({ kind: 'new' }) : undefined} hasDataSettings={hasDataSettings} onSettings={() => settings.current?.showModal()}
         allProjects={effectiveProjectView === 'all'} onAllProjects={() => selectProject('all')}>
-        <WorkspaceProjectNavigation {...navigation} pages={state.knowledgeDocuments} colors={viewPreferences.projectColors}
-          areas={areas} counts={index.listCounts} />
+        <WorkspaceProjectNavigation {...tree} />
         <TeamLinks sessions={teams.sessions} />
       </WorkspaceSectionNavigation>
-      {pageCommands && creating && <NewItem state={state} commands={pageCommands} select={selectProject}
-        projectId={currentProject?.id} createdProject={createdProject} close={() => setCreating(false)} />}
-      {pageCommands && <Pages state={state} commands={pageCommands} create={() => setCreating(true)} select={selectProject} />}
+      {pageCommands && editor && (editor.kind === 'new'
+        ? <NewItem state={state} commands={pageCommands} select={selectProject} destination={editor.destination}
+            folders={folders} projectId={currentProject?.id} listFolder={focusedList?.folder} createdProject={createdProject} close={() => setEditor(undefined)} />
+        : <ItemActions item={editor} commands={pageCommands} folders={folders} organize={setEditor}
+            close={() => setEditor(undefined)} removed={() => {
+              if (editor.kind === 'list' && focusedList?.id === editor.id) {updatePreferences({ listView: undefined })}
+              if (editor.kind === 'page' && window.location.hash === '#' + pagePath(editor.id)) {window.location.hash = 'workspace-pages'}
+            }} />)}
+      {pageCommands && <Pages state={state} commands={pageCommands} organize={setEditor} select={selectProject}>
+        <WorkspaceProjectNavigation {...tree} expanded />
+      </Pages>}
       <Files tasks={state.tasks} />
       <Team people={people} teams={teams} />
       <main style={taskIconMasks} data-view={taskViewMode} id="workspace-content" tabIndex={-1}

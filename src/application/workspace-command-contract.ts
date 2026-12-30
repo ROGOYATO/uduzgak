@@ -17,10 +17,13 @@ export interface WorkspaceRuntime {
 }
 
 export interface WorkspaceCommands {
+  addFolder(projectId: string | undefined, path: string): void
+  changeFolder(projectId: string | undefined, path: string, destination?: string): void
   movePage(kind: 'list' | 'page', id: string, folder?: string): void
   addKnowledgeDocument(
     title: string,
     input: {
+      folder?: string
       kind: KnowledgeDocumentKind
       content: string
       projectId?: string
@@ -68,7 +71,7 @@ export interface WorkspaceCommands {
   deleteArea(areaId: string): void
   moveArea(areaId: string, direction: MoveDirection): void
   changeProjectArea(projectId: string, areaId: string | null): void
-  addTaskList(projectId: string, name: string): ReturnType<typeof createTaskList>
+  addTaskList(projectId: string, name: string, folder?: string): ReturnType<typeof createTaskList>
   renameTaskList(listId: string, name: string): void
   deleteTaskList(listId: string): void
   moveTaskList(listId: string, direction: MoveDirection): void

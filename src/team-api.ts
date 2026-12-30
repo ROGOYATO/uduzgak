@@ -1,4 +1,4 @@
-export interface Session { author: string; token: string; id: string; name: string }
+export interface Session { demo?: boolean; author: string; token: string; id: string; name: string }
 export interface Post {
   id: number
   author: string

@@ -2,34 +2,16 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { WorkspaceCommands } from './application/workspace-commands'
 import type { WorkspaceState } from './domain/workspace'
 import { errorMessage } from './workspace-ui-error'
-import { validFolder } from './domain/page-folder'
+import { Actions, FolderPicker, folderName } from './ItemActions'
+import type { Folders, Destination, Organize } from './ItemActions'
 import { pagePath } from './PageTree'
 import { useFragment } from './WorkspaceSectionNavigation'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { download } from './file-store'
 
 export type PageCommands = Pick<WorkspaceCommands, 'addProject' | 'addKnowledgeDocument' | 'renameKnowledgeDocument' |
-  'changeKnowledgeDocumentContent' | 'changeKnowledgeDocumentProject' | 'deleteKnowledgeDocument' | 'movePage' | 'addTaskList'>
-
-function FolderInput({ value, save }: { value?: string; save: (folder?: string) => void }) {
-  return <form className="folder-input" onSubmit={event => {
-    event.preventDefault()
-    const input = event.currentTarget.querySelector('input')
-    if (!input) {return}
-    const next = input.value.split('/').map(part => part.trim()).join('/') || undefined
-    if (!validFolder(next)) {
-      input.setCustomValidity('Enter up to six non-empty folder names separated by /')
-      input.reportValidity()
-      return
-    }
-    save(next)
-    input.value = next ?? ''
-  }}>
-    <input aria-label="Folder path" maxLength={240} onChange={event => event.target.setCustomValidity('')}
-      defaultValue={value} placeholder="Folder / Subfolder" />
-    <button type="submit">Move</button>
-  </form>
-}
+  'changeKnowledgeDocumentContent' | 'changeKnowledgeDocumentProject' | 'deleteKnowledgeDocument' | 'movePage' | 'addTaskList' |
+  'deleteTaskList' | 'renameTaskList' | 'addFolder' | 'changeFolder'>
 
 interface DirectoryProps {
   state: WorkspaceState
@@ -38,28 +20,35 @@ interface DirectoryProps {
 }
 
 const types = [
-  ['project', 'folder', 'Project'],
+  ['project', 'board', 'Project'],
+  ['folder', 'folder', 'Folder'],
   ['list', 'list', 'List'],
   ['note', 'pencil', 'Note'],
   ['doc', 'page', 'Document'],
 ] as const
 
-export function NewItem({ state, commands, select, projectId, close, createdProject }: DirectoryProps & {
+export function NewItem({ state, commands, select, projectId, listFolder, destination, folders, close, createdProject }: DirectoryProps & {
   projectId?: string
+  listFolder?: string
+  destination?: Destination
+  folders: Folders
   close: () => void
   createdProject: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [kind, setKind] = useState<typeof types[number][0]>('project')
+  const [kind, setKind] = useState<typeof types[number][0]>(destination ? destination.projectId ? 'list' : 'note' : 'project')
   const [error, setError] = useState('')
   const projects = state.projects.filter(project => !project.archivedAt)
   const active = useFragment()
-  const parent = active.startsWith('workspace-pages/')
-    ? state.knowledgeDocuments?.find(page => pagePath(page.id) === active)?.projectId
-    : active === 'workspace-content' || !active ? projectId : undefined
+  const page = state.knowledgeDocuments?.find(item => pagePath(item.id) === active)
+  const parent = destination ? destination.projectId : page ? page.projectId : active === 'workspace-content' || !active ? projectId : undefined
+  const [location, setLocation] = useState(parent ?? '')
+  const selected = location || (kind === 'list' ? projects[0]?.id : undefined)
+  const defaultFolder = destination ? destination.folder : page ? page.folder : parent ? listFolder : undefined
+  const folder = selected === parent ? defaultFolder : undefined
   useLayoutEffect(() => {dialog.current?.showModal()}, [])
   useLayoutEffect(() => {dialog.current?.querySelector('input')?.focus()}, [kind])
-  const label = kind === 'project' ? 'Project name' : kind === 'list' ? 'List name' : 'Page title'
+  const label = kind === 'folder' ? 'Folder name' : kind === 'project' ? 'Project name' : kind === 'list' ? 'List name' : 'Page title'
   return <dialog className="workspace-setup new-item" ref={dialog} aria-label="New item" onClose={close}>
     <div className="settings-heading">
       <h2>New personal item</h2>
@@ -74,16 +63,20 @@ export function NewItem({ state, commands, select, projectId, close, createdProj
       const data = new FormData(event.currentTarget)
       const title = String(data.get('name')).trim()
       const project = String(data.get('project') ?? '')
+      const path = String(data.get('folder') ?? '') || undefined
       if (!title) {setError('Enter a name.'); return}
       try {
         if (kind === 'project') {
           commands.addProject(title)
           createdProject()
+        } else if (kind === 'folder') {
+          commands.addFolder(project || undefined, folderName(path, title))
+          window.location.hash = 'workspace-pages'
         } else if (kind === 'list') {
-          const list = commands.addTaskList(project, title)
+          const list = commands.addTaskList(project, title, path)
           select(project, list.id)
         } else {
-          const page = commands.addKnowledgeDocument(title, { kind, content: '', projectId: project || undefined })
+          const page = commands.addKnowledgeDocument(title, { kind, folder: path, content: '', projectId: project || undefined })
           window.location.hash = pagePath(page.id)
         }
         close()
@@ -91,22 +84,22 @@ export function NewItem({ state, commands, select, projectId, close, createdProj
     }}>
       <input name="name" required aria-label={label} placeholder={label} autoComplete="off" />
       {kind !== 'project' && <select key={kind === 'list' ? 'list' : 'page'} name="project" aria-label="Location"
-        required={kind === 'list'} defaultValue={parent ?? (kind === 'list' ? projects[0]?.id : '')}>
+        required={kind === 'list'} value={selected ?? ''} onChange={event => setLocation(event.target.value)}>
         {kind !== 'list' && <option value="">Personal</option>}
         {projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select>}
+      {kind !== 'project' && <FolderPicker key={selected ?? ''} folders={folders} projectId={selected} folder={folder} />}
       {error && <p role="alert">{error}</p>}
       {kind === 'list' && !projects.length ? <p>Create a project first to hold this list.</p>
-        : <button type="submit">{kind === 'project' ? 'Add project' : kind === 'list' ? 'Create list' : kind === 'note' ? 'Create note' : 'Create document'}</button>}
+        : <button type="submit">{kind === 'project' ? 'Add project' : kind === 'folder' ? 'Create folder' : kind === 'list' ? 'Create list' : kind === 'note' ? 'Create note' : 'Create document'}</button>}
     </form>
   </dialog>
 }
 
-export function Pages({ state, commands, select, create }: DirectoryProps & { create: () => void }) {
+export function Pages({ state, commands, select, organize, children }: DirectoryProps & { organize: Organize; children: React.ReactNode }) {
   const active = useFragment()
   const [query, search] = useState('')
   const [error, setError] = useState('')
-  const [move, setMove] = useState('')
   const body = useRef<HTMLTextAreaElement>(null)
   if (!active.startsWith('workspace-pages')) {return null}
   const pages = state.knowledgeDocuments ?? []
@@ -114,8 +107,10 @@ export function Pages({ state, commands, select, create }: DirectoryProps & { cr
   const folders = state.projects.filter(item => !item.archivedAt)
   const names = new Map(state.projects.map(item => [item.id, item.name]))
   const items = [...folders, ...pages, ...(state.lists ?? []).filter(list => folders.some(item => item.id === list.projectId))]
-  const matches = items.filter(item => ('title' in item ? item.title + ' ' + item.content : item.name)
-    .toLowerCase().includes(query.trim().toLowerCase()))
+  const matches = query.trim() ? items.filter(item => {
+    const text = 'title' in item ? item.title + ' ' + item.content : item.name
+    return [text, 'folder' in item ? item.folder : ''].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+  }) : []
   function edit(action: () => void) {
     try {action(); setError('')} catch {setError('Could not save this change. Check available storage and try again.')}
   }
@@ -124,7 +119,7 @@ export function Pages({ state, commands, select, create }: DirectoryProps & { cr
     <div className="hub-inner">
       <header>
         {current ? <a href="#workspace-pages">‹ Personal</a> : <h2>Personal</h2>}
-        <button className="primary" type="button" onClick={create}><WorkspaceIcon name="plus" />New item</button>
+        <button className="primary" type="button" onClick={() => {search(''); organize({ kind: 'new' })}}><WorkspaceIcon name="plus" />New item</button>
       </header>
       {error && <p role="alert">{error}</p>}
       {current ? <div className="page-paper" key={current.id}>
@@ -143,8 +138,10 @@ export function Pages({ state, commands, select, create }: DirectoryProps & { cr
             }
           }}><WorkspaceIcon name="trash" /></button>
         </div>
-        <FolderInput value={current.folder} save={folder => edit(() => commands.movePage('page', current.id, folder))} />
-        <input className="page-title" aria-label="Page title" defaultValue={current.title}
+        <button type="button" className="folder-location" onClick={() => organize({kind: 'page', id: current.id, name: current.title, projectId: current.projectId, folder: current.folder})}>
+          <WorkspaceIcon name="folder" />{current.folder?.split('/').join(' / ') ?? 'Top level'}<WorkspaceIcon name="more" />
+        </button>
+        <input key={current.title} className="page-title" aria-label="Page title" defaultValue={current.title}
           onKeyDown={event => {if (event.key === 'Enter') {body.current?.focus()}}}
           onBlur={event => {
             const title = event.target.value.trim()
@@ -155,7 +152,11 @@ export function Pages({ state, commands, select, create }: DirectoryProps & { cr
           defaultValue={current.content} onChange={event => edit(() => commands.changeKnowledgeDocumentContent(current.id, event.target.value))} />
         <small>{current.content.trim() ? current.content.trim().split(/\s+/).length : 0} words · Saved on this device</small>
       </div> : <>
-        <input type="search" aria-label="Search personal items" placeholder="Search projects, lists, notes and documents…" value={query} onChange={event => search(event.target.value)} />
+        <input type="search" aria-label="Search personal items" placeholder="Search personal items…" value={query} onChange={event => search(event.target.value)} />
+        {!query.trim() ? <div className="personal-directory">
+          {children}
+          {!items.length && !state.folders?.length && <p>Start with a project, folder, note or document.</p>}
+        </div> : <>
         <ul className="hub-list">{matches.map(item => {
           if (!('title' in item) && !('projectId' in item)) {
             return <li key={'project-' + item.id}><WorkspaceIcon name="folder" />
@@ -171,15 +172,11 @@ export function Pages({ state, commands, select, create }: DirectoryProps & { cr
               : <a href={'#' + pagePath(item.id)}>{title}</a>}
               <small>{[names.get(item.projectId ?? '') ?? 'Personal', item.folder].filter(Boolean).join(' / ')}</small>
             </div>
-            <button type="button" aria-label={'Move ' + title + ' to folder'} title="Move to folder" aria-expanded={move === key}
-              onClick={() => setMove(move === key ? '' : key)}><WorkspaceIcon name="folder" /></button>
-            {move === key && <FolderInput value={item.folder} save={folder => edit(() => {
-              commands.movePage(isList ? 'list' : 'page', item.id, folder)
-              setMove('')
-            })} />}
+            <Actions organize={organize} item={{ kind: isList ? 'list' : 'page', id: item.id, name: title, projectId: item.projectId, folder: item.folder }} />
           </li>
         })}</ul>
-        {!matches.length && <p>{query ? 'No matching items.' : 'Start with a project, note or document.'}</p>}
+        {!matches.length && <p>No matching items.</p>}
+        </>}
       </>}
     </div>
   </main>

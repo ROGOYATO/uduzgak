@@ -176,25 +176,37 @@ function JoinTeam({ people, join }: { people: Array<Person>; join: (session: Ses
     live.current = true
     return () => {live.current = false}
   }, [])
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+  async function connect(author: string, key?: string) {
+    setPending(true)
+    setError('')
+    try {
+      let token = key
+      if (!token) {
+        const response = await fetch('/team/demo', { method: 'POST', redirect: 'error' })
+        const result: unknown = response.ok ? await response.json() : null
+        if (!result || typeof result !== 'object' || !('token' in result) || typeof result.token !== 'string') {
+          throw new Error('Start the local app with npm run dev to use the demo team.')
+        }
+        token = result.token
+      }
+      const data: unknown = await (await request({ token }, 'info')).json()
+      if (!data || typeof data !== 'object' || !('id' in data) || typeof data.id !== 'string' ||
+        !/^[a-f0-9-]{36}$/.test(data.id) || !('name' in data) || typeof data.name !== 'string') {
+        throw new Error('Invalid team details.')
+      }
+      if (live.current) {join({ author, token, id: data.id, name: data.name, demo: !key })}
+    } catch (error_) {setError(explain(error_))} finally {setPending(false)}
+  }
+
   return <div className="join">
     <form className="hub-box" onSubmit={event => {
       event.preventDefault()
-      const data = new FormData(event.currentTarget)
+      const form = event.currentTarget
+      const data = new FormData(form)
       const author = String(data.get('author')).trim()
       const token = String(data.get('token')).trim()
-      if (!author || !token) {return}
-      void (async () => {
-        setPending(true)
-        setError('')
-        try {
-          const data: unknown = await (await request({ token }, 'info')).json()
-          if (!data || typeof data !== 'object' || !('id' in data) || typeof data.id !== 'string' ||
-            !/^[a-f0-9-]{36}$/.test(data.id) || !('name' in data) || typeof data.name !== 'string') {
-            throw new Error('Invalid team details.')
-          }
-          if (live.current) {join({ author, token, id: data.id, name: data.name })}
-        } catch (error_) {setError(explain(error_))} finally {setPending(false)}
-      })()
+      if (author && token) {void connect(author, token)}
     }}>
       <WorkspaceIcon name="people" />
       <h3>Connect with a key</h3>
@@ -204,6 +216,13 @@ function JoinTeam({ people, join }: { people: Array<Person>; join: (session: Ses
       <datalist id="team-people">{people.map(person => <option key={person.id} value={person.name} />)}</datalist>
       <label>Team key<input name="token" type="password" required autoComplete="off" disabled={pending} /></label>
       <button type="submit" className="primary" disabled={pending}>{pending ? 'Connecting…' : 'Join team'}</button>
+      {local && <div className="demo-choice">
+        <button type="button" disabled={pending} onClick={event => {
+          const form = new FormData(event.currentTarget.form ?? undefined)
+          void connect(String(form.get('author') ?? '').trim() || 'Guest')
+        }}>Try demo team</button>
+        <small>No key required. Shared across local tabs until the server restarts. Use test data only.</small>
+      </div>}
       <small>Ask your host for the key. Anyone with it can edit team tasks and see all channels and shared files. Names are unverified. Reloading this tab disconnects your teams.</small>
     </form>
   </div>
@@ -265,6 +284,7 @@ export function Team({ people, teams }: { people: Array<Person>; teams: ReturnTy
     <div className="hub-inner team">
       <header>
         <h2>{session?.name ?? 'Join team'}</h2>
+        {session?.demo && <small title="Cleared when the local server restarts">Temporary</small>}
         {session ? <button type="button" onClick={() => teams.leave(session.id)}>Leave · {session.author}</button>
           : <a href="#workspace-content">View tasks</a>}
       </header>

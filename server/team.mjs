@@ -1,3 +1,4 @@
+import { withDemoTeam } from './demo-team.mjs'
 import { createMeetings } from './meet.mjs'
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
@@ -186,6 +187,10 @@ export function teamDirectory(directory, keys) {
 }
 
 export function openTeam() {
+  return withDemoTeam(openConfiguredTeam(), teamService)
+}
+
+function openConfiguredTeam() {
   const directory = process.env.TEAM_DIR || join(homedir(), '.uduzgak')
   mkdirSync(directory, { recursive: true, mode: 0o700 })
   if (process.env.TEAM_KEYS) {

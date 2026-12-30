@@ -4,6 +4,7 @@ import type {
   AutomationCondition,
   AutomationTrigger,
 } from './automation'
+import type { PageFolder } from './page-folder'
 import type { Goal, GoalTargetType } from './goal'
 import type { KnowledgeDocument, KnowledgeDocumentKind } from './knowledge-document'
 import type { TaskActivityEntry } from './task-activity'
@@ -28,6 +29,7 @@ export interface WorkspaceState {
   activity?: Array<TaskActivityEntry>
   automations?: Array<Automation>
   goals?: Array<Goal>
+  folders?: Array<PageFolder>
   knowledgeDocuments?: Array<KnowledgeDocument>
   areas?: Array<Area>
   lists?: Array<TaskList>
@@ -49,6 +51,7 @@ export const emptyWorkspace: WorkspaceState = {
 }
 
 export type WorkspaceBaseAction =
+  | { type: 'folder/changed'; projectId?: string; from?: string; to?: string }
   | { type: 'page/moved'; kind: 'list' | 'page'; id: string; folder?: string }
   | { type: 'goal/added'; goal: Goal }
   | { type: 'goal/deleted'; goalId: string }

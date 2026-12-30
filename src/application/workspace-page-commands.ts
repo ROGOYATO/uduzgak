@@ -1,8 +1,11 @@
+import { inFolder } from '../domain/page-folder'
 import { createKnowledgeDocument } from '../domain/knowledge-document'
 import type { WorkspaceCommands, WorkspaceRuntime } from './workspace-command-contract'
 import type { WorkspaceStore } from './workspace-store'
 
 type Commands = Pick<WorkspaceCommands,
+  | 'addFolder'
+  | 'changeFolder'
   | 'movePage'
   | 'addKnowledgeDocument'
   | 'renameKnowledgeDocument'
@@ -18,19 +21,25 @@ export function createPageCommands(
   runtime: WorkspaceRuntime,
 ): Commands {
   return {
+    addFolder(projectId, path) {
+      store.dispatch({ type: 'folder/changed', projectId, to: path })
+    },
+    changeFolder(projectId, path, destination) {
+      store.dispatch({ type: 'folder/changed', projectId, from: path, to: destination })
+    },
     movePage(kind, id, folder) {
       store.dispatch({ type: 'page/moved', kind, id, folder })
     },
 
     addKnowledgeDocument(title, input) {
-      const document = createKnowledgeDocument({
+      const document = inFolder(createKnowledgeDocument({
         id: runtime.nextId(),
         title,
         kind: input.kind,
         content: input.content,
         projectId: input.projectId,
         sourceOfTruth: input.sourceOfTruth,
-      })
+      }), input.folder)
 
       store.dispatch({ type: 'knowledgeDocument/added', document })
       return document

@@ -141,9 +141,10 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .workspace-project-group summary { padding: 6px 10px }
 .workspace-project-group summary h3 { display: inline; margin: 0 4px }
 .tree-node { position: relative }
-.tree-node:has(details) > button { padding-right: 30px }
+.tree-node:has(.project-add) > .workspace-project-choice { padding-right: 31px }
+.tree-node:has(details) > .workspace-project-choice { padding-left: 22px }
 .tree-node > details > summary {
-  display: grid; place-items: center; padding: 4px; position: absolute; right: 1px; top: 7px; color: var(--muted);
+  display: grid; place-items: center; padding: 4px; position: absolute; left: 0; top: 7px; color: var(--muted);
 }
 .tree-node > details > summary svg { width: 14px; height: 14px }
 .tree-node > details[open] > summary svg { transform: rotate(90deg) }

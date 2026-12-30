@@ -353,6 +353,7 @@ export function reduceStructure(
         ),
       }
 
+      if (state.folders) {next.folders = state.folders.filter(folder => folder.projectId !== action.projectId)}
       if (state.knowledgeDocuments !== undefined) {
         next.knowledgeDocuments = state.knowledgeDocuments.map((document) =>
           document.projectId === action.projectId

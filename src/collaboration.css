@@ -27,8 +27,6 @@
 .hub-list small { display: block; font-size: 12px; margin-top: 3px }
 .hub-list :is(a,.link):hover { color: var(--accent); background: transparent }
 .empty-hub { padding: 52px 16px; text-align: center; color: var(--muted) }
-.folder-input { display: flex; gap: 8px; flex-basis: 100% }
-.folder-input input { flex: 1 }
 .page-paper { padding: clamp(14px,4vw,56px); display: grid; gap: 16px }
 .page-paper .hub-row { justify-content: flex-start; color: var(--muted); font-size: 13px }
 .page-paper .hub-row select { margin-right: auto }
@@ -94,7 +92,6 @@
 .personal-header button { border: none; background: transparent; color: var(--muted); padding: 7px }
 .project-directory > .workspace-project-tree { margin-top: 6px }
 .workspace-project-tree > .page-tree { margin: 0; padding: 0; border: none }
-.workspace-project-tree > .page-tree > :is(a,details > summary) { padding: 9px 10px; gap: 10px; color: var(--ink) }
 .team-links { margin: 14px 0 10px; border-top: 1px solid var(--line); padding-top: 12px }
 .team-links a:last-child { color: var(--muted) }
 .team-links b { width: 20px; height: 20px; flex: none; border-radius: 6px; display: grid; place-items: center; color: var(--accent); background: var(--tint); font-size: 12px }
@@ -106,9 +103,9 @@
 .team .hub-list label { font-size: 14px; color: var(--ink) }
 .team .hub-list input[type=checkbox] { min-height: 0 }
 .team .hub-list s { color: var(--muted) }
-.workspace-setup.new-item { width: min(420px, 93vw); padding: clamp(14px, 4vw, 22px) }
+.workspace-setup.new-item { width: min(464px, 93vw); padding: clamp(14px, 4vw, 22px) }
 .new-item .settings-heading button { background: transparent; border: 0 }
-.new-item .item-types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 16px 0 }
+.new-item .item-types { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 16px 0 }
 .item-types button { display: flex; flex-direction: column; gap: 6px; padding: 10px 2px; font-size: 12px }
 .item-types button[aria-pressed=true] { color: var(--accent); border-color: var(--accent); background: var(--tint) }
 .workspace-setup.new-item form { gap: 14px; margin-bottom: 0 }
@@ -119,6 +116,54 @@
   .personal-header button { width: 100% }
   .team-links { margin-top: 8px; padding-top: 8px }
 }
-@media (max-width: 400px) {
-  .new-item .item-types { grid-template-columns: repeat(2, 1fr) }
+@media (max-width: 455px) {
+  .new-item .item-types { grid-template-columns: repeat(3, 1fr) }
+}
+.demo-choice { display: grid; gap: 7px; padding-block: 14px; border-block: 1px solid var(--line) }
+.demo-choice button { color: var(--accent); background: var(--tint); font-weight: 600 }
+.item-row { display: flex; gap: 2px; align-items: center }
+.item-row > :first-child { flex: 1; color: var(--ink) }
+.folder-row { position: relative }
+.folder-row > details > summary { padding-right: 28px; gap: 5px }
+.folder-row summary svg:first-child { width: 12px }
+.folder-row details[open] > summary svg:first-child { transform: rotate(90deg) }
+.folder-row summary svg:nth-child(2) { color: #bd8125 }
+.workspace-project-tree .item-actions, .tree-node .project-add, .hub-list .item-actions {
+  display: grid; place-items: center; width: 26px; height: 27px; padding: 0;
+  background: transparent; border: 0; color: var(--muted); flex: none;
+}
+.folder-row > .item-actions, .tree-node > .project-add { position: absolute; top: 4px; right: 0 }
+.workspace-project-tree .item-actions:hover, .tree-node .project-add:hover { color: var(--accent); background: var(--tint) }
+.workspace-project-tree > .page-tree > .item-row > a { padding: 9px 10px; gap: 10px }
+.personal-directory { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px }
+.personal-directory > p { padding: 24px; text-align: center }
+.personal-directory .page-tree { padding-left: 12px; margin-left: 14px }
+.personal-directory .page-tree .item-row > :first-child, .personal-directory .page-tree summary {
+  font-size: 14px; min-height: 40px; font-weight: 500;
+}
+.personal-directory .tree-node > .workspace-project-choice { font-weight: 650; font-size: 15px }
+.personal-directory .tree-node { padding-block: 4px }
+.personal-directory .tree-node + .tree-node { border-top: 1px solid var(--line) }
+.personal-directory .tree-node > details > summary { top: 13px }
+.personal-directory .workspace-project-tree button:is(.item-actions,.project-add) { width: 32px; min-height: 32px }
+.personal-directory .tree-node .project-add { top: 8px }
+.personal-directory .item-row > a:hover { background: var(--paper) }
+.personal-directory .folder-row > details > summary { padding-right: 36px }
+.workspace-setup.new-item label { display: grid; gap: 6px }
+.workspace-setup.organizer { width: min(360px,92vw) }
+.folder-picker { min-width: 0 }
+.folder-picker small { display: block; margin-top: 6px; color: var(--muted); line-height: 1.5 }
+.organizer .settings-heading button { flex: none }
+.organizer .settings-heading { flex-wrap: nowrap; align-items: flex-start; border-bottom: 1px solid var(--line); padding-bottom: 10px; gap: 12px }
+.organize-menu { display: grid; gap: 2px; padding-top: 8px }
+.organize-menu button { background: transparent; justify-content: flex-start; padding: 10px; border: 0 }
+.organize-menu button.remove-item { color: #c12443 }
+[data-theme=dark] .organize-menu button.remove-item { color: #ff97a9 }
+.organize-confirm { display: flex; justify-content: flex-end; gap: 10px }
+.new-item form .organize-confirm button.remove-item { background: #c12443 }
+.page-paper .folder-location { justify-self: start; border: 0; background: var(--paper); max-width: 100%; color: var(--muted); text-align: left }
+@media (max-width: 600px) {
+  .personal-directory { padding: 6px }
+  .personal-directory .page-tree { margin-left: 4px; padding-left: 3px }
+  .personal-directory .page-tree .item-row > :first-child, .personal-directory .page-tree summary { gap: 4px; padding-left: 3px }
 }

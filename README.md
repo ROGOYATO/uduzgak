@@ -34,9 +34,11 @@ and [PRODUCT.md](PRODUCT.md) for the confirmed product direction.
 
 ## Team and files
 
-Select **Personal** to search projects, lists, notes and documents together. The **+** beside Personal creates any of the four. Lists belong to projects. Notes and documents can also sit at the top level. **All tasks** and **Files** under Personal only show local data.
+Select **Personal** to search projects, lists, notes and documents together. Use **+** beside Personal or a project to create a folder or item. Choose **… → New item here** inside a folder to nest another folder, list, note or document. Use **…** to rename or move items. **Remove folder** moves its contents up one level. **Delete list** asks for confirmation and leaves all tasks in their project. Lists belong to projects. Notes and documents can also sit at the top level. **All tasks** and **Files** under Personal only show local data.
 
-Open **Join team** on the same origin as the host. Use a display name and the temporary team key shown in the server terminal. The dev server includes the Team API. For a local built copy use `npm run team` on Node 24. It serves the app and API at `http://127.0.0.1:4173`. A static build alone has no Team API.
+For a quick local trial, start `npm run dev` with Node 24 and open **Join team → Try demo team**. The display name is optional. Open the same local URL in another tab and join again to try chat, shared tasks, files and Meet. The demo is only available on loopback. It uses a separate in-memory database shared between local sessions and clears when the server restarts. Use test data only.
+
+To join a configured team, open **Join team** on the same origin as the host. Use a display name and the temporary team key shown in the server terminal. The dev server includes the Team API. For a local built copy use `npm run team` on Node 24. It serves the app and API at `http://127.0.0.1:4173`. A static build alone has no Team API.
 
 - Join again with a different key to add another team in the same sidebar. Each team opens directly to Chat. The Tasks tab is a shared checklist. Files collects uploads from every channel in that team. Uploading here posts a copy to #general. Reloading the tab disconnects every team. Leaving one team keeps other connections open.
 - **New channel** creates a channel shared by everyone with the team key. Enter sends a message. Shift+Enter adds a line. The paperclip shares a file from the device or the local Files collection.
