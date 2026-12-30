@@ -19,7 +19,7 @@ export interface WorkspaceRuntime {
 export interface WorkspaceCommands {
   addFolder(projectId: string | undefined, path: string): void
   changeFolder(projectId: string | undefined, path: string, destination?: string): void
-  movePage(kind: 'list' | 'page' | 'project' | 'file', id: string, folder?: string, projectId?: string): void
+  movePage(kind: 'list' | 'page' | 'project' | 'file' | 'team', id: string, folder?: string, projectId?: string): void
   addKnowledgeDocument(
     title: string,
     input: {

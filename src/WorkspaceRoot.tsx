@@ -79,9 +79,6 @@ export function WorkspaceRoot({
         onDeleteCustomFieldOption={(fieldId, optionId) => runAction(() => commands.deleteCustomFieldOption(fieldId, optionId))}
         onChangeTaskCustomFieldValue={(taskId, fieldId, value) => runAction(() => commands.changeTaskCustomFieldValue(taskId, fieldId, value))}
         onChangeTasksCustomFieldValue={(taskIds, fieldId, value) => runAction(() => commands.changeTasksCustomFieldValue(taskIds, fieldId, value))}
-        onCreatePerson={(name) => runAction(() => commands.addPerson(name))}
-        onRenamePerson={(personId, name) => runAction(() => commands.renamePerson(personId, name))}
-        onDeletePerson={(personId) => runAction(() => commands.deletePerson(personId))}
         onChangeTaskAssignee={(taskId, personId, assigned) => runAction(() => assigned ? commands.assignTaskAssignee(taskId, personId) : commands.removeTaskAssignee(taskId, personId))}
         onChangeTasksAssignee={(taskIds, personId, assigned) => runAction(() => commands.changeTasksAssignee(taskIds, personId, assigned))}
         onCreateTag={(name) => runAction(() => commands.addTag(name))}

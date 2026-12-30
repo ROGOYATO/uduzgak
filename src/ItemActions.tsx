@@ -1,4 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import { ItemPopover } from './ItemPopover'
+import type { PopoverProps } from './ItemPopover'
 import { childPath, parentPath } from './domain/page-folder'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { errorMessage } from './workspace-ui-error'
@@ -7,10 +9,11 @@ import type { PageCommands } from './Pages'
 export interface Destination { projectId?: string; folder?: string }
 export type Item = Destination & (
   | { kind: 'folder'; folder: string }
-  | { kind: 'list' | 'page'; id: string; name: string }
+  | { kind: 'list' | 'page' | 'project' | 'team'; id: string; name: string }
 )
-export type Editor = Item | { kind: 'new'; destination?: Destination }
-export type Organize = (target: Editor) => void
+type Target = Item | { kind: 'new'; destination?: Destination }
+export interface Editor { target: Target; anchor: HTMLButtonElement }
+export type Organize = (target: Target, anchor: HTMLButtonElement) => void
 export type Folders = ReadonlyMap<string | undefined, ReadonlySet<string>>
 
 function nameOf(item: Item) {
@@ -19,9 +22,9 @@ function nameOf(item: Item) {
 
 export function Actions({ item, organize }: { item: Item; organize?: Organize }) {
   if (!organize) {return null}
-  const label = 'Actions for ' + nameOf(item)
-  return <button type="button" className="item-actions" aria-label={label} title={label} aria-haspopup="dialog"
-    onClick={() => organize(item)}><WorkspaceIcon name="more" /></button>
+  const label = (item.kind === 'project' ? 'Project menu for ' : 'Actions for ') + nameOf(item)
+  return <button type="button" className={item.kind === 'project' ? 'project-menu-toggle' : 'item-actions'} aria-label={label} title={label} aria-haspopup="dialog"
+    onClick={event => organize(item, event.currentTarget)}><WorkspaceIcon name="more" /></button>
 }
 
 export function FolderPicker({ folders, projectId, folder, exclude }: Destination & { folders: Folders; exclude?: string }) {
@@ -48,27 +51,19 @@ export function folderName(parent: string | undefined, value: string) {
   return childPath(parent, value)
 }
 
-export function ItemActions({ item, organize, close, commands, folders, removed }: {
+export function ItemActions({ item, anchor, organize, close, commands, folders, removed, manage }: PopoverProps & {
   item: Item
   organize: Organize
-  close: () => void
+  manage: (id: string) => void
   commands: PageCommands
   folders: Folders
   removed: () => void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const [mode, setMode] = useState<'menu' | 'rename' | 'move' | 'remove'>('menu')
   const [error, setError] = useState('')
   const name = nameOf(item)
   const parent = item.kind === 'folder' ? parentPath(item.folder) : item.folder
   const remove = item.kind === 'folder' ? 'Remove folder' : 'Delete ' + item.kind
-  useLayoutEffect(() => {dialog.current?.showModal()}, [])
-  useLayoutEffect(() => {
-    const form = dialog.current?.querySelector('form')
-    form?.querySelector('input')?.select()
-    form?.querySelector('select')?.focus()
-    if (mode === 'remove') {form?.querySelector('button')?.focus()}
-  }, [mode])
   function save(data: FormData) {
     try {
       const next = String(data.get('name') ?? '').trim()
@@ -76,12 +71,13 @@ export function ItemActions({ item, organize, close, commands, folders, removed 
       if (mode === 'remove') {
         if (item.kind === 'folder') {commands.changeFolder(item.projectId, item.folder)}
         else if (item.kind === 'list') {commands.deleteTaskList(item.id)}
-        else {commands.deleteKnowledgeDocument(item.id)}
+        else if (item.kind === 'page') {commands.deleteKnowledgeDocument(item.id)}
         removed()
       } else if (mode === 'rename') {
         if (item.kind === 'folder') {commands.changeFolder(item.projectId, item.folder, folderName(parent, next))}
         else if (item.kind === 'list') {commands.renameTaskList(item.id, next)}
-        else {commands.renameKnowledgeDocument(item.id, next)}
+        else if (item.kind === 'project') {commands.renameProject(item.id, next)}
+        else if (item.kind === 'page') {commands.renameKnowledgeDocument(item.id, next)}
       } else if (item.kind === 'folder') {
         commands.changeFolder(item.projectId, item.folder, childPath(folder, name))
       } else {
@@ -92,30 +88,34 @@ export function ItemActions({ item, organize, close, commands, folders, removed 
   }
   const movable = !!parent || Array.from(folders.get(item.projectId) ?? []).some(path =>
     item.kind !== 'folder' || (path !== item.folder && !path.startsWith(item.folder + '/')))
-  return <dialog className="workspace-setup new-item organizer" ref={dialog} aria-label={'Actions for ' + name} onClose={close}>
-    <div className="settings-heading">
-      <h2>{name}</h2>
-      <button type="button" aria-label="Close" onClick={close}><WorkspaceIcon name="close" /></button>
-    </div>
-    {mode === 'menu' ? <div className="organize-menu">
-      {item.kind === 'folder' && <button type="button" onClick={() => organize({ kind: 'new', destination: item })}>
+  const label = (item.kind === 'project' ? 'Project menu for ' : 'Actions for ') + name
+  function back() {setMode('menu'); setError('')}
+  return <ItemPopover anchor={anchor} close={close} label={label} title={name} back={mode === 'menu' ? undefined : back}>
+    {mode === 'menu' ? <div className="item-choices">
+      {(item.kind === 'folder' || item.kind === 'project') && <button type="button" onClick={() =>
+        organize({ kind: 'new', destination: item.kind === 'folder' ? item : { projectId: item.id } }, anchor)}>
         <WorkspaceIcon name="plus" />New item here</button>}
-      <button type="button" onClick={() => setMode('rename')}><WorkspaceIcon name="pencil" />Rename</button>
+      {item.kind === 'team' ? <button type="button" onClick={() => {close(); window.location.hash = 'workspace-team/' + item.id + '/people'}}>
+        <WorkspaceIcon name="people" />People</button> :
+        <button type="button" onClick={() => setMode('rename')}><WorkspaceIcon name="pencil" />Rename</button>}
       {movable && <button type="button" onClick={() => setMode('move')}><WorkspaceIcon name="folder" />Move to…</button>}
-      <button type="button" className="remove-item" onClick={() => setMode('remove')}><WorkspaceIcon name="trash" />{remove}</button>
+      {item.kind === 'project' ? <button type="button" className="separated" onClick={() => {close(); manage(item.id)}}>
+        <WorkspaceIcon name="settings" />Manage project</button> :
+        item.kind !== 'team' && <button type="button" className="separated remove-item" onClick={() => setMode('remove')}><WorkspaceIcon name="trash" />{remove}</button>}
     </div> : <form onSubmit={event => {event.preventDefault(); save(new FormData(event.currentTarget))}}>
       {mode === 'rename' && <input name="name" required aria-label="New name" defaultValue={name} />}
+      {mode === 'move' && item.kind === 'team' && <p>Only the shortcut moves. This folder stays private.</p>}
       {mode === 'move' && <FolderPicker folders={folders} projectId={item.projectId} folder={parent}
         exclude={item.kind === 'folder' ? item.folder : undefined} />}
       {mode === 'remove' && <p>{item.kind === 'list' ? 'Tasks will stay in the project without a list.'
         : item.kind === 'folder' ? 'All items and subfolders will move up one level.' : 'The page and its contents will be deleted.'}</p>}
       {error && <p role="alert">{error}</p>}
       <div className="organize-confirm">
-        <button type="button" onClick={close}>Cancel</button>
+        <button type="button" onClick={() => {close(); anchor.focus({ preventScroll: true })}}>Cancel</button>
         <button type="submit" className={mode === 'remove' ? 'remove-item' : undefined}>
           {mode === 'remove' ? remove : mode === 'move' ? 'Move' : 'Save'}
         </button>
       </div>
     </form>}
-  </dialog>
+  </ItemPopover>
 }

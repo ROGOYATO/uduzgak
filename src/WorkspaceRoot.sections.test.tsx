@@ -19,7 +19,7 @@ it('exposes named navigation with real local targets for task and workspace sect
     now: () => '2026-10-26T00:00:00.000Z',
   })
   render(<WorkspaceRoot store={store} commands={commands} />)
-  const nav = within(screen.getByRole('navigation', { name: 'Workspace sections' }))
+  const nav = within(screen.getByRole('navigation', { name: 'Main menu' }))
   for (const [name, path] of [['Join team', 'team'], ['Root folder', 'pages']]) {
     expect(nav.getByRole('link', { name }).getAttribute('href')).toBe('#workspace-' + path)
   }
@@ -27,7 +27,7 @@ it('exposes named navigation with real local targets for task and workspace sect
   expect(nav.getByRole('navigation', { name: 'Folder tree' })).toBeTruthy()
   expect(nav.queryByRole('link', { name: /^(Files|Personal)$/ })).toBeNull()
   expect(nav.queryByRole('button', { name: 'All tasks' })).toBeNull()
-  expect(nav.getByRole('button', { name: 'Workspace settings' })).toBeTruthy()
+  expect(nav.getByRole('button', { name: 'Settings' })).toBeTruthy()
   expect(nav.queryByRole('link', { name: /Dashboard|Goals|Rules|Automations/ })).toBeNull()
   expect(nav.queryByRole('link', { name: 'Data & sync' })).toBeNull()
 })
@@ -83,7 +83,7 @@ it('creates and finds documents and lists beside their project without selecting
   const project = commands.addProject('Launch')
   const user = userEvent.setup()
   render(<WorkspaceRoot store={store} commands={commands} />)
-  const sidebar = screen.getByRole('navigation', { name: 'Workspace sections' })
+  const sidebar = screen.getByRole('navigation', { name: 'Main menu' })
   const nav = within(sidebar)
   const parent = nav.getByRole('button', { name: /^Launch/ })
   await user.click(parent)

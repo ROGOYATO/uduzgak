@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { JoinTeam } from './TeamAccount'
+import type { WorkspaceState } from './domain/workspace'
 import type { useTeams } from './TeamAccount'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { useFragment } from './WorkspaceSectionNavigation'
@@ -9,6 +10,7 @@ import type { LocalFile } from './file-store'
 import { request, readPosts, explain, parsePost, upload } from './team-api'
 import type { Session, Post } from './team-api'
 import { Meet } from './Meet'
+import { teamTools, TeamPeople } from './TeamDirectory'
 import { TeamCollection } from './TeamCollection'
 
 async function readChannels(response: Response) {
@@ -138,22 +140,6 @@ function Conversation({ session, channel, active, children }: { session: Session
   </section>
 }
 
-export function TeamLinks({ sessions }: { sessions: Array<Session> }) {
-  const fragment = useFragment()
-  return <div className="team-links">
-    {sessions.map(session => {
-      const url = 'workspace-team/' + session.id + '/'
-      return <a key={session.id} href={'#' + url + 'chat'} title={session.name} aria-label={session.name}
-        aria-current={fragment.startsWith(url) ? 'location' : undefined}>
-        <b aria-hidden="true">{session.name.slice(0, 1).toUpperCase()}</b><span>{session.name}</span>
-      </a>
-    })}
-    <a title="Join team" aria-label="Join team" href="#workspace-team" aria-current={fragment === 'workspace-team' ? 'page' : undefined}>
-      <WorkspaceIcon name="people" /><span>Join team</span>
-    </a>
-  </div>
-}
-
 function TeamChat({ session, active }: { session: Session; active: boolean }) {
   const [channel, choose] = useState('general')
   const [names, setNames] = useState(['general'])
@@ -200,27 +186,32 @@ function TeamChat({ session, active }: { session: Session; active: boolean }) {
   </>
 }
 
-export function Team({ teams }: { teams: ReturnType<typeof useTeams> }) {
+export function Team({ teams, places }: { teams: ReturnType<typeof useTeams>; places?: WorkspaceState['teamPlaces'] }) {
   const fragment = useFragment()
   const [root, id, tab] = fragment.split('/')
   const active = root === 'workspace-team'
   const session = teams.sessions.find(item => item.id === id)
-  const view = tab === 'tasks' || tab === 'files' ? tab : 'chat'
+  const tool = teamTools.find(([name]) => name === tab)
+  const view = tool?.[0]
+  const folder = places?.find(place => place.id === id)?.folder
   return <main hidden={!active} className="hub" id="workspace-team" aria-label={session?.name ?? 'Join team'} tabIndex={-1}>
     <div className="hub-inner team">
       <header>
-        <h2>{session?.name ?? 'Join team'}</h2>
+        {session ? <div className="team-path">
+          <a href="#workspace-pages" aria-label="Root folder">/ {folder?.split('/').join(' / ')}</a>
+          <h2>{tool ? <a href={'#workspace-team/' + session.id + '/'}>{session.name}</a> : session.name}</h2>
+          {tool && <strong><WorkspaceIcon name="chevron" />{tool[1]}</strong>}
+        </div> : <h2>Join team</h2>}
         {session?.demo && <small title="Cleared when the local server restarts">Temporary</small>}
-        {session ? <button type="button" disabled={teams.pending} onClick={() => teams.leave(session)}>Leave team</button>
+        {session ? !tool && <button type="button" disabled={teams.pending} onClick={() => teams.leave(session)}>Leave team</button>
           : <a href="#workspace-content">View tasks</a>}
-        {teams.username && <button type="button" disabled={teams.pending} onClick={() => void teams.change('logout')}>Sign out · @{teams.username}</button>}
+        {!tool && teams.username && <button type="button" disabled={teams.pending} onClick={() => void teams.change('logout')}>Sign out · @{teams.username}</button>}
       </header>
       {teams.error && <p role="alert">{teams.error}</p>}
       {active && !session && <JoinTeam teams={teams} />}
-      {session && <nav aria-label="Team tools">
-        {(['chat', 'tasks', 'files'] as const).map(name => <a key={name}
-          href={'#workspace-team/' + session.id + '/' + name} aria-current={view === name ? 'page' : undefined}>
-          {name === 'chat' ? 'Chat' : name === 'tasks' ? 'Tasks' : 'Files'}
+      {session && !tool && <nav className="team-contents" aria-label="Team folder">
+        {teamTools.map(([name, label, icon]) => <a key={name} href={'#workspace-team/' + session.id + '/' + name}>
+          <WorkspaceIcon name={icon} /><span>{label}</span><WorkspaceIcon name="chevron" />
         </a>)}
       </nav>}
       {teams.sessions.map(item => {
@@ -229,7 +220,8 @@ export function Team({ teams }: { teams: ReturnType<typeof useTeams> }) {
           <TeamChat session={item} active={visible} />
         </div>
       })}
-      {session && view !== 'chat' && <TeamCollection session={session} view={view} key={session.id + view + session.author} />}
+      {session && view === 'people' && <TeamPeople session={session} key={session.id + session.author} />}
+      {session && (view === 'tasks' || view === 'files') && <TeamCollection session={session} view={view} key={session.id + view + session.author} />}
     </div>
   </main>
 }

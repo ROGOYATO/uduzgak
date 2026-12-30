@@ -16,7 +16,7 @@ function SaveNotice({ database }: { database: WorkspaceDatabase }) {
   return (
     <div className="save-notice" role="alert">
       {status === 'conflict' ? (
-        <span>Another tab changed this workspace. Export your unsaved changes in Data &amp; sync before reloading.</span>
+        <span>Another tab changed your local data. Export your unsaved changes in Data &amp; sync before reloading.</span>
       ) : (
         <>
           <span>{status === 'full' && 'Browser storage is full. '}Changes are only in this tab. Retry saving or export a backup before closing.</span>

@@ -32,7 +32,7 @@ export function ProjectHeading({ section, color }: { section: ProjectSection; co
           panel.querySelector('summary')?.focus()
         }}
         href={`#project-management-${encodeURIComponent(project.id)}`}>
-        <WorkspaceIcon name="more" />
+        <WorkspaceIcon name="settings" />
       </a>
     </div>
   )

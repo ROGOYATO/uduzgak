@@ -1,4 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { ItemPopover } from './ItemPopover'
+import type { PopoverProps } from './ItemPopover'
 import type { WorkspaceCommands } from './application/workspace-commands'
 import type { WorkspaceState } from './domain/workspace'
 import { errorMessage } from './workspace-ui-error'
@@ -7,10 +9,11 @@ import type { Folders, Destination, Organize } from './ItemActions'
 import { pagePath } from './PageTree'
 import { useFragment } from './WorkspaceSectionNavigation'
 import { WorkspaceIcon } from './WorkspaceIcon'
+import type { Session } from './team-api'
 import type { TreeFile } from './Files'
 import { addFile, download } from './file-store'
 
-export type PageCommands = Pick<WorkspaceCommands, 'addProject' | 'addKnowledgeDocument' | 'renameKnowledgeDocument' |
+export type PageCommands = Pick<WorkspaceCommands, 'addProject' | 'renameProject' | 'addKnowledgeDocument' | 'renameKnowledgeDocument' |
   'changeKnowledgeDocumentContent' | 'changeKnowledgeDocumentProject' | 'deleteKnowledgeDocument' | 'movePage' | 'addTaskList' |
   'deleteTaskList' | 'renameTaskList' | 'addFolder' | 'changeFolder'>
 
@@ -29,16 +32,14 @@ const types = [
   ['file', 'upload', 'File'],
 ] as const
 
-export function NewItem({ state, commands, select, projectId, listFolder, destination, folders, close, createdProject }: DirectoryProps & {
+export function NewItem({ anchor, state, commands, select, projectId, listFolder, destination, folders, close, createdProject }: DirectoryProps & PopoverProps & {
   projectId?: string
   listFolder?: string
   destination?: Destination
   folders: Folders
-  close: () => void
   createdProject: () => void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [kind, setKind] = useState<typeof types[number][0]>(destination ? destination.projectId ? 'list' : 'note' : 'project')
+  const [kind, setKind] = useState<typeof types[number][0]>()
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
   const projects = state.projects.filter(project => !project.archivedAt)
@@ -49,18 +50,17 @@ export function NewItem({ state, commands, select, projectId, listFolder, destin
   const selected = kind === 'project' ? undefined : location || (kind === 'list' ? projects[0]?.id : undefined)
   const defaultFolder = destination ? destination.folder : page ? page.folder : parent ? listFolder : undefined
   const folder = selected === parent ? defaultFolder : undefined
-  useLayoutEffect(() => {dialog.current?.showModal()}, [])
-  useLayoutEffect(() => {dialog.current?.querySelector('input')?.focus()}, [kind])
+  const back = () => {setKind(undefined); setError('')}
   const label = kind === 'folder' ? 'Folder name' : kind === 'project' ? 'Project name' : kind === 'list' ? 'List name' : 'Page title'
-  return <dialog className="workspace-setup new-item" ref={dialog} aria-label="New item" onClose={close}>
-    <div className="settings-heading">
-      <h2>New item</h2>
-      <button type="button" aria-label="Cancel" onClick={close}><WorkspaceIcon name="close" /></button>
-    </div>
-    <div className="item-types">
-      {types.map(([id, icon, name]) => <button key={id} type="button" aria-pressed={kind === id}
-        onClick={() => {setKind(id); setError('')}}><WorkspaceIcon name={icon} />{name}</button>)}
-    </div>
+  const typeName = types.find(([id]) => id === kind)?.[2]
+  return <ItemPopover anchor={anchor} close={close} label="New item" title={typeName ? 'New ' + typeName.toLowerCase() : 'New item'}
+    back={kind ? back : undefined}>
+    {!kind ? <div className="item-choices">
+      {types.map(([id, icon, name]) => <button key={id} type="button" onClick={() => setKind(id)}>
+        <WorkspaceIcon name={icon} />{name}</button>)}
+      {!destination && <button type="button" className="separated" onClick={() => {close(); window.location.hash = 'workspace-team'}}>
+        <WorkspaceIcon name="people" />Join team</button>}
+    </div> :
     <form onSubmit={event => {
       event.preventDefault()
       const data = new FormData(event.currentTarget)
@@ -114,11 +114,12 @@ export function NewItem({ state, commands, select, projectId, listFolder, destin
       {error && <p role="alert">{error}</p>}
       {kind === 'list' && !projects.length ? <p>Create a project first to hold this list.</p>
         : <button type="submit" disabled={uploading}>{kind === 'file' ? 'Upload files' : kind === 'project' ? 'Add project' : kind === 'folder' ? 'Create folder' : kind === 'list' ? 'Create list' : kind === 'note' ? 'Create note' : 'Create document'}</button>}
-    </form>
-  </dialog>
+    </form>}
+  </ItemPopover>
 }
 
-export function Pages({ state, commands, select, organize, children, files, openFile, fileError }: DirectoryProps & {
+export function Pages({ teams, state, commands, select, organize, children, files, openFile, fileError }: DirectoryProps & {
+  teams: Array<Session>
   organize: Organize; children: React.ReactNode; files: Array<TreeFile>; openFile: (file: TreeFile) => void; fileError: string
 }) {
   const active = useFragment()
@@ -135,6 +136,7 @@ export function Pages({ state, commands, select, organize, children, files, open
     const text = 'title' in item ? item.title + ' ' + item.content : item.name
     return [text, 'folder' in item ? item.folder : ''].join(' ').toLowerCase().includes(query.trim().toLowerCase())
   }) : []
+  const matchingTeams = teams.filter(team => team.name.toLowerCase().includes(query.trim().toLowerCase()))
   const matchingFiles = query.trim() ? files.filter(file =>
     [file.name, file.folder].join(' ').toLowerCase().includes(query.trim().toLowerCase())) : []
   function edit(action: () => void) {
@@ -154,7 +156,7 @@ export function Pages({ state, commands, select, organize, children, files, open
     <div className="hub-inner">
       <header>
         {current ? <a href="#workspace-pages">‹ /</a> : <h2>/</h2>}
-        <button className="primary" type="button" onClick={() => {search(''); organize({ kind: 'new' })}}><WorkspaceIcon name="plus" />New item</button>
+        <button className="primary" type="button" aria-haspopup="dialog" onClick={event => {search(''); organize({ kind: 'new' }, event.currentTarget)}}><WorkspaceIcon name="plus" />New item</button>
       </header>
       {error && <p role="alert">{error}</p>}
       {fileError && <p role="alert">{fileError}</p>}
@@ -174,7 +176,7 @@ export function Pages({ state, commands, select, organize, children, files, open
             }
           }}><WorkspaceIcon name="trash" /></button>
         </div>
-        <button type="button" className="folder-location" onClick={() => organize({kind: 'page', id: current.id, name: current.title, projectId: current.projectId, folder: current.folder})}>
+        <button type="button" className="folder-location" aria-haspopup="dialog" onClick={event => organize({kind: 'page', id: current.id, name: current.title, projectId: current.projectId, folder: current.folder}, event.currentTarget)}>
           <WorkspaceIcon name="folder" />{current.folder?.split('/').join(' / ') ?? '/'}<WorkspaceIcon name="more" />
         </button>
         <input key={current.title} className="page-title" aria-label="Page title" defaultValue={current.title}
@@ -191,7 +193,7 @@ export function Pages({ state, commands, select, organize, children, files, open
         <input type="search" aria-label="Search folders and items" placeholder="Search items…" value={query} onChange={event => search(event.target.value)} />
         {!query.trim() ? <div className="root-directory">
           {children}
-          {!items.length && !state.folders?.length && !files.length && <p>Create an item or drop files here.</p>}
+          {!teams.length && !items.length && !state.folders?.length && !files.length && <p>Create an item or drop files here.</p>}
         </div> : <>
         <ul className="hub-list">{matches.map(item => {
           if (!('title' in item) && !('projectId' in item)) {
@@ -211,10 +213,14 @@ export function Pages({ state, commands, select, organize, children, files, open
             <Actions organize={organize} item={{ kind: isList ? 'list' : 'page', id: item.id, name: title, projectId: item.projectId, folder: item.folder }} />
           </li>
         })}
+        {matchingTeams.map(team => <li key={'team-' + team.id}><WorkspaceIcon name="teamFolder" />
+          <div className="grow"><a href={'#workspace-team/' + team.id + '/'}>{team.name}</a>
+            <small>Team · {state.teamPlaces?.find(item => item.id === team.id)?.folder ?? '/'}</small></div>
+        </li>)}
         {matchingFiles.map(file => <li key={'file-' + file.id}><WorkspaceIcon name="clip" />
           <button type="button" className="link" onClick={() => openFile(file)}>{file.name}</button>
         </li>)}</ul>
-        {!matchingFiles.length && !matches.length && <p>No matching items.</p>}
+        {!matchingTeams.length && !matchingFiles.length && !matches.length && <p>No matching items.</p>}
         </>}
       </>}
     </div>

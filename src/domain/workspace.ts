@@ -44,6 +44,11 @@ export function workspaceReducer(
       if (kind === 'project') {
         return { ...state, projects: state.projects.map(project => project.id === id ? inFolder(project, folder) : project) }
       }
+      if (kind === 'team') {
+        const places = (state.teamPlaces ?? []).filter(place => place.id !== id)
+        if (folder) {places.push(inFolder({ id, folder }, folder))}
+        return { ...state, teamPlaces: places }
+      }
       if (kind === 'file') {
         const places = (state.filePlaces ?? []).filter(place => place.id !== id)
         if (action.projectId && !state.projects.some(project => project.id === action.projectId)) {throw new Error('Project not found.')}

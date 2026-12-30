@@ -126,7 +126,7 @@ function createBrowserApplication(
       store: null,
       commands: null,
       viewPreferences: null,
-      error: 'Saved workspace could not be loaded.',
+      error: 'Saved data could not be loaded.',
     }
   }
 }
@@ -181,7 +181,7 @@ export function BrowserApp({
             setApplication(createBrowserApplication(storage, runtime))
           }}
         >
-          Reset saved workspace
+          Reset saved data
         </button>
       </main>
     )

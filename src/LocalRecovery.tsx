@@ -97,7 +97,7 @@ export function LocalRecovery({ storage, workspace, preferences, download }: Rec
       </div>
       <p>Keep up to {copyLimit} unencrypted copies in this browser. Clearing site data deletes them.</p>
       <div className="recovery-stats">
-        <span>Saved workspace <strong>{bytes === undefined ? 'Unavailable' : size(bytes)}</strong></span>
+        <span>Saved data <strong>{bytes === undefined ? 'Unavailable' : size(bytes)}</strong></span>
         {history && <span>Recovery copies <strong>{copies.length} / {copyLimit} · {size(copies.reduce((total, copy) => total + copy.bytes, 0))}</strong></span>}
       </div>
       {copies.length > 0 && <>

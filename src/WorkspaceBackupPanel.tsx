@@ -65,7 +65,7 @@ export function WorkspaceBackupPanel({ workspace, read, onReplace, onExport }: B
     if (!preview) {return}
     try {
       onReplace(preview.contents)
-      finish('Backup imported. Open Tasks to review the workspace.')
+      finish('Backup imported. Open Tasks to review the imported data.')
     } catch {
       setError('Backup could not be imported.')
     }
@@ -91,10 +91,10 @@ export function WorkspaceBackupPanel({ workspace, read, onReplace, onExport }: B
               ))}
             </tbody>
           </table>
-          <p>Counts include archived items. This replaces the entire workspace and view preferences in this browser. Export your current backup first to keep a separate copy.</p>
+          <p>Counts include archived items. This replaces all local project data and view preferences in this browser. Export your current backup first to keep a separate copy.</p>
           <div>
             <button type="button" autoFocus onClick={() => finish('Import cancelled.')}>Cancel import</button>
-            <button type="button" className="replace-workspace" onClick={replace}>Replace workspace</button>
+            <button type="button" className="replace-workspace" onClick={replace}>Replace local data</button>
           </div>
         </div>
       )}

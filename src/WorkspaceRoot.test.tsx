@@ -837,7 +837,7 @@ describe('WorkspaceRoot areas', () => {
     const { store, commands } = createAreaApplication()
 
     render(<WorkspaceRoot store={store} commands={commands} />)
-    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
 
     await user.type(screen.getByLabelText('Area name'), 'Engineering')
     await user.click(screen.getByRole('button', { name: 'Add area' }))
@@ -1253,7 +1253,7 @@ describe('WorkspaceRoot manual ordering', () => {
     commands.changeProjectArea(second.id, engineering.id)
 
     render(<WorkspaceRoot store={store} commands={commands} />)
-    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
 
     await user.click(
       screen.getByRole('button', { name: 'Move area Operations up' }),
@@ -1381,7 +1381,7 @@ describe('WorkspaceRoot tags', () => {
     })
 
     render(<WorkspaceRoot store={store} commands={commands} />)
-    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
     await user.click(screen.getByRole('button', { name: 'Tags' }))
 
     await user.type(screen.getByLabelText('Tag name'), 'Safety')
@@ -1439,42 +1439,14 @@ describe('WorkspaceRoot tags', () => {
 
 
 describe('WorkspaceRoot people and assignees', () => {
-  it('lets a user create rename and delete a local person', async () => {
+  it('keeps the team directory out of general settings', async () => {
     const user = userEvent.setup()
-    const storage = new MemoryStore()
-    const store = createWorkspaceStore(storage)
-    const ids = ['person-1']
-    const commands = createWorkspaceCommands(store, {
-      nextId: () => ids.shift() ?? 'unexpected-id',
-      now: () => '2026-09-04T08:50:00.000Z',
-    })
-
+    const store = createWorkspaceStore(new MemoryStore())
+    const commands = createWorkspaceCommands(store, { nextId: () => '1', now: () => '2026-09-04T08:50:00.000Z' })
     render(<WorkspaceRoot store={store} commands={commands} />)
-    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
-    await user.click(screen.getByRole('button', { name: 'People' }))
-
-    await user.type(screen.getByLabelText('Person name'), 'Ada Lovelace')
-    await user.click(screen.getByRole('button', { name: 'Add person' }))
-
-    expect(store.getState().people?.[0]?.name).toBe('Ada Lovelace')
-
-    await user.click(screen.getByLabelText('Rename person Ada Lovelace'))
-    const input = screen.getByLabelText('Name for person Ada Lovelace')
-    await user.clear(input)
-    await user.type(input, 'Grace Hopper')
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Save person name for Ada Lovelace',
-      }),
-    )
-
-    expect(store.getState().people?.[0]?.name).toBe('Grace Hopper')
-
-    await user.click(
-      screen.getByRole('button', { name: 'Delete person Grace Hopper' }),
-    )
-
-    expect(store.getState()).not.toHaveProperty('people')
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(screen.getByRole('button', { name: 'Areas' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'People' })).toBeNull()
   })
 
   it('lets a user assign and remove people without changing the task title', async () => {
@@ -1521,7 +1493,7 @@ describe('WorkspaceRoot custom fields', () => {
     })
 
     render(<WorkspaceRoot store={store} commands={commands} />)
-    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
     await user.click(screen.getByRole('button', { name: 'Custom fields' }))
 
     await user.type(screen.getByLabelText('Custom field name'), 'Notes')

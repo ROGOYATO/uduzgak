@@ -17,10 +17,10 @@ interface Branch {
   path: string
 }
 
-export function PageTree({ projects, files, openFile, projectId, paths, organize, expanded, pages, lists = [], active, selectedList, select, counts }: {
+export function PageTree({ nodes, files, openFile, projectId, paths, organize, expanded, pages, lists = [], active, selectedList, select, counts }: {
   files?: Array<TreeFile>
   openFile?: (file: TreeFile) => void
-  projects?: Array<{ folder?: string; current: boolean; row: ReactNode }>
+  nodes?: Array<{ folder?: string; current: boolean; row: ReactNode }>
   projectId?: string
   organize?: Organize
   paths?: ReadonlySet<string>
@@ -44,7 +44,7 @@ export function PageTree({ projects, files, openFile, projectId, paths, organize
     if (row) {branch.items.push(row)}
   }
   for (const path of paths ?? []) {append(path, false)}
-  for (const project of projects ?? []) {append(project.folder, project.current, project.row)}
+  for (const node of nodes ?? []) {append(node.folder, node.current, node.row)}
   for (const list of lists) {
     append(list.folder, selectedList === list.id,
       <div className="item-row" key={'list-' + list.id}>

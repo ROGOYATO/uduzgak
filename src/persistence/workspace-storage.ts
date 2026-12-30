@@ -178,6 +178,7 @@ export function parseWorkspace(value: unknown): WorkspaceState {
   for (const project of workspace.projects) {
     if (project.areaId !== undefined && !areaIds.has(project.areaId)) {invalidStorage()}
   }
+  uniqueIds(workspace.teamPlaces ?? [])
   uniqueIds(workspace.filePlaces ?? [])
   for (const item of workspace.filePlaces ?? []) {
     if (item.projectId !== undefined && !projectIds.has(item.projectId)) {invalidStorage()}

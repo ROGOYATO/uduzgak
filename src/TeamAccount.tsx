@@ -44,7 +44,7 @@ async function account(action?: Action, data?: Record<string, string>): Promise<
 }
 
 function openTeam(id?: string) {
-  window.location.hash = id ? 'workspace-team/' + id + '/chat' : 'workspace-team'
+  window.location.hash = id ? 'workspace-team/' + id + '/' : 'workspace-team'
 }
 
 export function useTeams() {
@@ -142,7 +142,7 @@ export function JoinTeam({ teams }: { teams: ReturnType<typeof useTeams> }) {
     }}>
       <WorkspaceIcon name={username ? 'people' : 'lock'} />
       <h3>{username ? 'Add a team' : register ? 'Create your account' : 'Sign in to your teams'}</h3>
-      <p>{username ? 'Ask a member for the team key.' : register ? 'Use your first team key to join.' : 'Your teams will appear in the sidebar.'}</p>
+      <p>{username ? 'Ask a member for the team key.' : register ? 'Use your first team key to join.' : 'Each team opens as a folder in /.'}</p>
       {!username && <>
         <label>Username<input name="username" autoComplete="username" minLength={3} maxLength={32}
           pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,31}" required disabled={pending} />

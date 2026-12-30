@@ -94,7 +94,7 @@ describe('BrowserApp backup import', () => {
     expect(loadWorkspace(storage)?.projects[0]?.id).toBe(currentProject.id)
     expect(loadViewPreferences(storage)).toEqual(createDefaultViewPreferences())
     await user.upload(screen.getByLabelText('Import backup'), new File(['ignored'], 'backup.json', { type: 'application/json' }))
-    await user.click(await screen.findByRole('button', { name: 'Replace workspace' }))
+    await user.click(await screen.findByRole('button', { name: 'Replace local data' }))
     expect(
       await screen.findByRole('heading', { name: 'Imported project' }),
     ).not.toBeNull()

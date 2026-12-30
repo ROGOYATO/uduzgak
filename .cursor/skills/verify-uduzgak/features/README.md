@@ -4,7 +4,7 @@ Run the corresponding `--feature` value from the repository root, using `scripts
 
 | Feature | Journey | Observable proof |
 | --- | --- | --- |
-| Accounts | Register, join two teams, reload, sign out across tabs, sign in | The isolated account restores both memberships |
+| Accounts | Register, join two teams, inspect People, move and search a team folder, reload, sign out across tabs, sign in | The isolated account restores both memberships |
 | [Workspace](workspace.md) | `workspace` | Project and Task persist; failed edit retains draft and retry succeeds |
 | [Board](board.md) | `board` | Status selector, pointer drag, safe Undo, recurrence and reload |
 | [Gantt](gantt.md) | `gantt` | Schedule, workweek, excluded dates, view switching and persistence |

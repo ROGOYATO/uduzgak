@@ -77,7 +77,7 @@ describe('BrowserApp Custom Field type migration', () => {
       />,
     )
     openTaskDetails('Task')
-    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
     await user.click(screen.getByRole('button', { name: 'Custom fields' }))
     await user.click(screen.getByLabelText('Edit custom field Score'))
 
@@ -144,7 +144,7 @@ describe('BrowserApp Custom Field type migration', () => {
       />,
     )
     openTaskDetails('Task')
-    await user.click(screen.getByRole("button", { name: "Workspace settings" }))
+    await user.click(screen.getByRole("button", { name: "Settings" }))
     await user.click(screen.getByRole('button', { name: 'Custom fields' }))
     await user.click(screen.getByLabelText('Edit custom field Score'))
 

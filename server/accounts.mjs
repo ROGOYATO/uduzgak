@@ -47,6 +47,7 @@ export function withAccounts(service, path) {
     CREATE TABLE IF NOT EXISTS sessions (
       hash TEXT PRIMARY KEY, username TEXT REFERENCES users(username), expires INTEGER NOT NULL
     );
+    CREATE INDEX IF NOT EXISTS team_members ON memberships(team, username);
     CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
   `)
   const teams = service.teams ?? [service]
@@ -105,6 +106,12 @@ export function withAccounts(service, path) {
       if (!user || user !== req.headers['x-account']) {reject(401)}
       const team = teams.find(entry => entry.info.id === req.headers['x-team'])
       if (!team || !db.prepare('SELECT 1 FROM memberships WHERE username=? AND team=?').get(user, team.info.id)) {reject(403)}
+      if (req.url === '/team/members') {
+        if (req.method !== 'GET') {reject(405)}
+        const members = db.prepare('SELECT username FROM memberships WHERE team=? ORDER BY username').all(team.info.id)
+        res.setHeader('Content-Type', 'application/json')
+        return res.end(JSON.stringify(members.map(row => row.username)))
+      }
       return team.handle(req, res, user)
     }
     const operation = action[1]

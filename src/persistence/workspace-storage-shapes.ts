@@ -707,6 +707,9 @@ function isValidTask(value: unknown): boolean {
 export function assertWorkspaceShape(workspace: unknown): asserts workspace is WorkspaceState {
   if (
     !isRecord(workspace) ||
+    (workspace.teamPlaces !== undefined && (!Array.isArray(workspace.teamPlaces) ||
+      !workspace.teamPlaces.every((item: unknown) => isRecord(item) && typeof item.id === 'string' && item.id &&
+        typeof item.folder === 'string' && validFolder(item.folder)))) ||
     (workspace.filePlaces !== undefined && (!Array.isArray(workspace.filePlaces) ||
       !workspace.filePlaces.every((item: unknown) => isRecord(item) && typeof item.id === 'string' && item.id &&
         validFolder(item.folder) && (item.projectId === undefined || typeof item.projectId === 'string')))) ||

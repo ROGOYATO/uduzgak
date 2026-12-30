@@ -31,7 +31,7 @@ describe('WorkspaceRoot Select custom fields', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
     openTaskDetails('Draft experiment plan')
-    await user.click(screen.getByRole('button', { name: 'Workspace settings' }))
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
     await user.click(screen.getByRole('button', { name: 'Custom fields' }))
 
     await user.type(screen.getByLabelText('Custom field name'), 'Phase')

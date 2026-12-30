@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react'
 
 const paths = {
+  teamFolder: 'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M8 18a4 4 0 0 1 8 0',
+  chat: 'M4 4h16v13H9l-5 4zM8 9h8M8 13h5',
   people: 'M15 21v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4a4 4 0 0 1 0 7m1 3a6 6 0 0 1 4 6',
   tag: 'M3 3h9l10 10-9 9L3 12zM8 8h.5',
   upload: 'M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5',

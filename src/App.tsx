@@ -1,11 +1,11 @@
 import { folderIndex } from './domain/page-folder'
 import { ItemActions } from './ItemActions'
-import type { Editor } from './ItemActions'
+import type { Editor, Organize } from './ItemActions'
 import { pagePath } from './PageTree'
 import { Pages, NewItem } from './Pages'
 import type { PageCommands } from './Pages'
 import { FileDialog, useLocalFiles } from './Files'
-import { Team, TeamLinks } from './Team'
+import { Team } from './Team'
 import { useTeams } from './TeamAccount'
 import { projectColorValue } from './domain/project-color'
 import { WorkflowControls } from './WorkflowBoard'
@@ -40,7 +40,7 @@ import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import type { WorkspaceMetadataCommands } from './WorkspaceMetadataPanels'
 import { useTaskTextEditing } from './TaskTextEditing'
 import { ShortcutGuide, useWorkspaceShortcuts, WorkspaceDialog } from './WorkspaceShortcuts'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { GanttViewControls } from './GanttViewControls'
 import { returnToTasks, WorkspaceSectionNavigation } from './WorkspaceSectionNavigation'
 import { WorkspaceProjectNavigation, WorkspaceProjectPicker } from './WorkspaceProjectNavigation'
@@ -94,9 +94,6 @@ export function App({
   onDeleteCustomFieldOption,
   onChangeTaskCustomFieldValue,
   onChangeTasksCustomFieldValue,
-  onCreatePerson,
-  onRenamePerson,
-  onDeletePerson,
   onChangeTaskAssignee,
   onChangeTasksAssignee,
   onCreateTag,
@@ -339,17 +336,18 @@ export function App({
       panel.scrollIntoView?.({ block: 'nearest' })
     }
   }, [manage])
-  const [editor, setEditor] = useState<Editor>()
+  const [popup, setPopup] = useState<Editor>()
+  const editor = popup?.target
+  const closePopup = useCallback(() => setPopup(undefined), [])
+  const organize: Organize = (target, anchor) => {
+    setPopup(previous => previous?.anchor === anchor && previous.target.kind === target.kind ? undefined : { target, anchor })
+  }
   const folders = useMemo(() => folderIndex({
     projects: state.projects, filePlaces: state.filePlaces, folders: state.folders, lists: state.lists, knowledgeDocuments: state.knowledgeDocuments,
   }), [state.projects, state.filePlaces, state.folders, state.lists, state.knowledgeDocuments])
-  const tree = { ...navigation, folders, files: local.files, openFile: local.select,
-    manage: (id: string) => {selectProject(id); setManage({ id })},
-    moveProject: (id: string, path?: string) => {
-      try {pageCommands?.movePage('project', id, path)} catch {setError('Could not move this project.')}
-    },
+  const tree = { ...navigation, teams: teams.sessions, teamPlaces: state.teamPlaces, folders, files: local.files, openFile: local.select,
     pages: state.knowledgeDocuments, colors: viewPreferences.projectColors,
-    areas, counts: index.listCounts, organize: pageCommands ? setEditor : undefined }
+    areas, counts: index.listCounts, organize: pageCommands ? organize : undefined }
   function createdProject() {
     returnToTasks()
     previousProjects.current = index.activeProjectIds
@@ -363,25 +361,24 @@ export function App({
 
   return (
     <>
-      <WorkspaceSectionNavigation create={pageCommands ? () => setEditor({ kind: 'new' }) : undefined} hasDataSettings={hasDataSettings} onSettings={() => settings.current?.showModal()}
+      <WorkspaceSectionNavigation create={pageCommands ? anchor => organize({ kind: 'new' }, anchor) : undefined} hasDataSettings={hasDataSettings} onSettings={() => settings.current?.showModal()}
         onAllProjects={() => {setShowProjects(true); updatePreferences({ projectView: 'all', listView: undefined })}}>
         <WorkspaceProjectNavigation {...tree} />
-        <TeamLinks sessions={teams.sessions} />
       </WorkspaceSectionNavigation>
-      {pageCommands && editor && (editor.kind === 'new'
-        ? <NewItem state={state} commands={pageCommands} select={selectProject} destination={editor.destination}
-            folders={folders} projectId={currentProject?.id} listFolder={focusedList?.folder} createdProject={createdProject} close={() => setEditor(undefined)} />
-        : <ItemActions item={editor} commands={pageCommands} folders={folders} organize={setEditor}
-            close={() => setEditor(undefined)} removed={() => {
+      {pageCommands && popup && editor && (editor.kind === 'new'
+        ? <NewItem anchor={popup.anchor} state={state} commands={pageCommands} select={selectProject} destination={editor.destination}
+            folders={folders} projectId={currentProject?.id} listFolder={focusedList?.folder} createdProject={createdProject} close={closePopup} />
+        : <ItemActions anchor={popup.anchor} manage={id => {selectProject(id); setManage({ id })}} item={editor} commands={pageCommands} folders={folders} organize={organize}
+            close={closePopup} removed={() => {
               if (editor.kind === 'list' && focusedList?.id === editor.id) {updatePreferences({ listView: undefined })}
               if (editor.kind === 'page' && window.location.hash === '#' + pagePath(editor.id)) {window.location.hash = 'workspace-pages'}
             }} />)}
-      {pageCommands && <Pages files={local.files} openFile={local.select} fileError={local.error} state={state} commands={pageCommands} organize={setEditor} select={selectProject}>
+      {pageCommands && <Pages teams={teams.sessions} files={local.files} openFile={local.select} fileError={local.error} state={state} commands={pageCommands} organize={organize} select={selectProject}>
         <WorkspaceProjectNavigation {...tree} expanded />
       </Pages>}
       {local.selected && pageCommands && <FileDialog item={local.selected} state={state} commands={pageCommands}
         folders={folders} close={() => local.select(undefined)} />}
-      <Team teams={teams} />
+      <Team teams={teams} places={state.teamPlaces} />
       <main style={taskIconMasks} data-view={taskViewMode} id="workspace-content" tabIndex={-1}
         data-empty={firstProject ? 'workspace' : noTasks ? 'tasks' : undefined}
         className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
@@ -391,7 +388,7 @@ export function App({
         <div className="view-heading">{currentProject
           ? <span className="project-dot" aria-hidden="true" style={{ backgroundColor: projectColorValue(currentProject.id, viewPreferences.projectColors) }} />
           : <WorkspaceIcon name="folder" />}{currentProject?.name ?? 'Tasks'}{focusedList ? <><WorkspaceIcon name="chevron" />{focusedList.name}</> : null}</div>
-        <nav aria-label="Workspace navigation" className="workspace-navigation">
+        <nav aria-label="Task views" className="workspace-navigation">
           <a href="#workspace-filters" onClick={() => setShowTaskFilters(true)}>Task filters</a>
           <a href="#workspace-projects" onClick={() => setShowProjects(true)}>Projects</a>
         </nav>
@@ -439,7 +436,7 @@ export function App({
           Select all visible tasks
         </label>
         {activeProjects.length > 0 && activeTasks.length === 0 ? (
-          <p role="status" aria-label="No tasks in workspace">No tasks yet. Add a task to a project below.</p>
+          <p role="status" aria-label="No tasks yet">No tasks yet. Add a task to a project below.</p>
         ) : null}
         {matchCount === 0 && activeTasks.length > 0 ? (
           <div role="status" aria-label="No matching tasks">
@@ -492,7 +489,7 @@ export function App({
 
 
       {activeProjects.length === 0 ? (
-        <div role="status" aria-label="Empty workspace guidance" className="workspace-empty-guidance">
+        <div role="status" aria-label="Getting started" className="workspace-empty-guidance">
           <FirstStep project>{creator}</FirstStep>
           {!creator ? <a id="project-create" href="#project-create">Go to project creation</a> : null}
         </div>
@@ -672,13 +669,12 @@ export function App({
         </TaskDetailPanel>
       ) : null}
     </main>
-      <WorkspaceDialog dialog={settings} id="workspace-setup" title="Workspace settings" closeLabel="Close settings">
+      <WorkspaceDialog dialog={settings} id="workspace-setup" title="Settings" closeLabel="Close settings">
         {error ? <p>{error}</p> : null}
         <WorkspaceMetadataPanels
           areas={areas}
           activeProjects={activeProjects}
           customFields={customFields}
-          people={people}
           tags={tags}
           setError={setError}
           clearTaskFieldDrafts={customFieldEditing.clearField}
@@ -687,18 +683,15 @@ export function App({
           onConfigureCustomFieldFormula={onConfigureCustomFieldFormula}
           onCreateArea={onCreateArea}
           onCreateCustomField={onCreateCustomField}
-          onCreatePerson={onCreatePerson}
           onCreateTag={onCreateTag}
           onDeleteArea={onDeleteArea}
           onDeleteCustomField={onDeleteCustomField}
           onDeleteCustomFieldOption={onDeleteCustomFieldOption}
-          onDeletePerson={onDeletePerson}
           onDeleteTag={onDeleteTag}
           onMoveArea={onMoveArea}
           onRenameArea={onRenameArea}
           onRenameCustomField={onRenameCustomField}
           onRenameCustomFieldOption={onRenameCustomFieldOption}
-          onRenamePerson={onRenamePerson}
           onRenameTag={onRenameTag}
         />
       </WorkspaceDialog>

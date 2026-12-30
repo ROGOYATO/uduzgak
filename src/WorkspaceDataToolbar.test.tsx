@@ -5,7 +5,7 @@ import { WorkspaceDataToolbar } from './WorkspaceDataToolbar'
 
 it('TDD 707: export and import belong to the named workspace data toolbar', () => {
   render(<WorkspaceDataToolbar onExport={vi.fn()} onImport={vi.fn()} error={null} />)
-  const toolbar = screen.getByRole('region', { name: 'Workspace data' })
+  const toolbar = screen.getByRole('region', { name: 'Local data' })
   expect(toolbar).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Export backup' })).toBeTruthy()
   expect(screen.getByLabelText('Import backup')).toBeTruthy()

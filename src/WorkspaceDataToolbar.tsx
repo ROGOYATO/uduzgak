@@ -10,9 +10,9 @@ export interface WorkspaceDataToolbarProps {
 
 export function WorkspaceDataToolbar({ onExport, onImport, error, children }: WorkspaceDataToolbarProps) {
   return (
-    <section aria-label="Workspace data" className="workspace-data-toolbar">
+    <section aria-label="Local data" className="workspace-data-toolbar">
       <h2><WorkspaceIcon name="download" />Backups</h2>
-      <p>Save your workspace and views as an unencrypted JSON file. File contents and team channels are excluded.</p>
+      <p>Save local data and views as an unencrypted JSON file. File contents and team channels are excluded.</p>
       <div className="workspace-data-toolbar-actions">
         <button type="button" onClick={onExport}>Export backup</button>
         <label htmlFor="backup-import-file" className="import-backup"><WorkspaceIcon name="upload" />Import backup</label>

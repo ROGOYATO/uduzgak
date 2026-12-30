@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { TeamBranch } from './TeamDirectory'
+import type { Session } from './team-api'
+import type { WorkspaceState } from './domain/workspace'
 import type { TreeFile } from './Files'
-import { FolderPicker } from './ItemActions'
+import { Actions } from './ItemActions'
 import type { Folders, Organize } from './ItemActions'
 import { PageTree, pagePath } from './PageTree'
 import { section, useFragment } from './WorkspaceSectionNavigation'
@@ -22,10 +24,10 @@ interface ProjectSelection {
 }
 
 interface ProjectNavigationProps extends ProjectSelection {
+  teams?: Array<Session>
+  teamPlaces?: WorkspaceState['teamPlaces']
   files?: Array<TreeFile>
   openFile?: (file: TreeFile) => void
-  manage?: (id: string) => void
-  moveProject?: (id: string, path?: string) => void
   folders?: Folders
   organize?: Organize
   expanded?: boolean
@@ -40,8 +42,7 @@ function projectLabel(project: Project, count: number) {
 }
 
 /** The desktop project tree and narrow-screen picker use the same selection. */
-export function WorkspaceProjectNavigation({ files, openFile, manage, moveProject, folders, organize, expanded, pages = [], colors, areas, projects, selected, listId, listsByProject, counts, countTasks, onSelect }: ProjectNavigationProps) {
-  const [menu, setMenu] = useState<string>()
+export function WorkspaceProjectNavigation({ teams = [], teamPlaces, files, openFile, folders, organize, expanded, pages = [], colors, areas, projects, selected, listId, listsByProject, counts, countTasks, onSelect }: ProjectNavigationProps) {
   const active = useFragment()
   const projectIds = new Set(projects.map(project => project.id))
   const byProject = new Map<string | undefined, Array<TreeFile>>()
@@ -71,6 +72,17 @@ export function WorkspaceProjectNavigation({ files, openFile, manage, moveProjec
     else {groups.set(key, [project])}
   }
 
+  const rootTeams = []
+  const places = new Map(teamPlaces?.map(item => [item.id, item.folder]))
+  for (const team of teams) {
+    const path = places.get(team.id)
+    const folder = path && folders?.get(undefined)?.has(path) ? path : undefined
+    const row = <TeamBranch key={'team-' + team.id} team={team} folder={folder} active={active}
+      expanded={expanded} organize={organize} />
+    if (folder) {nested.push({ folder, row, current: active.startsWith('workspace-team/' + team.id + '/') })}
+    else {rootTeams.push(row)}
+  }
+
   function projectButton(project: Project) {
     const count = countTasks(project.id)
     const projectFiles = byProject.get(project.id)
@@ -85,32 +97,12 @@ export function WorkspaceProjectNavigation({ files, openFile, manage, moveProjec
         <span>{project.name}</span>{count > 0 ? <small>{count}</small> : null}
       </button>
     )
-    return <div className="tree-node" key={project.id} onKeyDown={event => {
-      if (event.key === 'Escape' && menu === project.id) {
-        setMenu(undefined)
-        event.currentTarget.querySelector<HTMLButtonElement>('.project-menu-toggle')?.focus()
-      }
-    }}>
+    return <div className="tree-node" key={project.id}>
       {button}
       {organize && <button type="button" title="New item in project" aria-label={'Add to ' + project.name} className="project-add"
-        onClick={() => organize({ kind: 'new', destination: { projectId: project.id } })}><WorkspaceIcon name="plus" /></button>}
-      {manage && <button type="button" className="project-menu-toggle" aria-label={'Project menu for ' + project.name}
-        title="Project menu" aria-expanded={menu === project.id} onClick={() => setMenu(menu === project.id ? undefined : project.id)}>
-        <WorkspaceIcon name="more" /></button>}
-      {menu === project.id && <div className="project-menu">
-        <button type="button" onClick={() => {setMenu(undefined); manage?.(project.id)}}>
-          <WorkspaceIcon name="settings" />Manage project
-        </button>
-        {folders?.get(undefined)?.size && moveProject ? <form onSubmit={event => {
-          event.preventDefault()
-          const path = String(new FormData(event.currentTarget).get('folder') ?? '')
-          moveProject(project.id, path || undefined)
-          setMenu(undefined)
-        }}>
-          <FolderPicker folders={folders} folder={project.folder} />
-          <button type="submit">Move project</button>
-        </form> : null}
-      </div>}
+        aria-haspopup="dialog" onClick={event => organize({ kind: 'new', destination: { projectId: project.id } }, event.currentTarget)}>
+        <WorkspaceIcon name="plus" /></button>}
+      <Actions item={{ kind: 'project', id: project.id, name: project.name, folder: project.folder }} organize={organize} />
       {paths?.size || lists.length || projectPages.length || projectFiles?.length ? (
         <details open={expanded || selected === project.id || projectPages.some(page => active === pagePath(page.id)) || undefined}>
           <summary aria-label={`Items in ${project.name}`} title="Toggle items"><WorkspaceIcon name="chevron" /></summary>
@@ -132,7 +124,8 @@ export function WorkspaceProjectNavigation({ files, openFile, manage, moveProjec
           ) : null
         })}
         {groups.get(undefined)?.map(projectButton)}
-        {(documents.has(undefined) || folders?.has(undefined) || byProject.has(undefined)) && <PageTree projects={nested} files={byProject.get(undefined)} openFile={openFile} paths={folders?.get(undefined)} expanded={expanded} organize={organize} pages={documents.get(undefined) ?? []} active={active} />}
+        {rootTeams}
+        {(documents.has(undefined) || folders?.has(undefined) || byProject.has(undefined)) && <PageTree nodes={nested} files={byProject.get(undefined)} openFile={openFile} paths={folders?.get(undefined)} expanded={expanded} organize={organize} pages={documents.get(undefined) ?? []} active={active} />}
       </nav>
   )
 }

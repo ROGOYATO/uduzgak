@@ -32,7 +32,7 @@ function ServerCheck({ onCheck }: StorageConnectionPanelProps) {
         .catch(() => setStatus('Connection failed. Check server URL and access permissions.'))
         .finally(() => setChecking(false))
     }}>
-      <p>Connection test only. Your workspace stays on this device.</p>
+      <p>Connection test only. Your data stays on this device.</p>
       <label htmlFor="storage-server-url">Server URL</label>
       <input id="storage-server-url" type="url" value={url} placeholder="https://sync.example.org"
         disabled={checking} onChange={event => {setUrl(event.target.value); setStatus('')}} />

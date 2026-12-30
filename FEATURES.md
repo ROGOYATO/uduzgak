@@ -14,7 +14,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 | Task fields | Status, priority, description, start/due dates, project and list |
 | Task details | Rename inline in List and Board. Select a task by its title to open one contextual editor with status, priority, dates, title and description, relationships, assignments, fields, subtasks, checklist, time, attachments, recurrence and placement. Navigate between parent and child tasks in the panel. Drafts survive task and view switching. |
 | Checklists | Create, edit, reorder, complete, reopen, delete and completion count |
-| Tags and People | Multiple local assignments; deleted definitions remove affected references |
+| Tags | Label and filter tasks. Existing local assignment labels are separate from team membership. |
 | Custom fields | Text, number, checkbox, select, date and read-only numeric formula; option IDs, type migration, typed filtering and sorting |
 | Relationships | Directional blocks, duplicates and references; symmetric related; inverse summaries; dependency-cycle rejection |
 | Recurrence | Completion creates a new daily, weekly or monthly occurrence; positive interval and due date required |
@@ -24,7 +24,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 
 ## Views and productivity
 
-The **/** root brings projects, folders, notes, documents, lists and local files together. Use **+** to add an item. Select the logo to see tasks across projects. The project menu opens directly below its row. The desktop logo and collapse control stay in place when the sidebar changes width.
+The **/** root brings projects, folders, notes, documents, lists and local files together. Use **+** to add an item. Select the logo to see tasks across projects. New item and quick actions open beside their trigger. Manage project opens the full project editor. The desktop logo and collapse control stay in place when the sidebar changes width.
 
 Use **Shift+N** for task entry, **Shift+F** to toggle filters and **?** for shortcuts. In a task description, Ctrl+Enter or Cmd+Enter saves the draft. The toolbar includes saved views and filter sets, and individual active filters can be removed directly.
 
@@ -50,7 +50,7 @@ returns focus to the button. Cards preview two lines of the description.
 | Bulk actions | Edit status and priority directly. On narrow screens, More fields reveals dates, tags, people, custom fields and project/list moves. Selection changes cancel pending delete confirmation. Archive, restore and delete apply to the selected visible tasks. |
 | Templates | Preview saved lists, tasks, subtasks and checklists before copying. Choose a destination for Task templates. Copies receive fresh IDs. |
 | Root folder | Search projects, local files, task lists, documents and notes by name or page text. Create folders up to six levels deep, including empty ones. The row menu creates nested items, renames or moves a whole branch and removes folders while keeping their contents one level up. Deleting a list keeps its tasks in the project. Export text, move pages between projects and edit titles in place. |
-| Teams | Register with a team key. Accounts keep multiple memberships after sign-out. Sessions last 30 days. Try a keyless local demo shared across tabs until the server restarts. Each has its own channels, shared checklist, file index and in-app video meetings. A team key gives access to everything in that team. Personal projects remain local. |
+| Teams | Register with a team key. Accounts keep multiple memberships after sign-out. Sessions last 30 days. Try a keyless local demo shared across tabs until the server restarts. Each team is a folder with Chat, Tasks, Files and People. Search and move its local shortcut under /. The server checks membership before returning the member list or shared content. A team key gives access to everything in that team. Personal projects remain local. |
 
 List, Board, Calendar, Timeline, activity history and relationship targets share previous, next and direct page controls.
 

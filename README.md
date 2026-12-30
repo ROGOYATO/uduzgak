@@ -34,7 +34,7 @@ and [PRODUCT.md](PRODUCT.md) for the confirmed product direction.
 
 ## Team and files
 
-Select **/** to browse and search the folder tree. The **+** opens the item picker for projects, folders, lists, notes, documents and files. Open a folder’s **… → New item here** to add content inside it. Lists belong to projects. The project menu immediately below its row lets you move the project to another folder or open its settings. Click the logo to return to tasks across projects.
+Select **/** to browse and search the folder tree. The **+** opens the item picker for projects, folders, lists, notes, documents and files. Open a folder’s **… → New item here** to add content inside it. Lists belong to projects. The **+**, **New item** and **…** menus open next to their buttons. Use **Manage project** for advanced settings. Click the logo to return to tasks across projects.
 
 **Remove folder** moves its contents up one level. **Delete list** asks for confirmation and leaves its tasks in the project. Drop files at the root or choose **File** in the picker. Select a file to preview, move, download or delete it. Remove task attachment links before deleting a file.
 
@@ -44,6 +44,8 @@ For a quick local trial, start `npm run dev` with Node 24 and open **Join team �
 
 Use **Join team → Create account** with a username, a password of 12–256 characters and a key for the first team. The local host prints a key in the terminal unless configured below. Use **Join team** again to add another team. On a different browser, select **Sign in** with the same username and password on the same host.
 
+- Each team appears in **/** as a shared folder. Expand it for **Chat**, **Tasks**, **Files** and **People**. The member list is available to signed-in members. The temporary demo has no permanent members.
+- Use **… → Move to…** to place a team in a local folder. This only changes its shortcut on this device. It does not grant access to the parent folder or share local files.
 - A browser session lasts 30 days. **Sign out** ends that browser session and retains membership. **Leave team** removes membership and requires a key to rejoin. There is no password recovery yet.
 - The server stores salted scrypt password hashes, memberships and hashed session identifiers in `accounts.sqlite` under `TEAM_DIR` (default `~/.uduzgak`). It sends the session in an HttpOnly cookie. Signing out leaves local tasks, documents and files in that browser profile. Use separate browser profiles on shared devices.
 - Each team has channels, shared tasks, files and Meet. Enter sends a message. Shift+Enter adds a line. Files uploaded to the team file index are posted to #general. All members have equal access. Any holder of the key can register or join. Rotating the key changes future admission and keeps existing memberships.
@@ -87,9 +89,8 @@ Sizes measure UTF-8 JSON payloads and exclude browser storage overhead.
 
 Room packets, clocks and queued encrypted changes use separate local IndexedDB
 storage. Backups cover the Workspace and view preferences, not Room credentials,
-encrypted queues or remote caches. Local People are assignment labels, not
-authenticated accounts. Remote preview does not apply changes or automatically
-synchronize the Workspace.
+encrypted queues or remote caches. Existing local assignment labels remain separate from team accounts.
+Remote preview does not apply changes or automatically synchronize local data.
 
 - [Local-first design and remaining synchronization work](docs/LOCAL_FIRST_P2P.md)
 - [Self-hosted CouchDB API](docs/SELF_HOSTED_NOSQL.md)

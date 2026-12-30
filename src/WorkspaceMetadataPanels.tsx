@@ -8,9 +8,6 @@ import type { MoveDirection } from './domain/manual-order'
 import type { WorkspaceState } from './domain/workspace'
 
 export interface WorkspaceMetadataCommands extends CustomFieldDefinitionCommands {
-  onCreatePerson?: (name: string) => void | boolean
-  onRenamePerson?: (personId: string, name: string) => void | boolean
-  onDeletePerson?: (personId: string) => void | boolean
   onCreateTag?: (name: string) => void | boolean
   onRenameTag?: (tagId: string, name: string) => void | boolean
   onDeleteTag?: (tagId: string) => void | boolean
@@ -29,7 +26,6 @@ type NameCollectionCommands = {
 }
 const collectionLabels = {
   area: { title: 'Areas', singular: 'Area', empty: 'No areas yet.', hint: 'Group related projects in the sidebar.' },
-  person: { title: 'People', singular: 'Person', empty: 'No people yet.', hint: 'Assign tasks to local names. Adding someone here does not send an invitation.' },
   tag: { title: 'Tags', singular: 'Tag', empty: 'No tags yet.', hint: 'Label tasks across projects and filter them by tag.' },
 }
 
@@ -78,16 +74,14 @@ interface WorkspaceMetadataPanelsProps extends WorkspaceMetadataCommands {
   areas: NonNullable<WorkspaceState['areas']>
   activeProjects: WorkspaceState['projects']
   customFields: NonNullable<WorkspaceState['customFields']>
-  people: NonNullable<WorkspaceState['people']>
   tags: NonNullable<WorkspaceState['tags']>
   setError: MetadataError
   clearTaskFieldDrafts: (fieldId: string) => void
 }
 
 export function WorkspaceMetadataPanels({
-  areas, activeProjects, customFields, people, tags, setError, clearTaskFieldDrafts,
+  areas, activeProjects, customFields, tags, setError, clearTaskFieldDrafts,
   onCreateArea, onRenameArea, onDeleteArea, onMoveArea,
-  onCreatePerson, onRenamePerson, onDeletePerson,
   onCreateTag, onRenameTag, onDeleteTag,
   ...customFieldCommands
 }: WorkspaceMetadataPanelsProps) {
@@ -98,7 +92,6 @@ export function WorkspaceMetadataPanels({
   const sections = [
     { id: 'area', title: 'Areas', icon: 'folder', count: areas.length, available: onCreateArea },
     { id: 'fields', title: 'Custom fields', icon: 'table', count: customFields.length, available: customFieldCommands.onCreateCustomField },
-    { id: 'person', title: 'People', icon: 'people', count: people.length, available: onCreatePerson },
     { id: 'tag', title: 'Tags', icon: 'tag', count: tags.length, available: onCreateTag },
   ] as const
   const [selected, setSelected] = useState<typeof sections[number]['id']>('area')
@@ -122,10 +115,6 @@ export function WorkspaceMetadataPanels({
       <div hidden={current?.id !== 'fields'}>
         <CustomFieldDefinitions fields={customFields} setError={setError} clearTaskFieldDrafts={clearTaskFieldDrafts}
           {...customFieldCommands} />
-      </div>
-      <div hidden={current?.id !== 'person'}>
-        <NamedCollection kind="person" entries={people} create={onCreatePerson} rename={onRenamePerson}
-          remove={onDeletePerson} setError={setError} />
       </div>
       <div hidden={current?.id !== 'tag'}>
         <NamedCollection kind="tag" entries={tags} create={onCreateTag} rename={onRenameTag}

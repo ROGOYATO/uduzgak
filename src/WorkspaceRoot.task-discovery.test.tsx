@@ -46,7 +46,7 @@ describe('local task discovery', () => {
   })
   it('distinguishes an empty project from filtered-out tasks', () => {
     fixture(false)
-    const empty = screen.getByRole('status', { name: 'No tasks in workspace' })
+    const empty = screen.getByRole('status', { name: 'No tasks yet' })
     expect(empty.textContent).toContain('No tasks yet')
     expect(screen.queryByRole('status', { name: 'No matching tasks' })).toBeNull()
   })

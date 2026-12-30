@@ -19,7 +19,7 @@ if (!rootElement) {
 }
 
 const root = createRoot(rootElement)
-root.render(<main role="status">Opening workspace…</main>)
+root.render(<main role="status">Opening uduzgak…</main>)
 try {
   const database = await openWorkspaceDatabase()
   root.render(<StrictMode><DeviceWorkspace database={database} /></StrictMode>)
@@ -27,7 +27,7 @@ try {
   root.render(
     <main>
       <h1>uduzgak</h1>
-      <p role="alert">Could not open browser storage. Allow site storage and close other workspace tabs, then retry.</p>
+      <p role="alert">Could not open browser storage. Allow site storage and close other uduzgak tabs, then retry.</p>
       <button type="button" onClick={() => location.reload()}>Retry</button>
     </main>,
   )

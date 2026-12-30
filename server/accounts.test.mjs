@@ -77,6 +77,24 @@ it('enforces membership, binds authors to the signed-in account and expires sess
   db.close()
   expect((await send('tasks', cookie, undefined, headers)).status).toBe(401)
 })
+it('only returns usernames from the requested team to current members', async () => {
+  const first = await send('account/register', '', registration)
+  const ada = session(first)
+  const design = (await first.json()).teams[0].id
+  const second = await send('account/register', '', { ...registration, username: 'BoB', key: keys.Research })
+  const bob = session(second)
+  const research = (await second.json()).teams[0].id
+  const members = (cookie, user, team) => send('members', cookie, undefined, { 'X-Account': user, 'X-Team': team })
+  expect((await members('', 'ada', design)).status).toBe(401)
+  expect((await members(ada, 'ada', research)).status).toBe(403)
+  expect(await (await members(ada, 'ada', design)).json()).toEqual(['ada'])
+  await send('account/join', bob, { username: 'bob', key: keys.Design })
+  expect(await (await members(ada, 'ada', design)).json()).toEqual(['ada', 'bob'])
+  expect(await (await members(bob, 'bob', research)).json()).toEqual(['bob'])
+  await send('account/leave', bob, { username: 'bob', team: design })
+  expect((await members(bob, 'bob', design)).status).toBe(403)
+  expect(await (await members(ada, 'ada', design)).json()).toEqual(['ada'])
+})
 it('checks origin, invitation and credentials before creating sessions', async () => {
   const path = 'account/register'
   expect((await send(path, '', registration, { Origin: 'https://example.org' })).status).toBe(403)

@@ -95,32 +95,33 @@
 .root-header button { border: none; background: transparent; color: var(--muted); padding: 7px }
 .project-directory > .workspace-project-tree { margin-top: 0 }
 .workspace-project-tree > .page-tree { margin: 0; padding: 0; border: none }
-.team-links { margin: 14px 0 10px; border-top: 1px solid var(--line); padding-top: 12px }
-.team-links a:last-child { color: var(--muted) }
-.team-links b { width: 20px; height: 20px; flex: none; border-radius: 6px; display: grid; place-items: center; color: var(--accent); background: var(--tint); font-size: 12px }
-.team-links span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.team > nav { display: flex; gap: 16px; border-bottom: 1px solid var(--line) }
-.team > nav a { padding: 6px 4px 10px; font-weight: 600; color: var(--muted) }
-.team > nav a[aria-current] { color: var(--accent); box-shadow: inset 0 -2px }
+.team-branch > .workspace-project-choice { padding-right: 34px }
+.team-branch > .workspace-project-choice svg { flex: none; color: var(--accent) }
+.team-branch > .item-actions { position: absolute; right: 0; top: 4px }
+.root-directory .team-branch > .item-actions { top: 7px }
+.team-branch .page-tree a[aria-current] { background: var(--tint); color: var(--accent) }
+.team-members h3 { margin: 0 0 10px; color: var(--muted); font-size: 13px; font-weight: 500 }
+.team-members small { color: var(--muted); font-weight: 500 }
+.team-members li { flex-wrap: nowrap }
+.team-members li span { overflow-wrap: anywhere }
+.team-members li small { margin: 0 0 0 auto; color: var(--accent) }
+.team-path { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-right: auto; overflow-wrap: anywhere }
+.team-path > a, .team-path strong svg { color: var(--muted) }
+.team-path h2 a { font: inherit; color: inherit }
+.team-path a:hover { color: var(--accent) }
+.team-path strong { display: inline-flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 550 }
+.team-contents { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px }
+.team-contents a { display: flex; align-items: center; gap: 12px; padding: 14px; color: var(--ink); border-radius: 8px; font-size: 14px }
+.team-contents a:hover { background: var(--tint) }
+.team-contents svg:first-child { color: var(--accent) }
+.team-contents svg:last-child { margin-left: auto; color: var(--muted); width: 14px }
 .team-chat:not([hidden]) { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0 }
 .team .hub-list label { font-size: 14px; color: var(--ink) }
 .team .hub-list input[type=checkbox] { min-height: 0 }
 .team .hub-list s { color: var(--muted) }
-.workspace-setup.new-item { width: min(464px, 93vw); padding: clamp(14px, 4vw, 22px) }
-.new-item .settings-heading button { background: transparent; border: 0 }
-.new-item .item-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 16px 0 }
-.item-types button { display: flex; flex-direction: column; gap: 6px; padding: 10px 2px; font-size: 12px }
-.item-types button[aria-pressed=true] { color: var(--accent); border-color: var(--accent); background: var(--tint) }
-.workspace-setup.new-item form { gap: 14px; margin-bottom: 0 }
-.new-item form :is(input,select) { width: 100%; padding: 10px }
-.new-item form button[type=submit] { justify-self: end; background: #6642dc; color: white; border-color: transparent }
 @container sidebar (max-width: 60px) {
   .root-header { flex-direction: column; margin: 0 }
   .root-header button { width: 100% }
-  .team-links { margin-top: 8px; padding-top: 8px }
-}
-@media (max-width: 455px) {
-  .new-item .item-types { grid-template-columns: repeat(3, 1fr) }
 }
 .demo-choice { display: grid; gap: 7px; padding-top: 14px; border-top: 1px solid var(--line) }
 .demo-choice button { color: var(--accent); background: var(--tint); font-weight: 600 }
@@ -150,18 +151,8 @@
 .root-directory .workspace-project-tree button:is(.item-actions,.project-add) { width: 32px; min-height: 32px }
 .root-directory .item-row > a:hover { background: var(--paper) }
 .root-directory .folder-row > details > summary { padding-right: 36px }
-.workspace-setup.new-item label { display: grid; gap: 6px }
-.workspace-setup.organizer { width: min(360px,92vw) }
 .folder-picker { min-width: 0 }
 .folder-picker small { display: block; margin-top: 6px; color: var(--muted); line-height: 1.5 }
-.organizer .settings-heading button { flex: none }
-.organizer .settings-heading { flex-wrap: nowrap; align-items: flex-start; border-bottom: 1px solid var(--line); padding-bottom: 10px; gap: 12px }
-.organize-menu { display: grid; gap: 2px; padding-top: 8px }
-.organize-menu button { background: transparent; justify-content: flex-start; padding: 10px; border: 0 }
-.organize-menu button.remove-item { color: #c12443 }
-[data-theme=dark] .organize-menu button.remove-item { color: #ff97a9 }
-.organize-confirm { display: flex; justify-content: flex-end; gap: 10px }
-.new-item form .organize-confirm button.remove-item { background: #c12443 }
 .page-paper .folder-location { justify-self: start; border: 0; background: var(--paper); max-width: 100%; color: var(--muted); text-align: left }
 @media (max-width: 600px) {
   .root-directory { padding: 6px }
@@ -177,16 +168,6 @@
 .tree-node > .project-menu-toggle { right: 0 }
 .tree-node:has(> .project-menu-toggle) > .project-add { right: 26px }
 .tree-node > .project-menu-toggle:is(:hover,[aria-expanded=true]) { background: var(--tint); color: var(--accent) }
-.project-menu {
-  background: var(--surface); padding: 5px; border-radius: 8px; border: 1px solid var(--line);
-  display: grid; gap: 6px; max-width: 350px;
-}
-.project-menu button { width: 100%; font-size: 13px; justify-content: start; background: transparent; border: 0 }
-.project-menu button[type=submit] { justify-content: center; background: #6642dc; color: white }
-.project-menu button[type=button]:hover { background: var(--paper) }
-.project-menu form, .project-menu label { display: grid; gap: 4px }
-.project-menu select { width: 100% }
-.project-menu form { border-top: 1px solid var(--line); padding: 6px 4px 0 }
 .root-directory .tree-node:has(> .project-menu-toggle) > .project-add { right: 30px }
 .root-directory .tree-node:has(> .project-menu-toggle) > .workspace-project-choice { padding-right: 64px }
 .file-location { justify-content: flex-start; margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px }
@@ -205,3 +186,39 @@
 .root-directory .tree-node > .workspace-project-choice { min-height: 38px }
 .root-directory .tree-node > .project-menu-toggle { top: 9px }
 .root-directory .tree-node > .project-add { top: 7px }
+
+/* One floating surface for tree actions and their short forms. */
+.item-popover {
+  position: fixed; z-index: 32; width: 206px; overflow: auto; overscroll-behavior: contain;
+  padding: 5px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface);
+  box-shadow: 0 8px 28px #18143824, 0 2px 6px #1814380f;
+}
+.item-popover header { display: flex; align-items: center; gap: 6px; padding: 3px 2px 4px 10px }
+.item-popover header strong { flex: 1; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.item-popover header button { padding: 5px; color: var(--muted); background: transparent; border: none }
+.item-popover header svg { width: 15px; height: 15px }
+.item-popover header button:first-child svg { transform: rotate(180deg) }
+.item-choices { display: grid; gap: 2px }
+.item-choices button {
+  gap: 10px; justify-content: flex-start; font-weight: 500; font-size: 13px;
+  border: 0; background: transparent; padding: 8px 10px;
+}
+.item-choices svg { color: var(--muted); width: 16px; height: 16px }
+.item-choices .separated { margin-top: 5px; box-shadow: 0 -4px var(--surface), 0 -5px var(--line) }
+.item-choices .remove-item, .item-choices .remove-item svg { color: #bc2142 }
+[data-theme=dark] .item-choices .remove-item, [data-theme=dark] .item-choices .remove-item svg { color: #ff97a9 }
+.item-popover :is(header,.item-choices) button:is(:hover,:focus-visible),
+button[aria-haspopup=dialog][aria-expanded=true]:not(.primary) { color: var(--accent); background: var(--tint) }
+.item-choices button:is(:hover,:focus-visible) svg { color: inherit }
+.item-popover:has(form) { width: 274px; padding: 9px }
+.item-popover:has(form) header { padding: 0 0 7px }
+.item-popover:has(form) strong { color: var(--ink); font-size: 13px }
+.item-popover form { display: grid; gap: 10px; padding: 2px 3px 3px }
+.item-popover label { display: grid; gap: 5px }
+.item-popover :is(input,select) { width: 100% }
+.item-popover .organize-confirm { display: flex; justify-content: flex-end; gap: 8px }
+.item-popover button[type=submit] { background: #6642dc; color: white; border: none; min-height: 34px }
+.item-popover button[type=submit].remove-item { background: #c12443 }
+@media (pointer: coarse) {
+  .item-choices button, .item-popover form button { min-height: 42px }
+}

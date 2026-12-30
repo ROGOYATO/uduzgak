@@ -50,7 +50,7 @@ function ThemeSwitch() {
 }
 
 interface SidebarProps {
-  create?: () => void
+  create?: (anchor: HTMLButtonElement) => void
   children: React.ReactNode
   hasDataSettings?: boolean
   onAllProjects: () => void
@@ -70,7 +70,7 @@ export function WorkspaceSectionNavigation({ children, create, hasDataSettings =
   }, [active, fragment])
   return (
     <>
-      <a className="skip-link" href={`#${active}`}>Skip to workspace content</a>
+      <a className="skip-link" href={`#${active}`}>Skip to content</a>
       <div className="workspace-sidebar" data-section={active} data-collapsed={collapsed}>
         <header className="workspace-app-header">
           <a href="#workspace-content" onClick={onAllProjects} title="Tasks" aria-label="Tasks">
@@ -82,23 +82,26 @@ export function WorkspaceSectionNavigation({ children, create, hasDataSettings =
             <h1>uduzgak</h1>
           </a>
         </header>
-        <nav aria-label="Workspace sections" className="workspace-section-nav">
+        <nav aria-label="Main menu" className="workspace-section-nav">
           <div className="project-directory">
             <div className="root-header">
               <a title="Root folder" aria-label="Root folder" href="#workspace-pages" aria-current={fragment === 'workspace-pages' ? 'page' : undefined}>
                 <WorkspaceIcon name="folder" /><span>/</span>
               </a>
-              {create && <button type="button" title="New item" aria-label="New item" aria-haspopup="dialog" onClick={create}>
+              {create && <button type="button" title="New item" aria-label="New item" aria-haspopup="dialog" onClick={event => create(event.currentTarget)}>
                 <WorkspaceIcon name="plus" /></button>}
             </div>
             {children}
           </div>
           <div className="sidebar-tools">
+            <a title="Join team" aria-label="Join team" href="#workspace-team" aria-current={fragment === 'workspace-team' ? 'page' : undefined}>
+              <WorkspaceIcon name="people" /><span>Join team</span>
+            </a>
             {hasDataSettings && <a title="Data & sync" aria-label="Data & sync" href="#workspace-data-sync"
               aria-current={active === 'workspace-data-sync' ? 'page' : undefined}>
               <WorkspaceIcon name="workspace-data-sync" /><span>Data &amp; sync</span>
             </a>}
-            <button className="setup-trigger" type="button" onClick={onSettings} aria-haspopup="dialog" aria-label="Workspace settings" title="Workspace settings">
+            <button className="setup-trigger" type="button" onClick={onSettings} aria-haspopup="dialog" aria-label="Settings" title="Settings">
               <WorkspaceIcon name="settings" /><span>Settings</span>
             </button>
             <ThemeSwitch />

@@ -92,7 +92,7 @@ it('shows a readable error when saved workspace data is invalid', () => {
   )
 
   expect(screen.getByRole('alert').textContent).toContain(
-    'Saved workspace could not be loaded.',
+    'Saved data could not be loaded.',
   )
 })
 
@@ -113,7 +113,7 @@ it('lets a user reset invalid saved workspace data', async () => {
   )
 
   await user.click(
-    screen.getByRole('button', { name: 'Reset saved workspace' }),
+    screen.getByRole('button', { name: 'Reset saved data' }),
   )
 
   expect(screen.getByText('No projects yet.')).toBeTruthy()
@@ -355,7 +355,7 @@ it('resets view preferences when invalid workspace data is reset', async () => {
   )
 
   await user.click(
-    screen.getByRole('button', { name: 'Reset saved workspace' }),
+    screen.getByRole('button', { name: 'Reset saved data' }),
   )
 
   expect(loadViewPreferences(storage)).toEqual(createDefaultViewPreferences())

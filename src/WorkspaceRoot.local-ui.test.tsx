@@ -8,13 +8,13 @@ import { App } from './App'
 describe('local workspace accessibility', () => {
   it('provides a keyboard skip link to the main workspace content', () => {
     render(<BrowserApp storage={new MemoryStore()} />)
-    const skip = screen.getByRole('link', { name: 'Skip to workspace content' })
+    const skip = screen.getByRole('link', { name: 'Skip to content' })
     expect(skip.getAttribute('href')).toBe('#workspace-content')
     expect(document.querySelector('main#workspace-content')).not.toBeNull()
   })
   it('provides distinct task filters and projects landmarks for fast navigation', () => {
     render(<App />)
-    expect(screen.getByRole('navigation', { name: 'Workspace navigation' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Task views' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Task filters' }).getAttribute('href')).toBe('#workspace-filters')
     expect(screen.getByRole('link', { name: 'Projects' }).getAttribute('href')).toBe('#workspace-projects')
     expect(document.getElementById('workspace-filters')).toBeTruthy()
@@ -22,7 +22,7 @@ describe('local workspace accessibility', () => {
   })
   it('offers an explicit empty workspace starting point', () => {
     render(<App />)
-    const empty = screen.getByRole('status', { name: 'Empty workspace guidance' })
+    const empty = screen.getByRole('status', { name: 'Getting started' })
     expect(empty.textContent).toContain('Create your first project')
     expect(screen.getByRole('link', { name: 'Go to project creation' }).getAttribute('href')).toBe('#project-create')
     expect(document.getElementById('project-create')).toBeTruthy()

@@ -81,5 +81,6 @@ export function changeFolder(state: WorkspaceState, projectId: string | undefine
     return path === item.folder ? item : inFolder(item, path || undefined)
   }
   return { ...state, folders, projects: projectId ? state.projects : state.projects.map(relocate),
+    teamPlaces: projectId ? state.teamPlaces : state.teamPlaces?.map(relocate).filter(item => item.folder),
     filePlaces: state.filePlaces?.map(relocate), lists: state.lists?.map(relocate), knowledgeDocuments: state.knowledgeDocuments?.map(relocate) }
 }
