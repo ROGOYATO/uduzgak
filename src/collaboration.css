@@ -285,3 +285,16 @@ button[aria-haspopup=dialog][aria-expanded=true]:not(.primary) { color: var(--ac
   .typed-file:not(:hover,:focus-within) > .item-actions:not([aria-expanded]) { opacity: 0 }
 }
 .conversation > header > span { overflow-wrap: anywhere; min-width: 0 }
+
+.item-popover:has(.folder-preview,.inline-account) { width: 356px; padding: 12px }
+.inline-account h3 { font-size: 16px }
+.inline-account .account-switch { color: var(--accent); border: 0; background: transparent }
+.item-popover :is(.inline-account,.folder-preview) :is(p,small) { line-height: 1.45; color: var(--muted); overflow-wrap: anywhere }
+.item-popover :is(.inline-account,.folder-preview) [role=alert] { color: var(--danger, #c12443) }
+.folder-preview { display: grid; gap: 10px; overflow-wrap: anywhere }
+.folder-preview select { min-width: 0 }
+.publication-tree { border: 1px solid var(--line); border-radius: 8px; padding: 9px; max-height: 25dvh; overflow: auto }
+.publication-tree section + section { margin-top: 9px }
+.publication-tree strong { display: flex; align-items: center; gap: 6px }
+.publication-tree svg { flex: none; color: var(--accent); width: 16px; height: 16px }
+.publication-tree :is(div,details) { margin: 5px 0 0 22px; color: var(--muted); font-size: 12px }

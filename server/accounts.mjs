@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
 import { localRequest } from './demo-team.mjs'
+import { readPublication } from './folder-publication.mjs'
 import { sharedFolders } from './shared-folders.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
@@ -63,6 +64,7 @@ export function withAccounts(service, path, createTeam) {
   const folders = sharedFolders(db, path, teams, createTeam)
   const limit = createLimiter()
   let pending = 0
+  const publishing = new Set()
 
   function invitedTeam(key) {
     if (typeof key !== 'string' || !/^[\u0021-\u007E]{20,128}$/.test(key)) {reject(403)}
@@ -72,12 +74,14 @@ export function withAccounts(service, path, createTeam) {
   }
 
   async function authenticate(action, form) {
-    const username = typeof form.username === 'string' ? form.username.trim().toLowerCase() : ''
+    const login = typeof form.username === 'string' ? form.username.trim().toLowerCase() : ''
+    const byId = action === 'login' && /^[a-f0-9-]{36}$/.test(login)
+    const username = byId ? db.prepare('SELECT username FROM account_ids WHERE id=?').get(login)?.username : login
     const password = form.password
-    if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username) ||
+    if ((!byId && !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(login)) ||
       typeof password !== 'string' || password.length < 12 || password.length > 256) {reject(400)}
     const invite = action === 'register' && form.key !== undefined && form.key !== '' ? invitedTeam(form.key) : null
-    const existing = db.prepare('SELECT * FROM users WHERE username=?').get(username)
+    const existing = username && db.prepare('SELECT * FROM users WHERE username=?').get(username)
     const salt = existing?.salt ?? randomBytes(16)
     if (pending >= 3) {reject(429)}
     pending++
@@ -112,7 +116,7 @@ export function withAccounts(service, path, createTeam) {
     const token = req.headers.cookie?.match(/(?:^|;\s*)uduzgak_session=([\w-]{43})(?:;|$)/)?.[1]
     const previous = token && digest(token)
     let user = previous && db.prepare('SELECT username FROM sessions WHERE hash=? AND expires>?').get(previous, Date.now())?.username
-    const action = req.url.match(/^\/team\/account(?:\/(register|login|logout|join|leave|create|request))?$/)
+    const action = req.url.match(/^\/team\/account(?:\/(register|login|logout|join|leave|create|request|publish))?$/)
     if (!action) {
       if (!user || user !== req.headers['x-account']) {reject(401)}
       const target = folders.open(req.headers['x-team'], user)
@@ -133,7 +137,17 @@ export function withAccounts(service, path, createTeam) {
     function cookie(value, age) {
       res.setHeader('Set-Cookie', 'uduzgak_session=' + value + '; Path=/team/; HttpOnly; SameSite=Strict; Max-Age=' + age + (secure ? '; Secure' : ''))
     }
-    if (operation) {
+    if (operation === 'publish') {
+      if (!user || user !== req.headers['x-account']) {reject(401)}
+      limit(req.socket.remoteAddress)
+      if (publishing.has(user) || publishing.size >= 3) {reject(429)}
+      publishing.add(user)
+      try {
+        const batch = await readPublication(req)
+        if (!db.prepare('SELECT 1 FROM sessions WHERE hash=? AND expires>?').get(previous, Date.now())) {reject(401)}
+        created = folders.publish(user, batch)
+      } finally {publishing.delete(user)}
+    } else if (operation) {
       if (operation !== 'logout' && operation !== 'leave') {limit(req.socket.remoteAddress)}
       const form = await readForm(req)
       if (operation === 'login' || operation === 'register') {

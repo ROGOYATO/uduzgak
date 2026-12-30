@@ -15,7 +15,7 @@ import { addFile, download } from './file-store'
 
 export type PageCommands = Pick<WorkspaceCommands, 'addProject' | 'deleteProject' | 'renameProject' | 'addKnowledgeDocument' | 'renameKnowledgeDocument' |
   'changeKnowledgeDocumentContent' | 'changeKnowledgeDocumentProject' | 'deleteKnowledgeDocument' | 'movePage' | 'addTaskList' |
-  'deleteTaskList' | 'renameTaskList' | 'addFolder' | 'changeFolder'>
+  'deleteTaskList' | 'renameTaskList' | 'addFolder' | 'changeFolder' | 'finishPublication'>
 
 interface DirectoryProps {
   state: WorkspaceState
@@ -31,10 +31,11 @@ const types = [
   ['file', 'upload', 'File'],
 ] as const
 
-export function NewItem({ share, anchor, commands, select, destination, folders, close, createdProject }: Omit<DirectoryProps, 'state'> & PopoverProps & {
+export function NewItem({ people, share, anchor, commands, select, destination, folders, close, createdProject }: Omit<DirectoryProps, 'state'> & PopoverProps & {
   destination?: Destination
   folders: Folders
   share: () => void
+  people: () => void
   createdProject: () => void
 }) {
   const [kind, setKind] = useState<typeof types[number][0]>()
@@ -50,6 +51,8 @@ export function NewItem({ share, anchor, commands, select, destination, folders,
         <WorkspaceIcon name={icon} />{name}</button>)}
       {!destination?.projectId && <button type="button" className="separated" onClick={share}>
         <WorkspaceIcon name="teamFolder" />Shared folder</button>}
+      {!destination?.projectId && !!folders.get(undefined)?.size && <button type="button" onClick={people}>
+        <WorkspaceIcon name="people" />People</button>}
       {!destination && <button type="button" onClick={() => {close(); window.location.hash = 'workspace-team'}}>
         <WorkspaceIcon name="people" />Teams</button>}
     </div> :

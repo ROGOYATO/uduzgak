@@ -50,7 +50,7 @@ export function SharedFolderForm({ teams, parent, folder, commands, anchor, clos
   const [error, setError] = useState('')
   const parentName = teams.sessions.find(team => team.id === parent)?.name
   return <ItemPopover title="New shared folder" label="New shared folder" anchor={anchor} close={close}>
-    {teams.username ? <form onSubmit={event => {
+    <form onSubmit={event => {
       event.preventDefault()
       const name = String(new FormData(event.currentTarget).get('name')).trim()
       if (!name || teams.pending) {return}
@@ -65,9 +65,7 @@ export function SharedFolderForm({ teams, parent, folder, commands, anchor, clos
         : 'Only you have access until you add someone in People.'}</p>
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={teams.pending}>Create shared folder</button>
-    </form> : <div className="item-choices">
-      <button type="button" onClick={() => {close(); window.location.hash = 'workspace-team'}}>Sign in to create a folder</button>
-    </div>}
+    </form>
   </ItemPopover>
 }
 

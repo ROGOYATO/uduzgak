@@ -1,3 +1,4 @@
+import { seedFolder } from './folder-publication.mjs'
 import { withAccounts } from './accounts.mjs'
 import { withDemoTeam } from './demo-team.mjs'
 import { createMeetings } from './meet.mjs'
@@ -247,6 +248,7 @@ export function teamService(path, key, teamName = 'My team', identity = randomUU
   return {
     info: { id, name: teamName },
     matchesKey,
+    seed(user, items) {seedFolder(db, user, items)},
     accepts,
     close() {meetings.close(); db.close()},
     handle(req, res, member) {

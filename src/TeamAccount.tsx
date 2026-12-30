@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { explain, request } from './team-api'
 import type { Session } from './team-api'
+import { publicationBody } from './folder-publication'
+import type { planPublication } from './folder-publication'
 import { Identity } from './TeamDirectory'
 import { WorkspaceIcon } from './WorkspaceIcon'
 
@@ -29,9 +31,16 @@ async function account(action?: Action, data?: Record<string, string>): Promise<
     headers: { 'X-Uduzgak': '1', 'Content-Type': 'application/json' },
     body: action ? JSON.stringify(data) : undefined,
   })
+  return readAccount(response, action)
+}
+
+async function readAccount(response: Response, action?: Action | 'publish'): Promise<Account> {
+  if (action === 'publish' && response.status === 400) {throw new Error('Check folder depth, duplicate titles and file names.')}
+  if (action === 'publish' && response.status === 409) {throw new Error('Check your folder limit or reopen the preview.')}
+  if (response.status === 413) {throw new Error('This folder is too large. Try a smaller folder.')}
+  if (response.status === 401) {throw new Error(action === 'login' ? 'Incorrect username, user ID or password.' : 'Sign in again.')}
   if (action === 'request' && !response.ok) {throw new Error('Check the team ID and your existing memberships.')}
   if (action === 'create' && !response.ok) {throw new Error('Could not create this folder. Check its name, depth and your permissions.')}
-  if (response.status === 401) {throw new Error(action === 'login' ? 'Incorrect username or password.' : 'Sign in again.')}
   if (response.status === 403) {throw new Error('Check the team key and use HTTPS or localhost.')}
   if (response.status === 409) {throw new Error('That username is taken.')}
   if (response.status === 429) {throw new Error('Too many attempts. Try again in a minute.')}
@@ -102,7 +111,37 @@ export function useTeams() {
     return () => {live = false; clearInterval(timer); window.removeEventListener('focus', check)}
   }, [current, pending])
 
-  async function change(action: Action, fields: Record<string, string> = {}) {
+  function remember(next: Account) {
+    setCurrent(next)
+    try {
+      if (next.username) {localStorage.setItem(marker, crypto.randomUUID())}
+      else {localStorage.removeItem(marker)}
+    } catch { /* The cookie still authenticates this browser. */ }
+  }
+
+  async function publish(plan: ReturnType<typeof planPublication>, key: string) {
+    const username = current.username
+    if (!username || pending) {throw new Error('Check your account and try again.')}
+    const version = ++revision.current
+    setPending(true)
+    try {
+      const { body, size } = await publicationBody(plan, key)
+      if (revision.current !== version) {throw new Error('Account changed. Review the folder again.')}
+      const response = await fetch('/team/account/publish', {
+        method: 'POST', redirect: 'error', body, signal: AbortSignal.timeout(120_000),
+        headers: { 'X-Uduzgak': '1', 'X-Account': username, 'X-Manifest-Size': size },
+      })
+      if (response.status === 401 && revision.current === version) {setCurrent(signedOut)}
+      const next = await readAccount(response, 'publish')
+      if (revision.current !== version || next.username !== username || !next.created) {
+        throw new Error('Check your account and shared folders before retrying.')
+      }
+      remember(next)
+      return next.created
+    } finally {setPending(false)}
+  }
+
+  async function change(action: Action, fields: Record<string, string> = {}, stay = false) {
     setPending(true)
     setError('')
     setRequested('')
@@ -110,11 +149,8 @@ export function useTeams() {
     try {
       const next = await account(action, { username: current.username ?? '', ...fields })
       if (version !== revision.current) {return}
-      setCurrent(next)
-      try {
-        if (next.username) {localStorage.setItem(marker, crypto.randomUUID())}
-        else {localStorage.removeItem(marker)}
-      } catch { /* The cookie still authenticates this browser. */ }
+      remember(next)
+      if (stay) {return}
       if (action === 'request') {setRequested(fields.team); return}
       if (action === 'logout') {setDemo(undefined)}
       if (action === 'create') {
@@ -148,7 +184,7 @@ export function useTeams() {
 
   return {
     userId: current.userId, requested, username: current.username, sessions: demo ? [...current.teams, demo] : current.teams,
-    change, tryDemo, pending, error, clearError: () => setError(''),
+    change, publish, tryDemo, pending, error, clearError: () => setError(''),
     leave(session: Session) {
       if (session.demo) {setDemo(undefined); openTeam()}
       else if (window.confirm('Leave ' + session.name + '? You will need a team key to rejoin.')) {
@@ -158,14 +194,14 @@ export function useTeams() {
   }
 }
 
-export function JoinTeam({ teams }: { teams: ReturnType<typeof useTeams> }) {
+export function JoinTeam({ teams, inline = false }: { teams: ReturnType<typeof useTeams>; inline?: boolean }) {
   const [register, setRegister] = useState(false)
   const { username, pending } = teams
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
   const action = username ? 'join' : register ? 'register' : 'login'
   const [creationError, setCreationError] = useState('')
   const submit = username ? 'Join team' : register ? 'Create account' : 'Sign in'
-  return <div className="join">
+  return <div className={inline ? "inline-account" : "join"}>
     {username && <section className="hub-box account-tools">
       <h3>@{username}</h3>
       <small>User ID</small><Identity label="User ID" id={teams.userId ?? ''} />
@@ -198,14 +234,15 @@ export function JoinTeam({ teams }: { teams: ReturnType<typeof useTeams> }) {
         data.password = String(form.get('password'))
       }
       if (action !== 'login') {data.key = String(form.get('key')).trim()}
-      void teams.change(action, data)
+      void teams.change(action, data, inline)
     }}>
-      <WorkspaceIcon name={username ? 'people' : 'lock'} />
+      {inline && teams.error && <p role="alert">{teams.error}</p>}
+      {!inline && <WorkspaceIcon name={username ? 'people' : 'lock'} />}
       <h3>{username ? 'Join by invitation' : register ? 'Create your account' : 'Sign in to your teams'}</h3>
-      <p>{username ? 'Ask a member for the team key.' : register ? 'You can create a team or request access after signing up.' : 'Each team opens as a folder in /.'}</p>
+      {!inline && <p>{username ? 'Ask a member for the team key.' : register ? 'You can create a team or request access after signing up.' : 'Each team opens as a folder in /.'}</p>}
       {!username && <>
-        <label>Username<input name="username" autoComplete="username" minLength={3} maxLength={32}
-          pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,31}" required disabled={pending} />
+        <label>{register ? 'Username' : 'Username or user ID'}<input name="username" autoComplete="username" minLength={3} maxLength={register ? 32 : 36}
+          pattern={register ? String.raw`[a-zA-Z0-9][a-zA-Z0-9._\-]{2,31}` : undefined} required disabled={pending} />
           {register && <small>3–32 characters. Start with a letter or number. Dots, hyphens and underscores are allowed.</small>}
         </label>
         <label>Password<input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'}
@@ -219,7 +256,7 @@ export function JoinTeam({ teams }: { teams: ReturnType<typeof useTeams> }) {
         onClick={() => {teams.clearError(); setRegister(!register)}}>
         {register ? 'Already registered? Sign in' : 'Create account'}
       </button>}
-      {local && action === 'login' && <div className="demo-choice">
+      {!inline && local && action === 'login' && <div className="demo-choice">
         <button type="button" disabled={pending} onClick={event => {
           const data = new FormData(event.currentTarget.form ?? undefined)
           void teams.tryDemo(username ?? String(data.get('username') ?? '').trim())

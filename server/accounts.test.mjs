@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
@@ -181,4 +181,89 @@ it('keeps account IDs stable and requires approval before granting folder access
   await access(ada, 'ada', 'block', id)
   expect((await join()).status).toBe(409)
   expect((await send('directory', bob, undefined, headers('bob'))).status).toBe(403)
+})
+
+it('accepts the stable user ID for login only with the matching password', async () => {
+  const created = await send('account/register', '', registration)
+  const ada = session(created)
+  const profile = await created.json()
+  await send('account/logout', ada, {})
+  const username = profile.userId
+  expect((await send('account/login', '', { username, password: 'different password' })).status).toBe(401)
+  expect((await send('account/login', '', { username: '00000000-0000-0000-0000-000000000000', password: registration.password })).status).toBe(401)
+  const auth = await send('account/login', '', { username, password: registration.password })
+  session(auth)
+  expect(await auth.json()).toEqual(profile)
+})
+
+function publish(cookie, account, request, folders, bytes = '') {
+  const data = Buffer.from(JSON.stringify({ request, folders }))
+  return fetch(url + '/team/account/publish', {
+    method: 'POST', body: Buffer.concat([data, Buffer.from(bytes)]),
+    headers: { Cookie: cookie, 'X-Uduzgak': '1', Origin: url, 'Content-Type': 'application/octet-stream',
+      'X-Account': account, 'X-Manifest-Size': String(data.length) },
+  })
+}
+
+it('publishes one private folder tree once and resolves access through People', async () => {
+  const ada = session(await send('account/register', '', registration))
+  const bob = session(await send('account/register', '', { ...registration, username: 'bob' }))
+  const key = '790cff1a-ce23-45d7-ad34-92e01a6a2515'
+  const folders = [
+    { name: 'Engineering', parent: null, items: [{ kind: 'note', name: 'Brief', content: 'Notes' }] },
+    { name: 'Lab', parent: 0, items: [{ kind: 'list', name: 'Test', tasks: [{ title: 'Build', done: true }] },
+      { kind: 'file', name: 'board.bin', size: 4 }] },
+  ]
+  expect((await publish('', 'ada', key, folders, 'data')).status).toBe(401)
+  expect((await publish(ada, 'bob', key, folders, 'data')).status).toBe(401)
+  const response = await publish(ada, 'ada', key, folders, 'data')
+  expect(response.status).toBe(200)
+  const { created, teams } = await response.json()
+  expect(teams.map(row => row.name)).toEqual(['Design', 'Engineering', 'Lab'])
+  const child = teams[2].id
+  expect(teams[2].parent).toBe(created)
+  const owner = { 'X-Account': 'ada', 'X-Team': created }
+  const member = { 'X-Account': 'bob', 'X-Team': child }
+  expect((await send('directory', bob, undefined, member)).status).toBe(403)
+  expect(await (await send('pages/1', ada, undefined, owner)).json()).toMatchObject({ content: 'Notes' })
+  const bobId = (await (await send('account', bob)).json()).userId
+  expect((await send('access', ada, { action: 'add', username: bobId }, owner)).status).toBe(200)
+  expect(await (await send('files/1', bob, undefined, member)).text()).toBe('data')
+  expect(await (await send('tasks/1', bob, undefined, member)).json()).toMatchObject([{ title: 'Build', done: 1 }])
+  await send('tasks/1', bob, { action: 'add', title: 'Review' }, member)
+  api.close()
+  api = open()
+  const repeat = await (await publish(ada, 'ada', key, folders, 'data')).json()
+  expect(repeat.created).toBe(created)
+  expect(repeat.teams).toHaveLength(3)
+  expect(await (await send('tasks/1', ada, undefined, { ...owner, 'X-Team': child })).json()).toHaveLength(2)
+  expect((await publish(ada, 'ada', key, folders, 'else')).status).toBe(409)
+})
+
+it('rejects partial, malformed and unrelated publishes without creating any folders', async () => {
+  const ada = session(await send('account/register', '', registration))
+  const key = '7a9d9b6e-8d90-40ff-9a86-f9d86cd7f699'
+  const root = { name: 'Root', parent: null, items: [] }
+  for (const child of [
+    { name: 'Outside', parent: null, items: [] },
+    { name: 'Loop', parent: 1, items: [] },
+    { name: 'Child', parent: 0, items: [{ kind: 'file', name: 'Missing.txt', size: 2 }] },
+    { name: 'Child', parent: 0, items: [{ kind: 'people', name: 'Administrators' }] },
+    { name: '../parent', parent: 0, items: [] },
+  ]) {
+    expect((await publish(ada, 'ada', key, [root, child])).status).toBe(400)
+    expect((await (await send('account', ada)).json()).teams).toHaveLength(1)
+  }
+})
+
+it('rolls back earlier databases if a later folder cannot be created', async () => {
+  const ada = session(await send('account/register', '', registration))
+  const key = '7a9d9b6e-8d90-40ff-9a86-f9d86cd7f699'
+  const root = { name: 'Plans', parent: null, items: [{ kind: 'note', name: 'Draft', content: 'Proposal' }] }
+  const before = readdirSync(directory).sort()
+  const chain = Array.from({ length: 6 }, (_, parent) => ({ name: 'Child', parent, items: [] }))
+  expect((await publish(ada, 'ada', key, [root, ...chain])).status).toBe(400)
+  expect(readdirSync(directory).sort()).toEqual(before)
+  expect((await (await send('account', ada)).json()).teams).toHaveLength(1)
+  expect((await publish(ada, 'ada', key, [root])).status).toBe(200)
 })

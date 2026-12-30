@@ -1,3 +1,4 @@
+import { rmSync } from 'node:fs'
 import { randomBytes, randomUUID } from 'node:crypto'
 
 function reject(status) {
@@ -9,6 +10,10 @@ export function sharedFolders(db, path, configured, createTeam) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS shared_folders (
       id TEXT PRIMARY KEY, name TEXT NOT NULL, owner TEXT NOT NULL REFERENCES users(username), parent TEXT
+    );
+    CREATE TABLE IF NOT EXISTS publications (
+      owner TEXT REFERENCES users(username), request TEXT, digest TEXT NOT NULL,
+      folder TEXT NOT NULL REFERENCES shared_folders(id), PRIMARY KEY(owner, request)
     );
     CREATE TABLE IF NOT EXISTS folder_access (
       folder TEXT REFERENCES shared_folders(id), username TEXT REFERENCES users(username),
@@ -68,6 +73,34 @@ export function sharedFolders(db, path, configured, createTeam) {
     const id = randomUUID()
     db.prepare('INSERT INTO shared_folders VALUES (?,?,?,?)').run(id, name.trim(), user, parent || null)
     return id
+  }
+
+  function publish(user, batch) {
+    const existing = db.prepare('SELECT folder,digest FROM publications WHERE owner=? AND request=?').get(user, batch.request)
+    if (existing) {
+      if (existing.digest !== batch.digest) {reject(409)}
+      return existing.folder
+    }
+    const ids = []
+    // Only the final accounts commit makes the new databases reachable.
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      for (const entry of batch.folders) {
+        const id = create(user, entry.name, entry.parent === null ? null : ids[entry.parent])
+        ids.push(id)
+        if (entry.items.length) {
+          const service = open(id, user).content()
+          try {service.seed(user, entry.items)} finally {service.close(); services.delete(id)}
+        }
+      }
+      db.prepare('INSERT INTO publications VALUES (?,?,?,?)').run(user, batch.request, batch.digest, ids[0])
+      db.exec('COMMIT')
+      return ids[0]
+    } catch (error) {
+      db.exec('ROLLBACK')
+      for (const id of ids) {rmSync(path + '.' + id, { force: true })}
+      throw error
+    }
   }
 
   function list(user) {
@@ -165,5 +198,5 @@ export function sharedFolders(db, path, configured, createTeam) {
     }
   }
 
-  return { create, list, open, request, close() {for (const team of services.values()) {team.close()}} }
+  return { create, list, open, publish, request, close() {for (const team of services.values()) {team.close()}} }
 }

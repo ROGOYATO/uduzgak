@@ -1,3 +1,4 @@
+import type { WorkspaceState } from '../domain/workspace'
 import type { createChecklistItem } from '../domain/checklist'
 import type { createKnowledgeDocument, KnowledgeDocumentKind } from '../domain/knowledge-document'
 import type { createCustomField, CustomFieldFormula, CustomFieldOption, CustomFieldType, CustomFieldValue } from '../domain/custom-field'
@@ -17,6 +18,7 @@ export interface WorkspaceRuntime {
 }
 
 export interface WorkspaceCommands {
+  finishPublication(expected: WorkspaceState, path: string, localCopy: string | undefined, shortcut: string): void
   addFolder(projectId: string | undefined, path: string): void
   changeFolder(projectId: string | undefined, path: string, destination?: string): void
   movePage(kind: 'list' | 'page' | 'project' | 'file' | 'team', id: string, folder?: string, projectId?: string): void

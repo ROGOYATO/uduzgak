@@ -7,7 +7,9 @@ import type { PageCommands } from './Pages'
 import { FileDialog, useLocalFiles } from './Files'
 import { Team } from './Team'
 import { SharedFolderForm } from './TeamDirectory'
-import { useTeams } from './TeamAccount'
+import { FolderPeople } from './FolderPeople'
+import { ItemPopover } from './ItemPopover'
+import { JoinTeam, useTeams } from './TeamAccount'
 import { projectColorValue } from './domain/project-color'
 import { WorkflowControls } from './WorkflowBoard'
 import { FirstStep } from './FirstStep'
@@ -365,8 +367,15 @@ export function App({
         <WorkspaceProjectNavigation {...tree} />
       </WorkspaceSectionNavigation>
       {pageCommands && popup && editor && (editor.kind === 'new'
-        ? <NewItem share={() => organize({ kind: 'shared', folder: editor.destination?.folder }, popup.anchor)} anchor={popup.anchor} commands={pageCommands} select={selectProject} destination={editor.destination}
+        ? <NewItem people={() => organize({ kind: 'people', folder: editor.destination?.folder }, popup.anchor)}
+            share={() => organize({ kind: 'shared', folder: editor.destination?.folder }, popup.anchor)} anchor={popup.anchor} commands={pageCommands} select={selectProject} destination={editor.destination}
             folders={folders} createdProject={createdProject} close={closePopup} />
+        : (editor.kind === 'people' || editor.kind === 'shared') && !teams.username
+          ? <ItemPopover label="Account" title={editor.kind === 'people' ? 'Add People' : 'New shared folder'} anchor={popup.anchor} close={closePopup}>
+              <JoinTeam teams={teams} inline />
+            </ItemPopover>
+        : editor.kind === 'people' ? <FolderPeople key={teams.username} anchor={popup.anchor} close={closePopup} teams={teams}
+            state={state} files={local.files} commands={pageCommands} folders={folders} folder={editor.folder} />
         : editor.kind === 'shared' ? <SharedFolderForm anchor={popup.anchor} close={closePopup} teams={teams}
             parent={editor.parent} folder={editor.folder} commands={pageCommands} />
         : <ItemActions anchor={popup.anchor} manage={id => {selectProject(id); setManage({ id })}} item={editor} commands={pageCommands} folders={folders} organize={organize}

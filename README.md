@@ -1,7 +1,7 @@
 # uduzgak
 
 Local-first folders, lists and tasks, built with React, TypeScript and Vite.
-No account or server is required. Personal tasks, documents and files stay on this device. Team tasks, messages and shared files go to the team server. Encrypted task exchange is a separate optional service.
+Local work needs no account. Tasks, documents and files stay on this device until you choose to share them. Team tasks, messages and shared files go to the team server. Encrypted task exchange is a separate optional service.
 
 This is a ROGOYATO project. Development changes target the
 [ysoktar/uduzgak](https://github.com/ysoktar/uduzgak) fork, not the
@@ -38,22 +38,26 @@ Select **/** to browse and search the tree. Use **+** to create a folder, list, 
 
 **Remove folder** moves its contents up one level. **Delete list** removes the list and its tasks. Deleting a section keeps its tasks in the list. Drop files at the root or choose **File** in the picker. Select a file to preview, move, download or delete it. Remove task attachment links before deleting a file.
 
-For a quick local trial, start `npm run dev` with Node 24 and open **Join team → Try demo team**. The display name is optional. Open the same local URL in another tab and join again to try chat, shared tasks, files and Meet. The demo is only available on loopback. It uses a separate in-memory database shared between local sessions and clears when the server restarts. Use test data only.
+For a quick local trial, start `npm run dev` with Node 24 and open **Teams → Try demo team**. The display name is optional. Open the same local URL in another tab and join again to try chat, shared tasks, files and Meet. The demo is only available on loopback. It uses a separate in-memory database shared between local sessions and clears when the server restarts. Use test data only.
 
 ### Shared folders
 
 Create a team under **Teams** or use **+ → Shared folder**. Each opens as a folder with a **People** file. Add an account by username or user ID. Alternatively, share the team ID from **People**. A signed-in user can enter that ID in **Teams → Request to join**. The owner or someone allowed to add people can approve or reject requests in **People**. Requests grant no access until approved. Members can move a shortcut with **… → Move to…** without changing permissions.
 
+To share an existing local folder, use **… → Add People** or **New item → People**. Sign in or create your account in the menu. Review the folders, notes, documents, lists and files, then confirm **Add People**. Only the owner has access at first. The root itself cannot be shared.
+
+- The upload includes active task titles and completion states. Archived items, other task details, task attachments and shortcuts to other teams stay local. A populated folder keeps an independent **(local)** copy. Later edits to that copy do not sync. Use the shared folder for collaboration.
+- Each transfer supports 64 MiB total, including up to 4 MiB of text and metadata. Individual files can be up to 20 MiB. Retry in the same preview if the connection breaks. If you have already closed the preview, check **Teams** first.
 - Select **New folder** inside a shared folder to create a child. Members inherit access to its Chat, Meet, Tasks and Files. A new top-level shared folder starts with just its owner.
 - Only the owner can change **Can add people**, **Block** and **Unblock**. An invitation permission passes down to children unless the owner overrides it there. A block denies the entire branch, including direct grants further down. Unblocking restores the prior rules.
-- A local folder remains private. Creating a shared folder inside it leaves existing files, notes and lists on the device.
+- **New shared folder** creates an empty folder. Its local parent and siblings remain private.
 - The server stores folder permissions in `accounts.sqlite` and shared content in separate `accounts.sqlite.<folder-id>` files under `TEAM_DIR`. Keep these files together. Each account can own up to 100 folders with up to six levels of nesting.
 
 ### Accounts and team membership
 
-Use **Teams → Create account** with a username and a password of 12–256 characters. On localhost the team key is optional. On a remote host, registration requires a configured invitation by default. Set `TEAM_OPEN_REGISTRATION=1` only if you intend to let anyone who can reach the host register and use server storage. Each account has a stable user ID in **Teams**. Each user-created team has a stable team ID in **People**. A server-configured team accepts its invitation key for direct entry. The local host prints a key unless configured below. Sign in on another browser using the same host.
+Use **Teams → Create account** with a username and a password of 12–256 characters. On localhost the team key is optional. On a remote host, registration requires a configured invitation by default. Set `TEAM_OPEN_REGISTRATION=1` only if you intend to let anyone who can reach the host register and use server storage. Each account has a stable user ID in **Teams**. Each user-created team has a stable team ID in **People**. A server-configured team accepts its invitation key for direct entry. The local host prints a key unless configured below. On another browser, use the same host and sign in with your username or user ID and password. To try two accounts at the same time, use separate browser profiles. Tabs in one profile share a session and local data. Signing out does not clear local data.
 
-- Each team appears in **/** as a shared folder. Expand it for **Chat**, **Tasks**, **Files** and **People**. The member list is available to signed-in members. The temporary demo has no permanent members.
+- Each team appears in **/** as a shared folder. Expand it for **People** and the individual lists, chats, pages and uploads in that folder. The member list is available to signed-in members. The temporary demo has no permanent members.
 - Use **… → Move to…** to place a team in a local folder. This only changes its shortcut on this device. It does not grant access to the parent folder or share local files.
 - A browser session lasts 30 days. **Sign out** ends that browser session and retains membership. **Leave team** removes membership and requires a key to rejoin. There is no password recovery yet.
 - The server stores salted scrypt password hashes, memberships and hashed session identifiers in `accounts.sqlite` under `TEAM_DIR` (default `~/.uduzgak`). It sends the session in an HttpOnly cookie. Signing out leaves local tasks, documents and files in that browser profile. Use separate browser profiles on shared devices.

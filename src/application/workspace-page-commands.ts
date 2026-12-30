@@ -1,9 +1,11 @@
-import { inFolder } from '../domain/page-folder'
+import { workspaceReducer } from '../domain/workspace'
+import { changeFolder, inFolder, parentPath } from '../domain/page-folder'
 import { createKnowledgeDocument } from '../domain/knowledge-document'
 import type { WorkspaceCommands, WorkspaceRuntime } from './workspace-command-contract'
 import type { WorkspaceStore } from './workspace-store'
 
 type Commands = Pick<WorkspaceCommands,
+  | 'finishPublication'
   | 'addFolder'
   | 'changeFolder'
   | 'movePage'
@@ -21,6 +23,12 @@ export function createPageCommands(
   runtime: WorkspaceRuntime,
 ): Commands {
   return {
+    finishPublication(expected, path, localCopy, shortcut) {
+      if (store.getState() !== expected) {throw new Error('Local data changed. The new shared folder is in Teams.')}
+      const original = changeFolder(expected, undefined, path, localCopy)
+      const workspace = workspaceReducer(original, { type: 'page/moved', kind: 'team', id: shortcut, folder: parentPath(path) || undefined })
+      store.dispatch({ type: 'workspace/editCommitted', workspace })
+    },
     addFolder(projectId, path) {
       store.dispatch({ type: 'folder/changed', projectId, to: path })
     },
