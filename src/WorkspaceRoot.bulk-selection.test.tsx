@@ -36,7 +36,7 @@ describe('WorkspaceRoot bulk Task selection', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
-    await user.selectOptions(screen.getByLabelText('View project'), projectA.id)
+    await user.selectOptions(screen.getByLabelText('View list'), projectA.id)
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'todo')
 
     expect(screen.getByLabelText('Select task Alpha visible')).toBeTruthy()

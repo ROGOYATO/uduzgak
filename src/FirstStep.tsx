@@ -26,7 +26,7 @@ export function FirstStep({ project = false, children }: { project?: boolean; ch
         <path d="M178 20q0 12 12 12-12 0-12 12 0-12-12-12 12 0 12-12" fill="#ffb42e" />
         <circle cx="51" cy="14" r="3" fill="#56cbb3" />
       </svg>
-      <h3>{project ? 'Create your first project' : 'Add your first task'}</h3>
+      <h3>{project ? 'Create your first list' : 'Add your first task'}</h3>
       {children}
     </div>
   )

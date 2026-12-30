@@ -40,19 +40,19 @@ describe('WorkspaceRoot project archive lifecycle', () => {
 
     await openProjectManagement('Robotics Research')
     await user.click(
-      screen.getByRole('button', { name: 'Archive project Robotics Research' }),
+      screen.getByRole('button', { name: 'Archive list Robotics Research' }),
     )
 
     expect(screen.getByText('0 projects · 0 tasks · 0 done')).toBeTruthy()
     expect(screen.queryByText('Draft experiment plan')).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Archived tasks' })).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Archived projects' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Archived lists' })).toBeTruthy()
     expect(store.getState().tasks.find((task) => task.id === archivedTask.id)?.archivedAt).toBe(
       '2026-09-04T19:58:00.000Z',
     )
 
     await user.click(
-      screen.getByRole('button', { name: 'Restore project Robotics Research' }),
+      screen.getByRole('button', { name: 'Restore list Robotics Research' }),
     )
 
     expect(screen.getByText('1 project · 1 task · 0 done')).toBeTruthy()

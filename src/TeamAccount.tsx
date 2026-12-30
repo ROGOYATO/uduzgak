@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { explain, request } from './team-api'
 import type { Session } from './team-api'
+import { Identity } from './TeamDirectory'
 import { WorkspaceIcon } from './WorkspaceIcon'
 
-type Action = 'login' | 'register' | 'join' | 'leave' | 'logout' | 'create'
-interface Account { created?: string; username: string | null; teams: Array<Session> }
+type Action = 'login' | 'register' | 'join' | 'leave' | 'logout' | 'create' | 'request'
+interface Account { userId?: string; created?: string; username: string | null; teams: Array<Session> }
 const signedOut: Account = { username: null, teams: [] }
 const marker = 'uduzgak.team-session'
 
@@ -28,6 +29,7 @@ async function account(action?: Action, data?: Record<string, string>): Promise<
     headers: { 'X-Uduzgak': '1', 'Content-Type': 'application/json' },
     body: action ? JSON.stringify(data) : undefined,
   })
+  if (action === 'request' && !response.ok) {throw new Error('Check the team ID and your existing memberships.')}
   if (action === 'create' && !response.ok) {throw new Error('Could not create this folder. Check its name, depth and your permissions.')}
   if (response.status === 401) {throw new Error(action === 'login' ? 'Incorrect username or password.' : 'Sign in again.')}
   if (response.status === 403) {throw new Error('Check the team key and use HTTPS or localhost.')}
@@ -44,7 +46,8 @@ async function account(action?: Action, data?: Record<string, string>): Promise<
   if (author === null) {return signedOut}
   if (typeof author !== 'string') {throw new Error('Invalid username.')}
   const created = 'created' in result && typeof result.created === 'string' ? result.created : undefined
-  return { created, username: author, teams: result.teams.map((item: unknown) => ({ ...teamInfo(item), author })) }
+  const userId = 'userId' in result && typeof result.userId === 'string' ? result.userId : undefined
+  return { created, userId, username: author, teams: result.teams.map((item: unknown) => ({ ...teamInfo(item), author })) }
 }
 
 function openTeam(id?: string) {
@@ -53,6 +56,7 @@ function openTeam(id?: string) {
 
 export function useTeams() {
   const [current, setCurrent] = useState(signedOut)
+  const [requested, setRequested] = useState('')
   const [demo, setDemo] = useState<Session>()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -101,6 +105,7 @@ export function useTeams() {
   async function change(action: Action, fields: Record<string, string> = {}) {
     setPending(true)
     setError('')
+    setRequested('')
     const version = ++revision.current
     try {
       const next = await account(action, { username: current.username ?? '', ...fields })
@@ -110,6 +115,7 @@ export function useTeams() {
         if (next.username) {localStorage.setItem(marker, crypto.randomUUID())}
         else {localStorage.removeItem(marker)}
       } catch { /* The cookie still authenticates this browser. */ }
+      if (action === 'request') {setRequested(fields.team); return}
       if (action === 'logout') {setDemo(undefined)}
       if (action === 'create') {
         openTeam(next.created)
@@ -141,7 +147,7 @@ export function useTeams() {
   }
 
   return {
-    username: current.username, sessions: demo ? [...current.teams, demo] : current.teams,
+    userId: current.userId, requested, username: current.username, sessions: demo ? [...current.teams, demo] : current.teams,
     change, tryDemo, pending, error, clearError: () => setError(''),
     leave(session: Session) {
       if (session.demo) {setDemo(undefined); openTeam()}
@@ -157,8 +163,32 @@ export function JoinTeam({ teams }: { teams: ReturnType<typeof useTeams> }) {
   const { username, pending } = teams
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
   const action = username ? 'join' : register ? 'register' : 'login'
+  const [creationError, setCreationError] = useState('')
   const submit = username ? 'Join team' : register ? 'Create account' : 'Sign in'
   return <div className="join">
+    {username && <section className="hub-box account-tools">
+      <h3>@{username}</h3>
+      <small>User ID</small><Identity label="User ID" id={teams.userId ?? ''} />
+      <form onSubmit={event => {
+        event.preventDefault()
+        setCreationError('')
+        const name = String(new FormData(event.currentTarget).get('name')).trim()
+        void teams.change('create', { name }).catch((error: unknown) => setCreationError(explain(error)))
+      }}>
+        <label>Team name<input name="name" maxLength={80} required placeholder="Team name" /></label>
+        <button type="submit" disabled={pending} className="primary">Create team</button>
+        {creationError && <p role="alert">{creationError}</p>}
+      </form>
+      <form onSubmit={event => {
+        event.preventDefault()
+        const team = String(new FormData(event.currentTarget).get('team')).trim().toLowerCase()
+        void teams.change('request', { team })
+      }}>
+        <label>Team ID<input name="team" required placeholder="Paste the team ID" autoComplete="off" /></label>
+        <button disabled={pending} type="submit">Request to join</button>
+        {teams.requested && <small role="status">Request sent. The folder will appear here after approval.</small>}
+      </form>
+    </section>}
     <form className="hub-box" key={action} onSubmit={event => {
       event.preventDefault()
       const form = new FormData(event.currentTarget)
@@ -171,8 +201,8 @@ export function JoinTeam({ teams }: { teams: ReturnType<typeof useTeams> }) {
       void teams.change(action, data)
     }}>
       <WorkspaceIcon name={username ? 'people' : 'lock'} />
-      <h3>{username ? 'Add a team' : register ? 'Create your account' : 'Sign in to your teams'}</h3>
-      <p>{username ? 'Ask a member for the team key.' : register ? 'Use your first team key to join.' : 'Each team opens as a folder in /.'}</p>
+      <h3>{username ? 'Join by invitation' : register ? 'Create your account' : 'Sign in to your teams'}</h3>
+      <p>{username ? 'Ask a member for the team key.' : register ? 'You can create a team or request access after signing up.' : 'Each team opens as a folder in /.'}</p>
       {!username && <>
         <label>Username<input name="username" autoComplete="username" minLength={3} maxLength={32}
           pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,31}" required disabled={pending} />
@@ -183,13 +213,13 @@ export function JoinTeam({ teams }: { teams: ReturnType<typeof useTeams> }) {
           {register && <small>At least 12 characters.</small>}
         </label>
       </>}
-      {action !== 'login' && <label>Team key<input name="key" type="password" required autoComplete="off" disabled={pending} /></label>}
+      {action !== 'login' && <label>Team key<input aria-label="Team key" name="key" type="password" required={action === 'join'} placeholder={action === 'register' ? local ? 'Optional invitation' : 'Required on invite-only servers' : undefined} autoComplete="off" disabled={pending} /></label>}
       <button type="submit" className="primary" disabled={pending}>{pending ? 'Connecting…' : submit}</button>
       {!username && <button className="account-switch" type="button" disabled={pending}
         onClick={() => {teams.clearError(); setRegister(!register)}}>
         {register ? 'Already registered? Sign in' : 'Create account'}
       </button>}
-      {local && !register && <div className="demo-choice">
+      {local && action === 'login' && <div className="demo-choice">
         <button type="button" disabled={pending} onClick={event => {
           const data = new FormData(event.currentTarget.form ?? undefined)
           void teams.tryDemo(username ?? String(data.get('username') ?? '').trim())

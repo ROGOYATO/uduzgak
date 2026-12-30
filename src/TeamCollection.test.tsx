@@ -13,7 +13,7 @@ it('shows the new status during a slow save and restores the original on rejecti
   const request = vi.fn((_url: string, init: RequestInit) =>
     init.method === 'POST' ? delayed : Promise.resolve(Response.json([{ id: 1, title: 'Draw', done: 0 }])))
   vi.stubGlobal('fetch', request)
-  render(<TeamCollection session={session} view="tasks" />)
+  render(<TeamCollection session={session} />)
   const checkbox = await screen.findByRole('checkbox', { name: 'Draw' })
   fireEvent.click(checkbox)
   expect(checkbox).toHaveProperty('checked', true)

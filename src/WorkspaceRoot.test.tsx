@@ -31,8 +31,8 @@ describe('WorkspaceRoot', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
-    await user.type(screen.getByLabelText('Project name'), 'Robotics Research')
-    await user.click(screen.getByRole('button', { name: 'Add project' }))
+    await user.type(screen.getByLabelText('List name'), 'Robotics Research')
+    await user.click(screen.getByRole('button', { name: 'Create list' }))
 
     expect(
       screen.getByRole('heading', { name: 'Robotics Research' }),
@@ -145,7 +145,7 @@ describe('WorkspaceRoot project deletion', () => {
     await openProjectManagement('Robotics Research')
     await user.click(
       screen.getByRole('button', {
-        name: 'Delete project Robotics Research',
+        name: 'Delete list Robotics Research',
       }),
     )
 
@@ -174,10 +174,10 @@ describe('WorkspaceRoot validation feedback', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
-    await user.click(screen.getByRole('button', { name: 'Add project' }))
+    await user.click(screen.getByRole('button', { name: 'Create list' }))
 
     expect(screen.getByRole('alert').textContent).toContain(
-      'Project name is required',
+      'List name is required',
     )
     expect(store.getState().projects).toEqual([])
   })
@@ -213,7 +213,7 @@ describe('WorkspaceRoot project rename', () => {
     await user.type(input, 'Autonomy Lab')
     await user.click(
       screen.getByRole('button', {
-        name: 'Save project name for Robotics Research',
+        name: 'Save list name for Robotics Research',
       }),
     )
 
@@ -235,12 +235,12 @@ describe('WorkspaceRoot project rename', () => {
     await user.clear(input)
     await user.click(
       screen.getByRole('button', {
-        name: 'Save project name for Robotics Research',
+        name: 'Save list name for Robotics Research',
       }),
     )
 
     expect(screen.getByRole('alert').textContent).toContain(
-      'Project name is required',
+      'List name is required',
     )
     expect(store.getState().projects[0]?.name).toBe('Robotics Research')
   })
@@ -538,7 +538,7 @@ describe('WorkspaceRoot project focus', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
-    await user.selectOptions(screen.getByLabelText('View project'), field.id)
+    await user.selectOptions(screen.getByLabelText('View list'), field.id)
 
     expect(
       screen.queryByRole('heading', { name: 'Robotics Research' }),
@@ -550,7 +550,7 @@ describe('WorkspaceRoot project focus', () => {
     })
 
     expect(
-      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
+      (screen.getByLabelText<HTMLSelectElement>('View list')).value,
     ).toBe(field.id)
     expect(screen.getByRole('heading', { name: 'Outdoor Trials' })).toBeTruthy()
     expect(
@@ -569,14 +569,14 @@ describe('WorkspaceRoot project focus deletion', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
-    await user.selectOptions(screen.getByLabelText('View project'), field.id)
+    await user.selectOptions(screen.getByLabelText('View list'), field.id)
     await openProjectManagement('Field Tests')
     await user.click(
-      screen.getByRole('button', { name: 'Delete project Field Tests' }),
+      screen.getByRole('button', { name: 'Delete list Field Tests' }),
     )
 
     expect(
-      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
+      (screen.getByLabelText<HTMLSelectElement>('View list')).value,
     ).toBe('all')
     expect(
       screen.getByRole('heading', { name: 'Robotics Research' }),
@@ -664,7 +664,7 @@ describe('WorkspaceRoot initial view preferences', () => {
     )
 
     expect(
-      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
+      (screen.getByLabelText<HTMLSelectElement>('View list')).value,
     ).toBe(field.id)
     expect((screen.getByLabelText<HTMLInputElement>('Search tasks')).value).toBe(
       'inspect',
@@ -730,7 +730,7 @@ describe('WorkspaceRoot task project movement', () => {
     openTaskDetails('Draft experiment plan')
 
     await user.selectOptions(
-      screen.getByLabelText('Project for Draft experiment plan'),
+      screen.getByLabelText('List for Draft experiment plan'),
       field.id,
     )
 
@@ -757,15 +757,15 @@ describe('WorkspaceRoot task project movement', () => {
     commands.addTask(robotics.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
-    await user.selectOptions(screen.getByLabelText('View project'), robotics.id)
+    await user.selectOptions(screen.getByLabelText('View list'), robotics.id)
     openTaskDetails('Draft experiment plan')
     await user.selectOptions(
-      screen.getByLabelText('Project for Draft experiment plan'),
+      screen.getByLabelText('List for Draft experiment plan'),
       field.id,
     )
 
     expect(
-      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
+      (screen.getByLabelText<HTMLSelectElement>('View list')).value,
     ).toBe(robotics.id)
     expect(screen.queryByText('Draft experiment plan')).toBeNull()
     expect(screen.getByText('Showing 0 of 0 tasks')).toBeTruthy()
@@ -792,7 +792,7 @@ describe('WorkspaceRoot project description', () => {
     await user.type(input, 'Camera-guided robotics experiments.')
     await user.click(
       screen.getByRole('button', {
-        name: 'Save project description for Robotics Research',
+        name: 'Save list description for Robotics Research',
       }),
     )
 
@@ -810,96 +810,11 @@ describe('WorkspaceRoot project description', () => {
     )
     await user.click(
       screen.getByRole('button', {
-        name: 'Save project description for Robotics Research',
+        name: 'Save list description for Robotics Research',
       }),
     )
 
     expect(store.getState().projects[0]).not.toHaveProperty('description')
-  })
-})
-
-
-function createAreaApplication() {
-  const storage = new MemoryStore()
-  const store = createWorkspaceStore(storage)
-  const ids = ['area-1', 'project-1']
-  const commands = createWorkspaceCommands(store, {
-    nextId: () => ids.shift() ?? 'unexpected-id',
-    now: () => '2026-09-03T19:30:00.000Z',
-  })
-
-  return { store, commands }
-}
-
-describe('WorkspaceRoot areas', () => {
-  it('lets a user create, rename, and delete an area', async () => {
-    const user = userEvent.setup()
-    const { store, commands } = createAreaApplication()
-
-    render(<WorkspaceRoot store={store} commands={commands} />)
-    await user.click(screen.getByRole('button', { name: 'Settings' }))
-
-    await user.type(screen.getByLabelText('Area name'), 'Engineering')
-    await user.click(screen.getByRole('button', { name: 'Add area' }))
-
-    expect(store.getState().areas?.[0]?.name).toBe('Engineering')
-
-    await user.click(screen.getByLabelText('Rename area Engineering'))
-    const input = screen.getByLabelText('Name for area Engineering')
-    await user.clear(input)
-    await user.type(input, 'Robotics')
-    await user.click(
-      screen.getByRole('button', { name: 'Save area name for Engineering' }),
-    )
-
-    expect(store.getState().areas?.[0]?.name).toBe('Robotics')
-
-    await user.click(
-      screen.getByRole('button', { name: 'Delete area Robotics' }),
-    )
-
-    expect(store.getState().areas).toEqual([])
-  })
-
-  it('lets a user assign and unassign a project from an area', async () => {
-    const user = userEvent.setup()
-    const { store, commands } = createAreaApplication()
-    const area = commands.addArea('Engineering')
-    commands.addProject('Robotics Research')
-
-    render(<WorkspaceRoot store={store} commands={commands} />)
-
-    await openProjectManagement('Robotics Research')
-    const select = screen.getByLabelText('Area for Robotics Research')
-
-    await user.selectOptions(select, area.id)
-    expect(store.getState().projects[0]?.areaId).toBe(area.id)
-
-    await user.selectOptions(select, '')
-    expect(store.getState().projects[0]).not.toHaveProperty('areaId')
-  })
-})
-
-
-describe('WorkspaceRoot area summaries', () => {
-  it('shows how many projects belong to each area', () => {
-    const storage = new MemoryStore()
-    const store = createWorkspaceStore(storage)
-    const ids = ['area-1', 'area-2', 'project-1', 'project-2']
-    const commands = createWorkspaceCommands(store, {
-      nextId: () => ids.shift() ?? 'unexpected-id',
-      now: () => '2026-09-03T19:50:00.000Z',
-    })
-    const engineering = commands.addArea('Engineering')
-    commands.addArea('Operations')
-    const robotics = commands.addProject('Robotics Research')
-    commands.addProject('Field Tests')
-    commands.changeProjectArea(robotics.id, engineering.id)
-
-    render(<WorkspaceRoot store={store} commands={commands} />)
-
-    expect(screen.getByText('Engineering (1 project)')).toBeTruthy()
-    expect(screen.getByText('Operations (0 projects)')).toBeTruthy()
   })
 })
 
@@ -920,26 +835,26 @@ describe('WorkspaceRoot lists', () => {
 
     await openProjectManagement('Robotics Research')
     await user.type(
-      screen.getByLabelText('List name for Robotics Research'),
+      screen.getByLabelText('Section name for Robotics Research'),
       'Backlog',
     )
     await user.click(
-      screen.getByRole('button', { name: 'Add list to Robotics Research' }),
+      screen.getByRole('button', { name: 'Add section to Robotics Research' }),
     )
 
     expect(store.getState().lists?.[0]?.name).toBe('Backlog')
 
-    const input = screen.getByLabelText('Name for list Backlog')
+    const input = screen.getByLabelText('Name for section Backlog')
     await user.clear(input)
     await user.type(input, 'Sprint 1')
     await user.click(
-      screen.getByRole('button', { name: 'Save list name for Backlog' }),
+      screen.getByRole('button', { name: 'Save section name for Backlog' }),
     )
 
     expect(store.getState().lists?.[0]?.name).toBe('Sprint 1')
 
     await user.click(
-      screen.getByRole('button', { name: 'Delete list Sprint 1' }),
+      screen.getByRole('button', { name: 'Delete section Sprint 1' }),
     )
     expect(store.getState().lists).toEqual([])
   })
@@ -968,7 +883,7 @@ describe('WorkspaceRoot lists', () => {
     render(<WorkspaceRoot store={store} commands={commands} />)
     openTaskDetails('Draft experiment plan')
 
-    const select = screen.getByLabelText('List for Draft experiment plan')
+    const select = screen.getByLabelText('Section for Draft experiment plan')
 
     expect(within(select).getByRole('option', { name: 'Backlog' })).toBeTruthy()
     expect(
@@ -1024,7 +939,7 @@ it('lets a user create a task directly in a selected list', async () => {
   render(<WorkspaceRoot store={store} commands={commands} />)
 
   await user.selectOptions(
-    screen.getByLabelText('List for new task in Robotics Research'),
+    screen.getByLabelText('Section for new task in Robotics Research'),
     list.id,
   )
   await user.type(
@@ -1229,13 +1144,11 @@ describe('WorkspaceRoot checklist progress', () => {
 
 
 describe('WorkspaceRoot manual ordering', () => {
-  it('lets a user reorder areas and projects within their sibling scopes', async () => {
+  it('lets a user reorder lists in the same folder', async () => {
     const user = userEvent.setup()
     const storage = new MemoryStore()
     const store = createWorkspaceStore(storage)
     const ids = [
-      'area-1',
-      'area-2',
       'project-1',
       'project-2',
       'project-3',
@@ -1244,29 +1157,17 @@ describe('WorkspaceRoot manual ordering', () => {
       nextId: () => ids.shift() ?? 'unexpected-id',
       now: () => '2026-09-04T07:00:00.000Z',
     })
-    const engineering = commands.addArea('Engineering')
-    const operations = commands.addArea('Operations')
-    const first = commands.addProject('Robotics Research')
+    commands.addFolder(undefined, 'Engineering')
+    const first = commands.addProject('Robotics Research', 'Engineering')
     commands.addProject('Unassigned')
-    const second = commands.addProject('Controls')
-    commands.changeProjectArea(first.id, engineering.id)
-    commands.changeProjectArea(second.id, engineering.id)
+    const second = commands.addProject('Controls', 'Engineering')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
-    await user.click(screen.getByRole('button', { name: 'Settings' }))
-
-    await user.click(
-      screen.getByRole('button', { name: 'Move area Operations up' }),
-    )
     await openProjectManagement('Controls')
     await user.click(
-      screen.getByRole('button', { name: 'Move project Controls up' }),
+      screen.getByRole('button', { name: 'Move list Controls up' }),
     )
 
-    expect(store.getState().areas?.map((area) => area.id)).toEqual([
-      operations.id,
-      engineering.id,
-    ])
     expect(store.getState().projects.map((project) => project.id)).toEqual([
       second.id,
       'project-2',
@@ -1310,7 +1211,7 @@ describe('WorkspaceRoot manual ordering', () => {
     await user.selectOptions(screen.getByLabelText('Sort tasks'), 'manual')
     await openProjectManagement('Robotics Research')
     await user.click(
-      screen.getByRole('button', { name: 'Move list Sprint 1 up' }),
+      screen.getByRole('button', { name: 'Move section Sprint 1 up' }),
     )
     await user.click(
       screen.getByRole('button', { name: 'Move task Calibrate camera up' }),
@@ -1445,7 +1346,7 @@ describe('WorkspaceRoot people and assignees', () => {
     const commands = createWorkspaceCommands(store, { nextId: () => '1', now: () => '2026-09-04T08:50:00.000Z' })
     render(<WorkspaceRoot store={store} commands={commands} />)
     await user.click(screen.getByRole('button', { name: 'Settings' }))
-    expect(screen.getByRole('button', { name: 'Areas' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Areas' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'People' })).toBeNull()
   })
 

@@ -14,6 +14,9 @@ export function sharedFolders(db, path, configured, createTeam) {
       folder TEXT REFERENCES shared_folders(id), username TEXT REFERENCES users(username),
       access INTEGER, invite INTEGER, blocked INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(folder, username)
     );
+    CREATE TABLE IF NOT EXISTS join_requests (
+      folder TEXT REFERENCES shared_folders(id), username TEXT REFERENCES users(username), PRIMARY KEY(folder,username)
+    );
     CREATE INDEX IF NOT EXISTS folder_owner ON shared_folders(owner);
   `)
   const services = new Map()
@@ -79,6 +82,13 @@ export function sharedFolders(db, path, configured, createTeam) {
     return joined
   }
 
+  function request(user, id) {
+    if (typeof id !== 'string' || !folder.get(id)) {reject(404)}
+    const target = resolve(lineage(id), user)
+    if (target.blocked || target.source) {reject(409)}
+    db.prepare('INSERT OR IGNORE INTO join_requests VALUES (?,?)').run(id, user)
+  }
+
   function directory(rows, user) {
     const current = rows.at(-1)
     const names = new Set()
@@ -97,20 +107,37 @@ export function sharedFolders(db, path, configured, createTeam) {
         members.push({ username, inherited: Boolean(source && source !== current.id), invite: Boolean(invite), blocked: Boolean(blocked) })
       }
     }
-    return members
+    if (resolve(rows, user).invite) {
+      for (const { username } of db.prepare('SELECT username FROM join_requests WHERE folder=?').iterate(current.id)) {
+        const target = resolve(rows, username)
+        if (!target.source && !target.blocked) {
+          members.push({ username, inherited: false, invite: false, blocked: false, pending: true })
+        }
+      }
+    }
+    const identity = db.prepare('SELECT id FROM account_ids WHERE username=?')
+    return members.map(member => ({ ...member, id: identity.get(member.username).id }))
   }
 
   function change(rows, user, input) {
     const { id, owner } = rows.at(-1)
-    const username = typeof input.username === 'string' ? input.username.trim().toLowerCase() : ''
+    const value = typeof input.username === 'string' ? input.username.trim().toLowerCase() : ''
+    const username = db.prepare('SELECT username FROM account_ids WHERE id=?').get(value)?.username ?? value
     const caller = resolve(rows, user)
     if (!owner || !caller.source || !caller.invite || username === owner ||
-        (user !== owner && input.action !== 'add')) {reject(403)}
+        (user !== owner && !['add','approve','reject'].includes(input.action))) {reject(403)}
     if (!db.prepare('SELECT 1 FROM users WHERE username=?').get(username)) {reject(404)}
     const target = resolve(rows, username)
-    if (input.action === 'add') {
+    const removeRequest = db.prepare('DELETE FROM join_requests WHERE folder=? AND username=?')
+    if (input.action === 'reject') {
+      if (!removeRequest.run(id, username).changes) {reject(404)}
+      return
+    }
+    if (input.action === 'approve' && !db.prepare('SELECT 1 FROM join_requests WHERE folder=? AND username=?').get(id, username)) {reject(404)}
+    if (input.action === 'add' || input.action === 'approve') {
       if (target.source || target.blocked) {reject(409)}
       db.prepare('INSERT OR REPLACE INTO folder_access VALUES (?,?,1,0,0)').run(id, username)
+      removeRequest.run(id, username)
     } else if (input.action === 'block' && target.source) {
       db.prepare(`INSERT INTO folder_access VALUES (?,?,NULL,NULL,1)
         ON CONFLICT(folder,username) DO UPDATE SET blocked=1`).run(id, username)
@@ -131,12 +158,12 @@ export function sharedFolders(db, path, configured, createTeam) {
       content() {
         if (roots.has(id)) {return roots.get(id)}
         if (!services.has(id)) {
-          services.set(id, createTeam(path + '.' + id, randomBytes(24).toString('base64url'), rows.at(-1).name, id))
+          services.set(id, createTeam(path + '.' + id, randomBytes(24).toString('base64url'), rows.at(-1).name, id, true))
         }
         return services.get(id)
       },
     }
   }
 
-  return { create, list, open, close() {for (const team of services.values()) {team.close()}} }
+  return { create, list, open, request, close() {for (const team of services.values()) {team.close()}} }
 }

@@ -10,7 +10,7 @@ import { createWorkspaceStore } from './application/workspace-store'
 import { MemoryStore } from './MemoryStore.test-helper'
 import { WorkspaceRoot } from './WorkspaceRoot'
 
-describe('WorkspaceRoot project templates', () => {
+describe('WorkspaceRoot list templates', () => {
   it('saves an active project as a template, creates a fresh project from it, and deletes the template', async () => {
     const user = userEvent.setup()
     const storage = new MemoryStore()
@@ -44,20 +44,20 @@ describe('WorkspaceRoot project templates', () => {
     await openProjectManagement('Robotics Research')
     await user.click(
       screen.getByRole('button', {
-        name: 'Save project as template Robotics Research',
+        name: 'Save list as template Robotics Research',
       }),
     )
 
     expect(
-      screen.getByRole('heading', { name: 'Project templates' }),
+      screen.getByRole('heading', { name: 'List templates' }),
     ).toBeTruthy()
     expect(
       screen.getByRole('button', {
-        name: 'Create project from template Robotics Research',
+        name: 'Create list from template Robotics Research',
       }),
     ).toBeTruthy()
 
-    const preview = screen.getByLabelText('Preview project template Robotics Research')
+    const preview = screen.getByLabelText('Preview list template Robotics Research')
     expect(preview.parentElement?.querySelector('ul')).toBeNull()
     await user.click(preview)
     const contents = within(preview.parentElement!)
@@ -66,7 +66,7 @@ describe('WorkspaceRoot project templates', () => {
     await user.click(preview)
     await user.click(
       screen.getByRole('button', {
-        name: 'Create project from template Robotics Research',
+        name: 'Create list from template Robotics Research',
       }),
     )
 
@@ -77,12 +77,12 @@ describe('WorkspaceRoot project templates', () => {
 
     await user.click(
       screen.getByRole('button', {
-        name: 'Delete project template Robotics Research',
+        name: 'Delete list template Robotics Research',
       }),
     )
 
     expect(
-      screen.queryByRole('heading', { name: 'Project templates' }),
+      screen.queryByRole('heading', { name: 'List templates' }),
     ).toBeNull()
     expect(store.getState().projectTemplates).toBeUndefined()
     expect(ids).toEqual([])

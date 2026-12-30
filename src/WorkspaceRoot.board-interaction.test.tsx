@@ -96,7 +96,7 @@ it('validates Board drops and preserves a valid Undo after rejected or no-op dro
   const other = screen.getByRole('heading', { name: 'Other board' }).closest('section')!
   const own = screen.getByRole('heading', { name: 'Board project' }).closest('section')!
   drop(within(other).getByLabelText('Drop task into Doing'), task.id)
-  expect(feedback().textContent).toContain('Cannot move tasks between project boards')
+  expect(feedback().textContent).toContain('Cannot move tasks between list boards')
   expect(status()).toBe('todo')
   const transfer = new Map<string, string>()
   const dataTransfer = { setData: (type: string, value: string) => transfer.set(type, value), getData: (type: string) => transfer.get(type) ?? '', effectAllowed: '' }

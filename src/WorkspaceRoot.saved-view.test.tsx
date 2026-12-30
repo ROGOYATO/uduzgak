@@ -71,7 +71,7 @@ describe('WorkspaceRoot saved Task views', () => {
     )
 
     expect(
-      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
+      (screen.getByLabelText<HTMLSelectElement>('View list')).value,
     ).toBe(cameraProject.id)
     expect((screen.getByLabelText<HTMLInputElement>('Search tasks')).value).toBe(
       'camera',

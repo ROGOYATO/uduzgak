@@ -31,9 +31,9 @@ describe('WorkspaceRoot bulk Project movement', () => {
     render(<WorkspaceRoot store={store} commands={commands} />)
 
     await user.click(screen.getByLabelText('Select task Alpha'))
-    await user.selectOptions(screen.getByLabelText('Bulk project'), target.id)
+    await user.selectOptions(screen.getByLabelText('Bulk list'), target.id)
     await user.click(
-      screen.getByRole('button', { name: 'Move selected tasks to project' }),
+      screen.getByRole('button', { name: 'Move selected tasks to list' }),
     )
 
     expect(store.getState().tasks.find((candidate) => candidate.id === task.id)).toEqual(

@@ -35,6 +35,8 @@ export async function request({ token, id, author }: { token?: string; id?: stri
     throw new Error('Team access changed. Sign in again.')
   }
   if (response.status === 401) {throw new Error('Check the team key. The server may have restarted.')}
+  if (response.status === 409 && (path === 'rename' || path === 'items')) {throw new Error('Choose a different name for this file type.')}
+  if (response.status === 409 && path.startsWith('pages/')) {throw new Error('Someone saved a newer version. Copy your edits before reloading.')}
   if (response.status === 409) {throw new Error('This meeting is full. Try again later.')}
   if (response.status === 410) {throw new Error('Your meeting connection expired. Leave and rejoin.')}
   if (response.status === 413) {throw new Error('The file or team storage limit was reached.')}

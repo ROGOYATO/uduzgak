@@ -65,11 +65,11 @@ describe('WorkspaceRoot task templates', () => {
     ).toBeTruthy()
 
     await user.selectOptions(
-      screen.getByLabelText('Project for task template Define protocol'),
+      screen.getByLabelText('List for task template Define protocol'),
       targetProject.id,
     )
     await user.selectOptions(
-      screen.getByLabelText('List for task template Define protocol'),
+      screen.getByLabelText('Section for task template Define protocol'),
       'list-target',
     )
     const preview = screen.getByLabelText('Preview task template Define protocol')

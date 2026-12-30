@@ -21,7 +21,7 @@ it('TDD 498: Meta+K focuses Task search', async () => {
 it('TDD 499: Control+K works when a project selector has focus', async () => {
   const user = userEvent.setup()
   render(<App />)
-  const projectPicker = screen.getByLabelText('View project')
+  const projectPicker = screen.getByLabelText('View list')
   await user.click(projectPicker)
   expect(document.activeElement).toBe(projectPicker)
   await user.keyboard('{Control>}k{/Control}')

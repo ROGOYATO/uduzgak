@@ -48,9 +48,9 @@ function Tile({ stream, author, audio, video, local = false, state = 'connected'
   </div>
 }
 
-interface MeetProps { session: Session; channel: string }
+interface MeetProps { session: Session; channel: string; name: string }
 
-function Meeting({ session, channel, close }: MeetProps & { close: () => void }) {
+function Meeting({ session, channel, name, close }: MeetProps & { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const meeting = useRef<ReturnType<typeof startMeeting> | null>(null)
   const [state, setState] = useState<MeetingState>()
@@ -74,16 +74,16 @@ function Meeting({ session, channel, close }: MeetProps & { close: () => void })
   const count = members.length + 1
   function status() {
     if (state?.error) {return state.error}
-    if (!members.length) {return 'Waiting for others to join from #' + channel}
+    if (!members.length) {return 'Waiting for others to join from ' + name}
     if (members.some(member => member.state === 'failed')) {return 'Check your network or ask the host to configure a TURN relay.'}
     if (members.some(member => member.state !== 'connected')) {return 'Connecting participants…'}
-    return 'Connected to #' + channel
+    return 'Connected to ' + name
   }
   return <dialog className="meet-window" aria-label="Meet" ref={dialog} onClose={close}>
     <div className="meet-heading">
       <WorkspaceIcon name="video" />
       <h2>Meet</h2>
-      <span>{session.name} / #{channel}</span>
+      <span>{session.name} / {name}</span>
       {state?.ready && <small><WorkspaceIcon name="people" />{count}</small>}
     </div>
     <div className="meet-grid" data-count={count}>
@@ -113,13 +113,13 @@ function Meeting({ session, channel, close }: MeetProps & { close: () => void })
   </dialog>
 }
 
-export function Meet({ session, channel, attendance }: MeetProps & { attendance: number }) {
+export function Meet({ session, channel, name, attendance }: MeetProps & { attendance: number }) {
   const [open, setOpen] = useState(false)
   return <>
     <button type="button" className="primary" aria-haspopup="dialog" title="Open Meet with camera and microphone off"
       onClick={() => setOpen(true)}>
       <WorkspaceIcon name="video" />Meet{attendance > 0 && <span className="meet-count">{attendance}</span>}
     </button>
-    {open && <Meeting session={session} channel={channel} close={() => setOpen(false)} />}
+    {open && <Meeting session={session} channel={channel} name={name} close={() => setOpen(false)} />}
   </>
 }

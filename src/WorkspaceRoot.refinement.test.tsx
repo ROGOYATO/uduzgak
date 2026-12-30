@@ -159,20 +159,20 @@ it('renames from a board context menu and dismisses the row menu outside', () =>
 
 it('shows the same chosen color in the tree and project heading and restores the default', async () => {
   fixture()
-  const tree = document.querySelector('.tree-node .project-dot')
+  const tree = document.querySelector<HTMLElement>('.tree-node .list-symbol')
   const previous = tree?.getAttribute('style')
   expect(screen.queryByLabelText('Name for Studio')).toBeNull()
   await openProjectManagement('Studio')
   click('Rose')
   expect(tree?.getAttribute('style')).toContain('rgb(228, 89, 134)')
-  expect(document.querySelector('.project-headline .project-dot')?.getAttribute('style')).toBe(tree?.getAttribute('style'))
+  expect(document.querySelector<HTMLElement>('.project-headline .project-dot')?.style.backgroundColor).toBe(tree?.style.color)
   click('Reset color')
   expect(tree?.getAttribute('style')).toBe(previous)
 })
 
 it('loads project controls on first expansion and retains drafts when folded', async () => {
   fixture()
-  const summary = screen.getByText('Project management')
+  const summary = screen.getByText('List management')
   expect(screen.queryByLabelText('Name for Studio')).toBeNull()
   fireEvent.click(summary)
   const name = await screen.findByLabelText('Name for Studio')

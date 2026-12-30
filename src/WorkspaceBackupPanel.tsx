@@ -4,12 +4,12 @@ import type { WorkspaceState } from './domain/workspace'
 import { parseWorkspaceBackup } from './persistence/workspace-backup'
 import { WorkspaceDataToolbar } from './WorkspaceDataToolbar'
 
-const fields = ['Projects', 'Lists', 'Tasks', 'Pages', 'Templates'] as const
+const fields = ['Lists', 'Sections', 'Tasks', 'Pages', 'Templates'] as const
 
 function counts(workspace: WorkspaceState) {
   return {
-    Projects: workspace.projects.length,
-    Lists: workspace.lists?.length ?? 0,
+    Lists: workspace.projects.length,
+    Sections: workspace.lists?.length ?? 0,
     Tasks: workspace.tasks.length,
     Pages: workspace.knowledgeDocuments?.length ?? 0,
     Templates: (workspace.projectTemplates?.length ?? 0) + (workspace.taskTemplates?.length ?? 0),
@@ -91,7 +91,7 @@ export function WorkspaceBackupPanel({ workspace, read, onReplace, onExport }: B
               ))}
             </tbody>
           </table>
-          <p>Counts include archived items. This replaces all local project data and view preferences in this browser. Export your current backup first to keep a separate copy.</p>
+          <p>Counts include archived items. This replaces all local list data and view preferences in this browser. Export your current backup first to keep a separate copy.</p>
           <div>
             <button type="button" autoFocus onClick={() => finish('Import cancelled.')}>Cancel import</button>
             <button type="button" className="replace-workspace" onClick={replace}>Replace local data</button>

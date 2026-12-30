@@ -16,15 +16,15 @@ describe('local workspace accessibility', () => {
     render(<App />)
     expect(screen.getByRole('navigation', { name: 'Task views' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Task filters' }).getAttribute('href')).toBe('#workspace-filters')
-    expect(screen.getByRole('link', { name: 'Projects' }).getAttribute('href')).toBe('#workspace-projects')
+    expect(screen.getByRole('link', { name: 'Lists' }).getAttribute('href')).toBe('#workspace-projects')
     expect(document.getElementById('workspace-filters')).toBeTruthy()
     expect(document.getElementById('workspace-projects')).toBeTruthy()
   })
   it('offers an explicit empty workspace starting point', () => {
     render(<App />)
     const empty = screen.getByRole('status', { name: 'Getting started' })
-    expect(empty.textContent).toContain('Create your first project')
-    expect(screen.getByRole('link', { name: 'Go to project creation' }).getAttribute('href')).toBe('#project-create')
+    expect(empty.textContent).toContain('Create your first list')
+    expect(screen.getByRole('link', { name: 'Go to list creation' }).getAttribute('href')).toBe('#project-create')
     expect(document.getElementById('project-create')).toBeTruthy()
   })
 

@@ -116,7 +116,7 @@ it('lets a user reset invalid saved workspace data', async () => {
     screen.getByRole('button', { name: 'Reset saved data' }),
   )
 
-  expect(screen.getByText('No projects yet.')).toBeTruthy()
+  expect(screen.getByText('No lists yet.')).toBeTruthy()
   expect(loadWorkspace(storage)).toEqual(emptyWorkspace)
 })
 
@@ -162,7 +162,7 @@ it('restores saved view preferences without changing workspace data', () => {
   )
 
   expect(
-    (screen.getByLabelText<HTMLSelectElement>('View project')).value,
+    (screen.getByLabelText<HTMLSelectElement>('View list')).value,
   ).toBe(field.id)
   expect((screen.getByLabelText<HTMLInputElement>('Search tasks')).value).toBe(
     'inspect',
@@ -207,7 +207,7 @@ it('persists view preference changes separately from workspace data', async () =
     />,
   )
 
-  await user.selectOptions(screen.getByLabelText('View project'), field.id)
+  await user.selectOptions(screen.getByLabelText('View list'), field.id)
   await user.type(screen.getByLabelText('Search tasks'), 'site')
   await user.selectOptions(screen.getByLabelText('Filter by status'), 'done')
   await user.selectOptions(screen.getByLabelText('Sort tasks'), 'priority')
@@ -258,12 +258,12 @@ it('repairs persisted project focus when the focused project is deleted', async 
 
   await openProjectManagement('Field Tests')
   await user.click(
-    screen.getByRole('button', { name: 'Delete project Field Tests' }),
+    screen.getByRole('button', { name: 'Delete list Field Tests' }),
   )
 
   expect(loadViewPreferences(storage).projectView).toBe('all')
   expect(
-    (screen.getByLabelText<HTMLSelectElement>('View project')).value,
+    (screen.getByLabelText<HTMLSelectElement>('View list')).value,
   ).toBe('all')
   expect(
     screen.getByRole('heading', { name: 'Robotics Research' }),
@@ -324,7 +324,7 @@ it('repairs a saved project focus that no longer exists', () => {
   )
 
   expect(
-    (screen.getByLabelText<HTMLSelectElement>('View project')).value,
+    (screen.getByLabelText<HTMLSelectElement>('View list')).value,
   ).toBe('all')
   expect(loadViewPreferences(storage).projectView).toBe('all')
   expect(
@@ -405,7 +405,7 @@ it('persists a task project move across browser composition reloads', async () =
   openTaskDetails('Draft experiment plan')
 
   await user.selectOptions(
-    screen.getByLabelText('Project for Draft experiment plan'),
+    screen.getByLabelText('List for Draft experiment plan'),
     field.id,
   )
 
@@ -427,14 +427,14 @@ it('persists a task project move across browser composition reloads', async () =
   expect(
     (
       screen.getByLabelText<HTMLSelectElement>(
-        'Project for Draft experiment plan',
+        'List for Draft experiment plan',
       )
     ).value,
   ).toBe(field.id)
 })
 
 
-it('restores areas and project area assignments from browser storage', async () => {
+it('opens old records without showing area controls', async () => {
   const storage = new MemoryStore()
   const area = createArea({
     id: 'area-1',
@@ -467,10 +467,7 @@ it('restores areas and project area assignments from browser storage', async () 
   )
 
   await openProjectManagement('Robotics Research')
-  expect(
-    (screen.getByLabelText<HTMLSelectElement>('Area for Robotics Research'))
-      .value,
-  ).toBe(area.id)
+  expect(screen.queryByLabelText('Area for Robotics Research')).toBeNull()
 })
 
 
@@ -515,7 +512,7 @@ it('restores lists and task list assignments from browser storage', () => {
   openTaskDetails('Draft experiment plan')
 
   expect(
-    (screen.getByLabelText<HTMLSelectElement>('List for Draft experiment plan'))
+    (screen.getByLabelText<HTMLSelectElement>('Section for Draft experiment plan'))
       .value,
   ).toBe(list.id)
 })

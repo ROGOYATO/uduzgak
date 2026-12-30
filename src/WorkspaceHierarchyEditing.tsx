@@ -107,9 +107,9 @@ export function ProjectCreator({ editing, onCreated }: { editing: Editing['proje
       event.preventDefault()
       if (editing.create()) {onCreated()}
     }}>
-      <label htmlFor="project-name">Project name</label>
-      <input autoComplete="off" placeholder="Project name" id="project-name" value={editing.newName} onChange={event => editing.changeNew(event.target.value)} />
-      <button type="submit">Add project</button>
+      <label htmlFor="project-name">List name</label>
+      <input autoComplete="off" placeholder="List name" id="project-name" value={editing.newName} onChange={event => editing.changeNew(event.target.value)} />
+      <button type="submit">Create list</button>
     </form>
   )
 }
@@ -122,16 +122,16 @@ export function ProjectEditor({ project, editing }: { project: Project; editing:
           <label htmlFor={`project-edit-${project.id}`}>Name<span className="sr"> for {project.name}</span></label>
           <input id={`project-edit-${project.id}`} value={editing.name(project)} onChange={event => editing.changeName(project.id, event.target.value)} />
           {editing.name(project) !== project.name && (
-            <button type="submit" aria-label={`Save project name for ${project.name}`}> Save name</button>
+            <button type="submit" aria-label={`Save list name for ${project.name}`}> Save name</button>
           )}
         </form>
       ) : null}
       {editing.canDescribe ? (
         <form onSubmit={event => {event.preventDefault(); editing.describe(project)}}>
           <label htmlFor={`project-description-${project.id}`}>Description<span className="sr"> for {project.name}</span></label>
-          <textarea placeholder="What is this project about?" id={`project-description-${project.id}`} value={editing.description(project)} onChange={event => editing.changeDescription(project.id, event.target.value)} />
+          <textarea placeholder="What is this list about?" id={`project-description-${project.id}`} value={editing.description(project)} onChange={event => editing.changeDescription(project.id, event.target.value)} />
           {editing.description(project) !== (project.description ?? '') && (
-            <button type="submit" aria-label={`Save project description for ${project.name}`}> Save description</button>
+            <button type="submit" aria-label={`Save list description for ${project.name}`}> Save description</button>
           )}
         </form>
       ) : null}
@@ -143,9 +143,9 @@ export function ListCreator({ project, editing }: { project: Project; editing: E
   if (!editing.canCreate) {return null}
   return (
     <form onSubmit={event => {event.preventDefault(); editing.create(project.id)}}>
-      <label htmlFor={`list-name-${project.id}`}>List name<span className="sr"> for {project.name}</span></label>
+      <label htmlFor={`list-name-${project.id}`}>Section name<span className="sr"> for {project.name}</span></label>
       <input id={`list-name-${project.id}`} value={editing.newName(project.id)} onChange={event => editing.changeNew(project.id, event.target.value)} />
-      <button type="submit" aria-label={`Add list to ${project.name}`}> Add list</button>
+      <button type="submit" aria-label={`Add section to ${project.name}`}> Add section</button>
     </form>
   )
 }
@@ -155,7 +155,7 @@ export function ListEditor({ list, editing }: { list: TaskList; editing: Editing
   if (!editing.canRename) {return null}
   return (
     <details className="list-rename" ref={editor}>
-      <summary aria-label={`Rename list ${list.name}`} title="Rename list"><WorkspaceIcon name="pencil" /></summary>
+      <summary aria-label={`Rename section ${list.name}`} title="Rename section"><WorkspaceIcon name="pencil" /></summary>
       <form onSubmit={event => {
         event.preventDefault()
         if (editing.rename(list) && editor.current) {
@@ -163,9 +163,9 @@ export function ListEditor({ list, editing }: { list: TaskList; editing: Editing
           editor.current.querySelector('summary')?.focus()
         }
       }}>
-        <label htmlFor={`list-edit-${list.id}`}>Name<span className="sr"> for list {list.name}</span></label>
+        <label htmlFor={`list-edit-${list.id}`}>Name<span className="sr"> for section {list.name}</span></label>
         <input id={`list-edit-${list.id}`} value={editing.name(list)} onChange={event => editing.changeName(list.id, event.target.value)} />
-        <button type="submit" aria-label={`Save list name for ${list.name}`}>Save name</button>
+        <button type="submit" aria-label={`Save section name for ${list.name}`}>Save name</button>
       </form>
     </details>
   )
@@ -182,9 +182,9 @@ export function TaskCreator({ project, lists, editing, focusedList }: { focusedL
     }}>
       {!focusedList && lists.length > 0 ? (
         <>
-          <label htmlFor={`new-task-list-${project.id}`}>List for new task in {project.name}</label>
+          <label htmlFor={`new-task-list-${project.id}`}>Section for new task in {project.name}</label>
           <select id={`new-task-list-${project.id}`} value={editing.selectedList(project.id, lists)} onChange={event => editing.changeList(project.id, event.target.value)}>
-            <option value="">No list</option>
+            <option value="">No section</option>
             {lists.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}
           </select>
         </>

@@ -44,7 +44,7 @@ describe('BrowserApp saved Task views', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Show task filters' }))
-    await user.selectOptions(screen.getByLabelText('View project'), project.id)
+    await user.selectOptions(screen.getByLabelText('View list'), project.id)
     await user.type(screen.getByLabelText('Search tasks'), 'camera')
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'doing')
     await user.selectOptions(screen.getByLabelText('Filter by priority'), 'high')

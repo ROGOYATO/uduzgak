@@ -319,7 +319,7 @@ export function reduceStructure(
           action.projectId,
           action.direction,
           (candidate, target) =>
-            candidate.areaId === target.areaId,
+            candidate.folder === target.folder,
         ),
       }
 
@@ -327,9 +327,9 @@ export function reduceStructure(
       if (action.placement !== 'before' && action.placement !== 'after') {throw new Error('Invalid Project drop placement')}
       const source = state.projects.find(p => p.id === action.projectId)
       const target = state.projects.find(p => p.id === action.targetProjectId)
-      if (!source || !target || source.id === target.id || source.areaId !== target.areaId) {throw new Error('Cannot reorder Projects outside the same Area')}
+      if (!source || !target || source.id === target.id || source.folder !== target.folder) {throw new Error('Choose another list in the same folder')}
       const fn = action.placement === 'before' ? moveItemBeforePeer : moveItemAfterPeer
-      return {...state, projects: fn(state.projects, source.id, target.id, (a,b)=>a.areaId === b.areaId)}
+      return {...state, projects: fn(state.projects, source.id, target.id, (a,b)=>a.folder === b.folder)}
     }
 
     case 'project/deleted': {

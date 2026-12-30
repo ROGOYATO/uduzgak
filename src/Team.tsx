@@ -11,16 +11,12 @@ import type { LocalFile } from './file-store'
 import { request, readPosts, explain, parsePost, upload } from './team-api'
 import type { Session, Post } from './team-api'
 import { Meet } from './Meet'
-import { teamTools, TeamPeople } from './TeamDirectory'
+import { TeamPeople } from './TeamDirectory'
+import { AddSharedItem, SharedPage } from './SharedItems'
+import { ItemTitle, useSharedFiles, refreshFiles, SharedFile, SharedFileLinks, UploadFiles } from './SharedFiles'
 import { TeamCollection } from './TeamCollection'
 
-async function readChannels(response: Response) {
-  const data: unknown = await response.json()
-  if (!Array.isArray(data) || !data.every(item => typeof item === 'string')) {throw new Error('Invalid channel list.')}
-  return data
-}
-
-function Conversation({ session, channel, active, children }: { session: Session; channel: string; active: boolean; children: React.ReactNode }) {
+function Conversation({ session, channel, active, name }: { session: Session; channel: string; active: boolean; name: string }) {
   const [posts, setPosts] = useState<Array<Post>>([])
   const [draft, write] = useState('')
   const [error, setError] = useState('')
@@ -81,17 +77,17 @@ function Conversation({ session, channel, active, children }: { session: Session
         ? await upload(session, path, kind)
         : await request(session, path, JSON.stringify({ author, message: draft }))
       const sent = parsePost(await response.json())
-      if (kind === 'text') {write('')}
+      if (kind === 'text') {write('')} else {refreshFiles(session)}
       follow.current = true
       merge([sent])
       setFiles(undefined)
     })
   }
 
-  return <section className="conversation" aria-label={'Channel ' + channel}>
+  return <section className="conversation" aria-label={'Channel ' + name}>
     <header className="hub-row">
-      {children}
-      {active && <Meet session={session} channel={channel} attendance={attendance} />}
+      <span>{name}</span>
+      {active && <Meet session={session} channel={channel} name={name} attendance={attendance} />}
     </header>
     <div className="posts" ref={log} role="log" aria-label="Messages" onScroll={event => {
       const area = event.currentTarget
@@ -131,7 +127,7 @@ function Conversation({ session, channel, active, children }: { session: Session
         event.target.value = ''
       }} />
       <button type="button" disabled={busy} title="Share a file" aria-label="Share a file" onClick={() => void listFiles().then(setFiles, () => setFiles([]))}><WorkspaceIcon name="clip" /></button>
-      <textarea aria-label="Message" placeholder={'Message #' + channel} rows={2} value={draft} maxLength={4000} disabled={busy}
+      <textarea aria-label="Message" placeholder={'Message ' + name} rows={2} value={draft} maxLength={4000} disabled={busy}
         onChange={event => write(event.target.value)}
         onKeyDown={event => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {event.preventDefault(); send('text')}
@@ -141,97 +137,73 @@ function Conversation({ session, channel, active, children }: { session: Session
   </section>
 }
 
-function TeamChat({ session, active }: { session: Session; active: boolean }) {
-  const [channel, choose] = useState('general')
-  const [names, setNames] = useState(['general'])
-  const [error, setError] = useState('')
-  const [adding, setAdding] = useState(false)
-  const [pending, setPending] = useState(false)
-  useEffect(() => {
-    if (!active) {return}
-    let live = true
-    const refresh = () => void request(session, 'channels').then(readChannels).then(list => {
-      if (live) {setNames(list)}
-    }).catch(() => { /* The active conversation displays reconnect status. */ })
-    refresh()
-    const id = window.setInterval(refresh, 5000)
-    return () => {live = false; clearInterval(id)}
-  }, [active, session])
-  return <>
-    {error && <p role="alert">{error}</p>}
-    {adding && <form className="hub-row" onSubmit={event => {
-      event.preventDefault()
-      const name = String(new FormData(event.currentTarget).get('channel')).trim().toLowerCase()
-      void (async () => {
-        setPending(true)
-        setError('')
-        try {
-          const list = await readChannels(await request(session, 'channels', name))
-          setNames(list)
-          choose(name)
-          setAdding(false)
-        } catch (error_) {setError(explain(error_))} finally {setPending(false)}
-      })()
-    }}>
-      <input name="channel" aria-label="Channel name" placeholder="design-team" required pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]{0,39}" title="Letters a-z, digits, hyphens and underscores" />
-      <button type="submit" className="primary" disabled={pending}>Create channel</button>
-    </form>}
-    <Conversation session={session} key={channel} channel={channel} active={active}>
-      <div className="hub-row channels">
-        <select aria-label="Channel" value={channel} onChange={event => choose(event.target.value)}>
-          {names.map(name => <option key={name} value={name}>#{name}</option>)}
-        </select>
-        <button type="button" aria-label={adding ? "Cancel" : "New channel"} title={adding ? "Cancel" : "New channel"} onClick={() => setAdding(!adding)}><WorkspaceIcon name="plus" />{adding ? 'Cancel' : 'New channel'}</button>
-      </div>
-    </Conversation>
-  </>
+function TeamChat({ session, active, requested }: { session: Session; active: boolean; requested?: string }) {
+  const channel = requested || 'general'
+  const chat = useSharedFiles(session, active)?.entries.find(item => item.path === 'chat/' + channel)
+  if (!chat) {return null}
+  return <Conversation session={session} key={channel} channel={channel} active={active} name={chat.name} />
 }
 
 export function Team({ teams, places, organize }: { organize: Organize; teams: ReturnType<typeof useTeams>; places?: WorkspaceState['teamPlaces'] }) {
   const fragment = useFragment()
-  const [root, id, tab] = fragment.split('/')
+  const [root, id, tab, entry] = fragment.split('/')
   const active = root === 'workspace-team'
   const session = teams.sessions.find(item => item.id === id)
-  const parent = teams.sessions.find(item => item.id === session?.parent)
+  const ancestors: Array<Session> = []
+  let folder = places?.find(place => place.id === id)?.folder
+  let node = session
+  while (node?.parent && !folder) {
+    const parent = teams.sessions.find(item => item.id === node?.parent)
+    if (!parent || ancestors.includes(parent)) {break}
+    ancestors.unshift(parent)
+    folder = places?.find(place => place.id === parent.id)?.folder
+    node = parent
+  }
   const children = session ? teams.sessions.filter(item => item.parent === session.id) : []
-  const tool = session && teamTools.find(([name]) => name === tab)
-  const view = tool?.[0]
-  const folder = places?.find(place => place.id === id)?.folder
-  return <main hidden={!active} className="hub" id="workspace-team" aria-label={session?.name ?? 'Join team'} tabIndex={-1}>
+  const view = tab === 'people' || tab === 'chat' || tab === 'tasks' ||
+    ((tab === 'file' || tab === 'page') && entry) ? tab : undefined
+  return <main hidden={!active} className="hub" id="workspace-team" aria-label={session?.name ?? 'Teams'} tabIndex={-1}>
     <div className="hub-inner team">
       <header>
         {session ? <div className="team-path">
           <a href="#workspace-pages" aria-label="Root folder">/ {folder?.split('/').join(' / ')}</a>
-          {parent && <a href={'#workspace-team/' + parent.id + '/'}>{parent.name} /</a>}
-          <h2>{tool ? <a href={'#workspace-team/' + session.id + '/'}>{session.name}</a> : session.name}</h2>
-          {tool && <strong><WorkspaceIcon name="chevron" />{tool[1]}</strong>}
-        </div> : <h2>Join team</h2>}
+          {ancestors.map(parent => <a key={parent.id} href={'#workspace-team/' + parent.id + '/'}>{parent.name} /</a>)}
+          <h2>{view ? <a href={'#workspace-team/' + session.id + '/'}>{session.name}</a> : session.name}</h2>
+          {view && view !== 'file' && <ItemTitle session={session} path={entry ? view + '/' + entry : view === 'chat' ? 'chat/general' : view} />}
+        </div> : <h2>Teams</h2>}
         {session?.demo && <small title="Cleared when the local server restarts">Temporary</small>}
-        {session && !tool && !session.demo && (!session.owner || session.owner === session.author) &&
+        {session && !view && !session.demo && (!session.owner || session.owner === session.author) &&
           <button type="button" aria-haspopup="dialog" onClick={event => organize({ kind: 'shared', parent: session.id }, event.currentTarget)}>
             <WorkspaceIcon name="plus" />New folder</button>}
-        {session ? !tool && !session.owner && <button type="button" disabled={teams.pending} onClick={() => teams.leave(session)}>Leave team</button>
+        {session ? !view && !session.owner && <button type="button" disabled={teams.pending} onClick={() => teams.leave(session)}>Leave team</button>
           : <a href="#workspace-content">View tasks</a>}
-        {!tool && teams.username && <button type="button" disabled={teams.pending} onClick={() => void teams.change('logout')}>Sign out · @{teams.username}</button>}
+        {!view && teams.username && <button type="button" disabled={teams.pending} onClick={() => void teams.change('logout')}>Sign out · @{teams.username}</button>}
       </header>
       {teams.error && <p role="alert">{teams.error}</p>}
       {active && !session && <JoinTeam teams={teams} />}
-      {session && !tool && <nav className="team-contents" aria-label="Team folder">
+      {session && !view && <div className="folder-heading">
+        <h3>Contents</h3>
+        <div className="hub-row">
+          <AddSharedItem key={'add-' + session.id} session={session} />
+          <UploadFiles key={session.id} session={session} />
+        </div>
+      </div>}
+      {session && !view && <nav className="team-contents" aria-label="Team folder">
         {children.map(child => <a key={child.id} href={'#workspace-team/' + child.id + '/'}>
           <WorkspaceIcon name="teamFolder" /><span>{child.name}</span><WorkspaceIcon name="chevron" />
         </a>)}
-        {teamTools.map(([name, label, icon]) => <a key={name} href={'#workspace-team/' + session.id + '/' + name}>
-          <WorkspaceIcon name={icon} /><span>{label}</span><WorkspaceIcon name="chevron" />
-        </a>)}
+        <SharedFileLinks session={session} active={fragment} expanded />
       </nav>}
       {teams.sessions.map(item => {
         const visible = active && item === session && view === 'chat'
         return <div className="team-chat" key={item.id + ':' + item.author} hidden={!visible}>
-          <TeamChat session={item} active={visible} />
+          <TeamChat session={item} active={visible} requested={visible ? entry : undefined} />
         </div>
       })}
       {session && view === 'people' && <TeamPeople session={session} key={session.id + session.author} />}
-      {session && (view === 'tasks' || view === 'files') && <TeamCollection session={session} view={view} key={session.id + view + session.author} />}
+      {session && view === 'tasks' && <TeamCollection session={session} listId={entry} key={session.id + session.author + entry} />}
+      {session && view === 'page' && <SharedPage session={session} id={entry} key={session.id + session.author + entry} />}
+      {session && view === 'file' && <SharedFile key={session.id + session.author + entry} session={session} id={entry} />}
     </div>
   </main>
 }

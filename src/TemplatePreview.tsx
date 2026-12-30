@@ -14,7 +14,7 @@ export function TemplatePreview({ template }: { template: Template }) {
   const count = template.tasks.length
   return (
     <details className="template-preview" onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary aria-label={`Preview ${project ? 'project' : 'task'} template ${template.name}`}>
+      <summary aria-label={`Preview ${project ? 'list' : 'task'} template ${template.name}`}>
         <WorkspaceIcon name="chevron" />
         <span>Preview</span>
         {count} {count === 1 ? 'task' : 'tasks'}

@@ -86,11 +86,6 @@ export function WorkspaceRoot({
         onDeleteTag={(tagId) => runAction(() => commands.deleteTag(tagId))}
         onChangeTaskTag={(taskId, tagId, assigned) => runAction(() => assigned ? commands.assignTaskTag(taskId, tagId) : commands.removeTaskTag(taskId, tagId))}
         onChangeTasksTag={(taskIds, tagId, assigned) => runAction(() => commands.changeTasksTag(taskIds, tagId, assigned))}
-        onCreateArea={(name) => runAction(() => commands.addArea(name))}
-        onRenameArea={(areaId, name) => runAction(() => commands.renameArea(areaId, name))}
-        onDeleteArea={(areaId) => runAction(() => commands.deleteArea(areaId))}
-        onMoveArea={(areaId, direction) => runAction(() => commands.moveArea(areaId, direction))}
-        onChangeProjectArea={(projectId, areaId) => runAction(() => commands.changeProjectArea(projectId, areaId))}
         onCreateTaskList={(projectId, name) => runAction(() => commands.addTaskList(projectId, name))}
         onRenameTaskList={(listId, name) => runAction(() => commands.renameTaskList(listId, name))}
         onDeleteTaskList={(listId) => runAction(() => commands.deleteTaskList(listId))}

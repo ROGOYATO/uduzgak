@@ -13,7 +13,7 @@ function fixture(){
  const commands=createWorkspaceCommands(store,{nextId:()=>`id-${++id}`,now:()=> '2026-10-26T00:00:00.000Z'})
  return {store,commands}
 }
-it('moves one Project before a sibling in its Area without changing Task data',()=>{
+it('moves one Project before a sibling in its folder without changing Task data',()=>{
  const {store,commands}=fixture()
  const a=commands.addProject('A'), b=commands.addProject('B'), c=commands.addProject('C')
  const move=(commands as typeof commands & {moveProjectBefore?:(source:string,target:string)=>void}).moveProjectBefore
@@ -29,7 +29,7 @@ it('moves a Project after a peer and rejects self drops',()=>{
  expect(typeof move).toBe('function')
  move(a.id,b.id)
  expect(store.getState().projects.map(p=>p.id)).toEqual([b.id,a.id,c.id])
- expect(()=>move(a.id,a.id)).toThrow('Cannot reorder Projects outside the same Area')
+ expect(()=>move(a.id,a.id)).toThrow('Choose another list in the same folder')
 })
 
 it('rejects an unknown Project reorder placement without writing state',()=>{

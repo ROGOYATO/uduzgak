@@ -5,7 +5,7 @@ A local-first project and task management domain with explicit, opt-in sharing o
 ## Language
 
 **Workspace**:
-The user's local collection of Projects, Tasks and related work-management information. A Workspace is not a **Room**.
+Internal storage for the local folder tree, lists, tasks and settings. The interface uses a single **/** root. A stored Project represents a standalone list and a stored TaskList represents a section.
 
 **Room**:
 A separately identified sharing space for encrypted **Register changes**. A Room has one fixed **Room encryption key** for its lifetime.

@@ -141,12 +141,12 @@
 .folder-row summary svg:first-child { width: 12px }
 .folder-row details[open] > summary svg:first-child { transform: rotate(90deg) }
 .folder-row summary svg:nth-child(2) { color: #bd8125 }
-.workspace-project-tree .item-actions, .tree-node .project-add, .hub-list .item-actions {
+.workspace-project-tree .item-actions, .hub-list .item-actions {
   display: grid; place-items: center; width: 26px; height: 27px; padding: 0;
   background: transparent; border: 0; color: var(--muted); flex: none;
 }
-.folder-row > .item-actions, .tree-node > .project-add { position: absolute; top: 4px; right: 0 }
-.workspace-project-tree .item-actions:hover, .tree-node .project-add:hover { color: var(--accent); background: var(--tint) }
+.folder-row > .item-actions { position: absolute; top: 4px; right: 0 }
+.workspace-project-tree .item-actions:hover { color: var(--accent); background: var(--tint) }
 .workspace-project-tree > .page-tree > .item-row > a { padding: 9px 10px; gap: 10px }
 .root-directory { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px }
 .root-directory > p { padding: 24px; text-align: center }
@@ -157,7 +157,7 @@
 .root-directory .tree-node > .workspace-project-choice { font-weight: 650; font-size: 15px }
 .root-directory .tree-node { padding-block: 4px }
 .root-directory .tree-node + .tree-node { border-top: 1px solid var(--line) }
-.root-directory .workspace-project-tree button:is(.item-actions,.project-add) { width: 32px; min-height: 32px }
+.root-directory .workspace-project-tree button.item-actions { width: 32px; min-height: 32px }
 .root-directory .item-row > a:hover { background: var(--paper) }
 .root-directory .folder-row > details > summary { padding-right: 36px }
 .folder-picker { min-width: 0 }
@@ -169,16 +169,14 @@
   .root-directory .page-tree .item-row > :first-child, .root-directory .page-tree summary { gap: 4px; padding-left: 3px }
 }
 
-.tree-node:has(> .project-menu-toggle) > .workspace-project-choice { padding-right: 56px }
-.tree-node > .project-menu-toggle, .tree-node > .project-add {
+.tree-node:has(> .project-menu-toggle) > .workspace-project-choice { padding-right: 32px }
+.tree-node > .project-menu-toggle {
   position: absolute; top: 4px; width: 26px; min-height: 28px; background: transparent;
   border: none; padding: 4px; display: grid; place-items: center; color: var(--muted);
 }
 .tree-node > .project-menu-toggle { right: 0 }
-.tree-node:has(> .project-menu-toggle) > .project-add { right: 26px }
 .tree-node > .project-menu-toggle:is(:hover,[aria-expanded=true]) { background: var(--tint); color: var(--accent) }
-.root-directory .tree-node:has(> .project-menu-toggle) > .project-add { right: 30px }
-.root-directory .tree-node:has(> .project-menu-toggle) > .workspace-project-choice { padding-right: 64px }
+.root-directory .tree-node:has(> .project-menu-toggle) > .workspace-project-choice { padding-right: 36px }
 .file-location { justify-content: flex-start; margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px }
 .file-location label { display: grid; gap: 4px }
 .file-location .remove-item { color: #c12443; margin-left: auto }
@@ -194,7 +192,6 @@
 .root-directory .tree-node > details > summary { top: 7px }
 .root-directory .tree-node > .workspace-project-choice { min-height: 38px }
 .root-directory .tree-node > .project-menu-toggle { top: 9px }
-.root-directory .tree-node > .project-add { top: 7px }
 
 /* One floating surface for tree actions and their short forms. */
 .item-popover {
@@ -231,3 +228,60 @@ button[aria-haspopup=dialog][aria-expanded=true]:not(.primary) { color: var(--ac
 @media (pointer: coarse) {
   .item-choices button, .item-popover form button { min-height: 42px }
 }
+
+/* Keep the branch guides continuous across nested folders and individual files. */
+.page-tree {
+  --branch-offset: 7px;
+  position: relative; border-left: 0; margin-left: 12px; padding-left: var(--branch-offset);
+}
+.workspace-project-tree > .page-tree { --branch-offset: 0px }
+.tree-node > details > .page-tree { --branch-offset: 10px; margin-left: 12px; padding-left: var(--branch-offset) }
+.page-tree > :is(.item-row,.tree-node,.folder-row) { position: relative }
+.page-tree > :is(.item-row,.tree-node,.folder-row)::before,
+.page-tree > :is(.item-row,.tree-node,.folder-row):not(:last-child)::after {
+  content: ""; position: absolute; left: calc(-1 * var(--branch-offset)); width: var(--branch-offset);
+  pointer-events: none; border-left: 1px solid var(--line);
+}
+.page-tree > :is(.item-row,.tree-node,.folder-row)::before {
+  top: 0; height: 17px; border-bottom: 1px solid var(--line); border-bottom-left-radius: 4px;
+}
+.page-tree > :is(.item-row,.tree-node,.folder-row):not(:last-child)::after { top: 13px; bottom: 0 }
+.workspace-project-tree > .page-tree > :is(.item-row,.tree-node,.folder-row)::before,
+.workspace-project-tree > .page-tree > :is(.item-row,.tree-node,.folder-row)::after { content: none }
+.team-contents .page-tree { margin-left: 23px }
+.team-contents .page-tree a { padding-block: 9px }
+.shared-entry small { color: var(--muted); font-weight: 400; margin-left: auto; white-space: nowrap }
+.workspace-sidebar .shared-entry small { display: none }
+.shared-entry, .team-contents a { min-width: 0 }
+.shared-entry span, .team-contents a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.shared-entry[aria-current] { background: var(--tint); color: var(--accent) }
+.folder-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px }
+.folder-heading h3 { font-size: 15px }
+.shared-preview { overflow-wrap: anywhere }
+.shared-preview img { max-width: 100%; max-height: 62dvh; display: block; margin: 24px auto 0 }
+.shared-preview pre { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; white-space: pre-wrap }
+.workspace-project-choice .list-symbol { display: inline-flex; flex-shrink: 0 }
+.join:has(.account-tools) { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; justify-content: center }
+.account-tools, .account-tools form { display: grid; gap: 10px; min-width: 0 }
+.account-tools form { border-top: 1px solid var(--line); padding-top: 15px }
+.team-id { display: flex; align-items: center; gap: 5px; max-width: 400px; margin-bottom: 10px; min-width: 0 }
+.team-id button, .team-members li .team-id button { width: 34px; flex: none; padding: 0 }
+.member-id summary { font-size: 12px; cursor: pointer; color: var(--muted); margin-top: 3px }
+.team-members li > .grow { min-width: 0; flex-basis: min(260px, 75%) }
+.team-members li > small { padding-left: 4px }
+.team-id input, .account-tools input[readonly] { width: 100%; min-width: 0; font-size: 12px }
+.chat-branch > .item-row > a { padding-left: 23px }
+.team-contents .chat-branch > .item-row > a { padding-left: 34px }
+.team-contents .chat-branch > details > summary { left: 4px; top: 10px }
+.root-directory .chat-branch > details > summary { top: 4px }
+.join:has(.account-tools) { width: min(860px, 100%) }
+.join:has(.account-tools) > .hub-box { flex: 1 1 310px; max-width: 420px; min-width: 0 }
+.join .account-tools h3 { margin: 0 }
+.typed-file > a { min-width: 0 }
+.typed-file > .item-actions { flex: none; color: var(--muted); background: transparent; border: 0; padding: 6px }
+.typed-file > .item-actions svg { width: 14px; height: 14px }
+.team-contents .typed-file > .item-actions:hover { background: var(--tint); color: var(--accent) }
+@media (hover: hover) {
+  .typed-file:not(:hover,:focus-within) > .item-actions:not([aria-expanded]) { opacity: 0 }
+}
+.conversation > header > span { overflow-wrap: anywhere; min-width: 0 }

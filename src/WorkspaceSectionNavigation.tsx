@@ -94,8 +94,8 @@ export function WorkspaceSectionNavigation({ children, create, hasDataSettings =
             {children}
           </div>
           <div className="sidebar-tools">
-            <a title="Join team" aria-label="Join team" href="#workspace-team" aria-current={fragment === 'workspace-team' ? 'page' : undefined}>
-              <WorkspaceIcon name="people" /><span>Join team</span>
+            <a title="Teams" aria-label="Teams" href="#workspace-team" aria-current={fragment === 'workspace-team' ? 'page' : undefined}>
+              <WorkspaceIcon name="people" /><span>Teams</span>
             </a>
             {hasDataSettings && <a title="Data & sync" aria-label="Data & sync" href="#workspace-data-sync"
               aria-current={active === 'workspace-data-sync' ? 'page' : undefined}>

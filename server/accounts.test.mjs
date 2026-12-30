@@ -131,7 +131,7 @@ it('inherits access down shared folders, limits invitations and blocks a whole b
   expect((await add()).status).toBe(403)
   expect((await manage(child, 'block', 'bob')).status).toBe(200)
   expect((await as(bob, 'bob', root)).status).toBe(200)
-  for (const path of ['tasks', 'channels/general', 'channels/general/meet', 'members', 'files/1', 'access']) {
+  for (const path of ['tasks', 'channels/general', 'channels/general/meet', 'members', 'files', 'files/1', 'access']) {
     expect((await as(bob, 'bob', deep, path)).status).toBe(403)
   }
   expect((await manage(deep, 'add', 'bob')).status).toBe(409)
@@ -141,4 +141,44 @@ it('inherits access down shared folders, limits invitations and blocks a whole b
   api = open()
   expect(await (await as(bob, 'bob', deep)).json()).toMatchObject([{ title: 'Review' }])
   expect((await (await send('account', eve)).json()).teams.find(team => team.id === child)).not.toHaveProperty('parent')
+})
+
+it('keeps account IDs stable and requires approval before granting folder access', async () => {
+  const create = username => send('account/register', '', { username, password: registration.password })
+  const signUp = await create('ada')
+  const ada = session(signUp)
+  const { userId, teams } = await signUp.json()
+  expect(teams).toEqual([])
+  expect(userId).toMatch(/^[0-9a-f-]{36}$/)
+  const bob = session(await create('bob'))
+  const eve = session(await create('eve'))
+  const team = (await (await send('account/create', ada, { username: 'ada', name: 'Build' })).json()).created
+  const headers = username => ({ 'X-Account': username, 'X-Team': team })
+  const join = () => send('account/request', bob, { username: 'bob', team })
+  const access = (cookie, user, action, username) => send('access', cookie,
+    action ? { action, username } : undefined, headers(user))
+  const id = (await (await send('account', bob)).json()).userId
+  expect(id).not.toBe(userId)
+  expect((await access(ada, 'ada', 'approve', id)).status).toBe(404)
+  expect((await join()).status).toBe(200)
+  expect((await join()).status).toBe(200)
+  expect((await send('directory', bob, undefined, headers('bob'))).status).toBe(403)
+  const pending = (await (await access(ada, 'ada')).json()).filter(row => row.pending)
+  expect(pending).toMatchObject([{ username: 'bob', id }])
+  expect(await (await send('members', ada, undefined, headers('ada'))).json()).toEqual(['ada'])
+  const eveId = (await (await send('account', eve)).json()).userId
+  expect((await access(ada, 'ada', 'add', eveId)).status).toBe(200)
+  expect((await access(eve, 'eve', 'approve', id)).status).toBe(403)
+  expect((await (await access(eve, 'eve')).json()).some(row => row.pending)).toBe(false)
+  expect((await access(ada, 'ada', 'reject', id)).status).toBe(200)
+  expect((await access(ada, 'ada', 'approve', id)).status).toBe(404)
+  await join()
+  api.close()
+  api = open()
+  expect((await (await send('account', ada)).json()).userId).toBe(userId)
+  expect((await access(ada, 'ada', 'approve', id)).status).toBe(200)
+  expect((await send('directory', bob, undefined, headers('bob'))).status).toBe(200)
+  await access(ada, 'ada', 'block', id)
+  expect((await join()).status).toBe(409)
+  expect((await send('directory', bob, undefined, headers('bob'))).status).toBe(403)
 })

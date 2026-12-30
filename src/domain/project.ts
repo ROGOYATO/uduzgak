@@ -18,7 +18,7 @@ export function createProject(input: CreateProjectInput): Project {
   const name = input.name.trim()
 
   if (!name) {
-    throw new Error('Project name is required')
+    throw new Error('List name is required')
   }
 
   return {
@@ -50,7 +50,7 @@ export function renameProject(project: Project, nextName: string): Project {
   const name = nextName.trim()
 
   if (!name) {
-    throw new Error('Project name is required')
+    throw new Error('List name is required')
   }
 
   return {

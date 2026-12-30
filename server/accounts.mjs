@@ -1,4 +1,5 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
+import { localRequest } from './demo-team.mjs'
 import { sharedFolders } from './shared-folders.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
@@ -42,6 +43,9 @@ export function withAccounts(service, path, createTeam) {
     CREATE TABLE IF NOT EXISTS users (
       username TEXT PRIMARY KEY, salt BLOB NOT NULL, password_hash BLOB NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS account_ids (
+      username TEXT PRIMARY KEY REFERENCES users(username), id TEXT NOT NULL UNIQUE
+    );
     CREATE TABLE IF NOT EXISTS memberships (
       username TEXT REFERENCES users(username), team TEXT NOT NULL, PRIMARY KEY(username, team)
     );
@@ -51,6 +55,10 @@ export function withAccounts(service, path, createTeam) {
     CREATE INDEX IF NOT EXISTS team_members ON memberships(team, username);
     CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
   `)
+  const assignId = db.prepare('INSERT INTO account_ids VALUES (?,?)')
+  for (const row of db.prepare('SELECT username FROM users EXCEPT SELECT username FROM account_ids').all()) {
+    assignId.run(row.username, randomUUID())
+  }
   const teams = service.teams ?? [service]
   const folders = sharedFolders(db, path, teams, createTeam)
   const limit = createLimiter()
@@ -68,7 +76,7 @@ export function withAccounts(service, path, createTeam) {
     const password = form.password
     if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username) ||
       typeof password !== 'string' || password.length < 12 || password.length > 256) {reject(400)}
-    const invite = action === 'register' ? invitedTeam(form.key) : null
+    const invite = action === 'register' && form.key !== undefined && form.key !== '' ? invitedTeam(form.key) : null
     const existing = db.prepare('SELECT * FROM users WHERE username=?').get(username)
     const salt = existing?.salt ?? randomBytes(16)
     if (pending >= 3) {reject(429)}
@@ -77,12 +85,13 @@ export function withAccounts(service, path, createTeam) {
     try {
       hash = await derive(password, salt, 64, { N: 65_536, r: 8, p: 2, maxmem: 96 * 1024 * 1024 })
     } finally {pending--}
-    if (invite) {
+    if (action === 'register') {
       db.exec('BEGIN IMMEDIATE')
       try {
         const added = db.prepare('INSERT OR IGNORE INTO users VALUES (?,?,?)').run(username, salt, hash)
         if (!added.changes) {reject(409)}
-        db.prepare('INSERT INTO memberships VALUES (?,?)').run(username, invite.info.id)
+        assignId.run(username, randomUUID())
+        if (invite) {db.prepare('INSERT INTO memberships VALUES (?,?)').run(username, invite.info.id)}
         db.exec('COMMIT')
       } catch (error) {
         db.exec('ROLLBACK')
@@ -103,7 +112,7 @@ export function withAccounts(service, path, createTeam) {
     const token = req.headers.cookie?.match(/(?:^|;\s*)uduzgak_session=([\w-]{43})(?:;|$)/)?.[1]
     const previous = token && digest(token)
     let user = previous && db.prepare('SELECT username FROM sessions WHERE hash=? AND expires>?').get(previous, Date.now())?.username
-    const action = req.url.match(/^\/team\/account(?:\/(register|login|logout|join|leave|create))?$/)
+    const action = req.url.match(/^\/team\/account(?:\/(register|login|logout|join|leave|create|request))?$/)
     if (!action) {
       if (!user || user !== req.headers['x-account']) {reject(401)}
       const target = folders.open(req.headers['x-team'], user)
@@ -114,7 +123,7 @@ export function withAccounts(service, path, createTeam) {
         } else if (req.method !== 'GET') {reject(405)}
         const members = target.members()
         res.setHeader('Content-Type', 'application/json')
-        return res.end(JSON.stringify(req.url === '/team/members' ? members.map(row => row.username) : members))
+        return res.end(JSON.stringify(req.url === '/team/members' ? members.filter(row => !row.pending).map(row => row.username) : members))
       }
       return target.content().handle(req, res, user)
     }
@@ -128,6 +137,7 @@ export function withAccounts(service, path, createTeam) {
       if (operation !== 'logout' && operation !== 'leave') {limit(req.socket.remoteAddress)}
       const form = await readForm(req)
       if (operation === 'login' || operation === 'register') {
+        if (operation === 'register' && !form.key && !localRequest(req) && process.env.TEAM_OPEN_REGISTRATION !== '1') {reject(403)}
         const username = await authenticate(operation, form)
         const session = randomBytes(32).toString('base64url')
         db.prepare('DELETE FROM sessions WHERE hash=? OR expires<=?').run(previous ?? '', Date.now())
@@ -140,7 +150,9 @@ export function withAccounts(service, path, createTeam) {
         user = undefined
       } else {
         if (!user || user !== form.username) {reject(401)}
-        if (operation === 'create') {
+        if (operation === 'request') {
+          folders.request(user, form.team)
+        } else if (operation === 'create') {
           created = folders.create(user, form.name, form.parent)
         } else if (operation === 'join') {
           const team = invitedTeam(form.key)
@@ -153,7 +165,8 @@ export function withAccounts(service, path, createTeam) {
     }
     const joined = user ? folders.list(user) : []
     res.setHeader('Content-Type', 'application/json')
-    res.end(JSON.stringify({ username: user ?? null, teams: joined, created }))
+    const userId = user ? db.prepare('SELECT id FROM account_ids WHERE username=?').get(user).id : undefined
+    res.end(JSON.stringify({ username: user ?? null, userId, teams: joined, created }))
   }
 
   return {

@@ -25,9 +25,9 @@ it('toggles Projects and Tasks without deleting any data',async()=>{
  render(<App/>)
  const projects=document.getElementById('workspace-projects')
  expect(projects?.hidden).toBe(false)
- await user.click(screen.getByRole('button',{name:'Hide projects and tasks'}))
+ await user.click(screen.getByRole('button',{name:'Hide lists and tasks'}))
  expect(projects?.hidden).toBe(true)
- await user.click(screen.getByRole('button',{name:'Show projects and tasks'}))
+ await user.click(screen.getByRole('button',{name:'Show lists and tasks'}))
  expect(projects?.hidden).toBe(false)
 })
 
@@ -40,11 +40,11 @@ it('reopens hidden Task filters when navigating to Task filters',async()=>{
  expect(document.getElementById('workspace-filters')?.hidden).toBe(false)
 })
 
-it('reopens hidden Projects when navigating from the Workspace header',async()=>{
+it('reopens hidden lists when navigating from the Workspace header',async()=>{
  const user=userEvent.setup()
  render(<App/>)
- await user.click(screen.getByRole('button',{name:'Hide projects and tasks'}))
+ await user.click(screen.getByRole('button',{name:'Hide lists and tasks'}))
  expect(document.getElementById('workspace-projects')?.hidden).toBe(true)
- await user.click(screen.getByRole('link',{name:'Projects'}))
+ await user.click(screen.getByRole('link',{name:'Lists'}))
  expect(document.getElementById('workspace-projects')?.hidden).toBe(false)
 })

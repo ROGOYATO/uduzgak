@@ -37,7 +37,6 @@ export function FileDialog({ item, state, commands, folders, close }: {
   item: TreeFile; state: WorkspaceState; commands: PageCommands; folders: Folders; close: () => void
 }) {
   const [file, setFile] = useState<File>()
-  const [project, setProject] = useState(item.projectId ?? '')
   const [error, setError] = useState('')
   const source = state.tasks.find(task => task.attachments?.some(entry => entry.fileId === item.id))
   useEffect(() => {
@@ -71,15 +70,10 @@ export function FileDialog({ item, state, commands, folders, close }: {
     <form className="hub-row file-location" onSubmit={event => {
       event.preventDefault()
       const path = String(new FormData(event.currentTarget).get('folder') ?? '')
-      try {commands.movePage('file', item.id, path || undefined, project || undefined); close()}
+      try {commands.movePage('file', item.id, path || undefined); close()}
       catch {setError('Could not save file location.')}
     }}>
-      <label>Location<select value={project} onChange={event => setProject(event.target.value)}>
-        <option value="">/</option>
-        {state.projects.filter(entry => !entry.archivedAt).map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-      </select></label>
-      <FolderPicker key={project} folders={folders} projectId={project || undefined}
-        folder={project === (item.projectId ?? '') ? item.folder : undefined} />
+      <FolderPicker folders={folders} folder={item.projectId ? undefined : item.folder} />
       <button type="submit">Move</button>
       {source ? <small>Attached to {source.title}. Remove the attachment before deleting.</small> :
         <button type="button" className="remove-item" onClick={() => {

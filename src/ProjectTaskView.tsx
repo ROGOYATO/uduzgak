@@ -22,7 +22,7 @@ export function ProjectHeading({ section, color }: { section: ProjectSection; co
         {done} of {total} tasks done
       </p>
       <p className="project-visible-count">Showing {tasks.length} of {total} tasks</p>
-      <a className="project-management-link" aria-label="Manage project" title="Manage project"
+      <a className="project-management-link" aria-label="Manage list" title="Manage list"
         aria-controls={`project-management-${project.id}`}
         onClick={event => {
           const panel = document.getElementById(`project-management-${project.id}`)

@@ -102,11 +102,6 @@ export function App({
   onDeleteTag,
   onChangeTaskTag,
   onChangeTasksTag,
-  onCreateArea,
-  onRenameArea,
-  onDeleteArea,
-  onMoveArea,
-  onChangeProjectArea,
   onCreateTaskList,
   onRenameTaskList,
   onDeleteTaskList,
@@ -197,7 +192,6 @@ export function App({
   const relationships = state.relationships ?? []
   const people = useMemo(() => state.people ?? [], [state.people])
   const tags = useMemo(() => state.tags ?? [], [state.tags])
-  const areas = state.areas ?? []
   const lists = state.lists ?? []
   const directory = useMemo(() => ({
     tags: new Map(tags.map(tag => [tag.id, tag.name])),
@@ -352,7 +346,7 @@ export function App({
   }), [state.projects, state.filePlaces, state.folders, state.lists, state.knowledgeDocuments])
   const tree = { ...navigation, teams: teams.sessions, teamPlaces, folders, files: local.files, openFile: local.select,
     pages: state.knowledgeDocuments, colors: viewPreferences.projectColors,
-    areas, counts: index.listCounts, organize: pageCommands ? organize : undefined }
+    counts: index.listCounts, organize: pageCommands ? organize : undefined }
   function createdProject() {
     returnToTasks()
     previousProjects.current = index.activeProjectIds
@@ -371,12 +365,13 @@ export function App({
         <WorkspaceProjectNavigation {...tree} />
       </WorkspaceSectionNavigation>
       {pageCommands && popup && editor && (editor.kind === 'new'
-        ? <NewItem share={() => organize({ kind: 'shared', folder: editor.destination?.folder }, popup.anchor)} anchor={popup.anchor} state={state} commands={pageCommands} select={selectProject} destination={editor.destination}
-            folders={folders} projectId={currentProject?.id} listFolder={focusedList?.folder} createdProject={createdProject} close={closePopup} />
+        ? <NewItem share={() => organize({ kind: 'shared', folder: editor.destination?.folder }, popup.anchor)} anchor={popup.anchor} commands={pageCommands} select={selectProject} destination={editor.destination}
+            folders={folders} createdProject={createdProject} close={closePopup} />
         : editor.kind === 'shared' ? <SharedFolderForm anchor={popup.anchor} close={closePopup} teams={teams}
             parent={editor.parent} folder={editor.folder} commands={pageCommands} />
         : <ItemActions anchor={popup.anchor} manage={id => {selectProject(id); setManage({ id })}} item={editor} commands={pageCommands} folders={folders} organize={organize}
             close={closePopup} removed={() => {
+              if (editor.kind === 'project' && effectiveProjectView === editor.id) {updatePreferences({ projectView: 'all', listView: undefined })}
               if (editor.kind === 'list' && focusedList?.id === editor.id) {updatePreferences({ listView: undefined })}
               if (editor.kind === 'page' && window.location.hash === '#' + pagePath(editor.id)) {window.location.hash = 'workspace-pages'}
             }} />)}
@@ -397,7 +392,7 @@ export function App({
           : <WorkspaceIcon name="folder" />}{currentProject?.name ?? 'Tasks'}{focusedList ? <><WorkspaceIcon name="chevron" />{focusedList.name}</> : null}</div>
         <nav aria-label="Task views" className="workspace-navigation">
           <a href="#workspace-filters" onClick={() => setShowTaskFilters(true)}>Task filters</a>
-          <a href="#workspace-projects" onClick={() => setShowProjects(true)}>Projects</a>
+          <a href="#workspace-projects" onClick={() => setShowProjects(true)}>Lists</a>
         </nav>
         <p className="workspace-summary">
           {activeProjects.length} {projectLabel} · {workspaceSummary.total}{' '}
@@ -443,7 +438,7 @@ export function App({
           Select all visible tasks
         </label>
         {activeProjects.length > 0 && activeTasks.length === 0 ? (
-          <p role="status" aria-label="No tasks yet">No tasks yet. Add a task to a project below.</p>
+          <p role="status" aria-label="No tasks yet">No tasks yet. Add a task to a list below.</p>
         ) : null}
         {matchCount === 0 && activeTasks.length > 0 ? (
           <div role="status" aria-label="No matching tasks">
@@ -488,17 +483,17 @@ export function App({
           />
         </section>
       ) : null}
-      <button type="button" className="toggle-projects" title={showProjects ? "Hide projects and tasks" : "Show projects and tasks"} aria-controls="workspace-projects"
-        aria-label={showProjects ? "Hide projects and tasks" : "Show projects and tasks"} aria-expanded={showProjects} onClick={() => setShowProjects(value => !value)}>
+      <button type="button" className="toggle-projects" title={showProjects ? "Hide lists and tasks" : "Show lists and tasks"} aria-controls="workspace-projects"
+        aria-label={showProjects ? "Hide lists and tasks" : "Show lists and tasks"} aria-expanded={showProjects} onClick={() => setShowProjects(value => !value)}>
         <WorkspaceIcon name="chevron" />
       </button>
-      <div id="workspace-projects" role="region" aria-label="Projects and tasks" className="workspace-projects" hidden={!showProjects}>
+      <div id="workspace-projects" role="region" aria-label="Lists and tasks" className="workspace-projects" hidden={!showProjects}>
 
 
       {activeProjects.length === 0 ? (
         <div role="status" aria-label="Getting started" className="workspace-empty-guidance">
           <FirstStep project>{creator}</FirstStep>
-          {!creator ? <a id="project-create" href="#project-create">Go to project creation</a> : null}
+          {!creator ? <a id="project-create" href="#project-create">Go to list creation</a> : null}
         </div>
       ) : null}
 
@@ -511,7 +506,7 @@ export function App({
       ) : null}
 
       {activeProjects.length === 0 ? (
-        <p className="no-projects">No projects yet.</p>
+        <p className="no-projects">No lists yet.</p>
       ) : (
         sections.map(section => {
           const { project, projectLists, projectSummary } = section
@@ -528,9 +523,9 @@ export function App({
                     else {delete next[project.id]}
                     updatePreferences({ projectColors: next })
                   }}
-                  areas={areas} projectLists={projectLists} listCounts={index.listCounts}
+                  projectLists={projectLists} listCounts={index.listCounts}
                   projectEditing={hierarchy.project} listEditing={hierarchy.list}
-                  onChangeProjectArea={onChangeProjectArea} onDeleteTaskList={onDeleteTaskList}
+                  onDeleteTaskList={onDeleteTaskList}
                   onMoveTaskList={onMoveTaskList} onMoveTaskListBefore={onMoveTaskListBefore}
                   onMoveTaskListAfter={onMoveTaskListAfter} onMoveProject={onMoveProject}
                   onMoveProjectBefore={onMoveProjectBefore} onMoveProjectAfter={onMoveProjectAfter}
@@ -566,7 +561,7 @@ export function App({
 
       {archivedProjects.length > 0 ? (
         <section>
-          <h2>Archived projects</h2>
+          <h2>Archived lists</h2>
           <ul>
             {archivedProjects.map((project) => (
               <li key={project.id}>
@@ -576,7 +571,7 @@ export function App({
                     type="button"
                     onClick={() => onRestoreProject(project.id)}
                   >
-                    Restore project {project.name}
+                    Restore list {project.name}
                   </button>
                 ) : null}
               </li>
@@ -679,8 +674,6 @@ export function App({
       <WorkspaceDialog dialog={settings} id="workspace-setup" title="Settings" closeLabel="Close settings">
         {error ? <p>{error}</p> : null}
         <WorkspaceMetadataPanels
-          areas={areas}
-          activeProjects={activeProjects}
           customFields={customFields}
           tags={tags}
           setError={setError}
@@ -688,15 +681,11 @@ export function App({
           onAddCustomFieldOption={onAddCustomFieldOption}
           onChangeCustomFieldType={onChangeCustomFieldType}
           onConfigureCustomFieldFormula={onConfigureCustomFieldFormula}
-          onCreateArea={onCreateArea}
           onCreateCustomField={onCreateCustomField}
           onCreateTag={onCreateTag}
-          onDeleteArea={onDeleteArea}
           onDeleteCustomField={onDeleteCustomField}
           onDeleteCustomFieldOption={onDeleteCustomFieldOption}
           onDeleteTag={onDeleteTag}
-          onMoveArea={onMoveArea}
-          onRenameArea={onRenameArea}
           onRenameCustomField={onRenameCustomField}
           onRenameCustomFieldOption={onRenameCustomFieldOption}
           onRenameTag={onRenameTag}

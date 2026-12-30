@@ -8,22 +8,18 @@ web
 
 ## Users
 
-People organizing projects and tasks in a workspace on their own device.
-Authenticated accounts, remote team membership and role-based collaboration
-are not implemented; the application must not imply they exist.
+People organizing tasks, notes and files on their own devices or in teams.
 
 ## Product Purpose
 
-Make project and task work easy to navigate, edit and review. The primary
-workflow starts from a project and its tasks, not a dashboard of statistics.
-A single sidebar organizes projects, lists and text pages in folders. Team channels support chat, shared files and in-app Meet audio and video.
+Keep work in one folder tree rooted at **/**. A list opens its tasks directly. Shared folders use People for membership, permissions and requests. Shared chats support attachments and in-app Meet audio and video.
 
 ## Positioning
 
 The workspace runs locally without an account or mandatory backend. Local
 task and page edits remain on the device unless the user explicitly exports a backup or
 stages and uploads selected encrypted Task fields. Remote previews are manual,
-authenticated and non-applying. Team names are self-reported. Team messages and files are shared through a separate keyed service.
+authenticated and non-applying. Shared folders use signed-in accounts. The local demo uses temporary guest names.
 
 ## Operating Context
 
@@ -42,7 +38,7 @@ licensing remain open.
 
 ## Product Principles
 
-- Project and task work comes first; management and configuration support it.
+- Lists and tasks come first. Management and configuration support them.
 - Keep task editing contextual and progressive rather than displaying every
   available operation at once.
 - Preserve local ownership, explicit network actions and recoverable errors.

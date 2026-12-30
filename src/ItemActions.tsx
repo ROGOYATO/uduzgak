@@ -23,7 +23,7 @@ function nameOf(item: Item) {
 
 export function Actions({ item, organize }: { item: Item; organize?: Organize }) {
   if (!organize) {return null}
-  const label = (item.kind === 'project' ? 'Project menu for ' : 'Actions for ') + nameOf(item)
+  const label = (item.kind === 'project' ? 'List menu for ' : 'Actions for ') + nameOf(item)
   return <button type="button" className={item.kind === 'project' ? 'project-menu-toggle' : 'item-actions'} aria-label={label} title={label} aria-haspopup="dialog"
     onClick={event => organize(item, event.currentTarget)}><WorkspaceIcon name="more" /></button>
 }
@@ -64,13 +64,14 @@ export function ItemActions({ item, anchor, organize, close, commands, folders, 
   const [error, setError] = useState('')
   const name = nameOf(item)
   const parent = item.kind === 'folder' ? parentPath(item.folder) : item.folder
-  const remove = item.kind === 'folder' ? 'Remove folder' : 'Delete ' + item.kind
+  const remove = item.kind === 'folder' ? 'Remove folder' : item.kind === 'project' ? 'Delete list' : item.kind === 'list' ? 'Delete section' : 'Delete page'
   function save(data: FormData) {
     try {
       const next = String(data.get('name') ?? '').trim()
       const folder = String(data.get('folder') ?? '') || undefined
       if (mode === 'remove') {
         if (item.kind === 'folder') {commands.changeFolder(item.projectId, item.folder)}
+        else if (item.kind === 'project') {commands.deleteProject(item.id)}
         else if (item.kind === 'list') {commands.deleteTaskList(item.id)}
         else if (item.kind === 'page') {commands.deleteKnowledgeDocument(item.id)}
         removed()
@@ -89,12 +90,12 @@ export function ItemActions({ item, anchor, organize, close, commands, folders, 
   }
   const movable = !!parent || Array.from(folders.get(item.projectId) ?? []).some(path =>
     item.kind !== 'folder' || (path !== item.folder && !path.startsWith(item.folder + '/')))
-  const label = (item.kind === 'project' ? 'Project menu for ' : 'Actions for ') + name
+  const label = (item.kind === 'project' ? 'List menu for ' : 'Actions for ') + name
   function back() {setMode('menu'); setError('')}
   return <ItemPopover anchor={anchor} close={close} label={label} title={name} back={mode === 'menu' ? undefined : back}>
     {mode === 'menu' ? <div className="item-choices">
-      {(item.kind === 'folder' || item.kind === 'project') && <button type="button" onClick={() =>
-        organize({ kind: 'new', destination: item.kind === 'folder' ? item : { projectId: item.id } }, anchor)}>
+      {item.kind === 'folder' && !item.projectId && <button type="button" onClick={() =>
+        organize({ kind: 'new', destination: item }, anchor)}>
         <WorkspaceIcon name="plus" />New item here</button>}
       {item.kind === 'folder' && !item.projectId && <button type="button" onClick={() =>
         organize({ kind: 'shared', folder: item.folder }, anchor)}><WorkspaceIcon name="teamFolder" />New shared folder</button>}
@@ -102,15 +103,16 @@ export function ItemActions({ item, anchor, organize, close, commands, folders, 
         <WorkspaceIcon name="people" />People</button> :
         <button type="button" onClick={() => setMode('rename')}><WorkspaceIcon name="pencil" />Rename</button>}
       {movable && <button type="button" onClick={() => setMode('move')}><WorkspaceIcon name="folder" />Move to…</button>}
-      {item.kind === 'project' ? <button type="button" className="separated" onClick={() => {close(); manage(item.id)}}>
-        <WorkspaceIcon name="settings" />Manage project</button> :
-        item.kind !== 'team' && <button type="button" className="separated remove-item" onClick={() => setMode('remove')}><WorkspaceIcon name="trash" />{remove}</button>}
+      {item.kind === 'project' && <button type="button" className="separated" onClick={() => {close(); manage(item.id)}}>
+        <WorkspaceIcon name="settings" />Manage list</button>}
+      {item.kind !== 'team' && <button type="button" className="separated remove-item" onClick={() => setMode('remove')}><WorkspaceIcon name="trash" />{remove}</button>}
     </div> : <form onSubmit={event => {event.preventDefault(); save(new FormData(event.currentTarget))}}>
       {mode === 'rename' && <input name="name" required aria-label="New name" defaultValue={name} />}
       {mode === 'move' && item.kind === 'team' && <p>Only the shortcut moves. This folder stays private.</p>}
       {mode === 'move' && <FolderPicker folders={folders} projectId={item.projectId} folder={parent}
         exclude={item.kind === 'folder' ? item.folder : undefined} />}
-      {mode === 'remove' && <p>{item.kind === 'list' ? 'Tasks will stay in the project without a list.'
+      {mode === 'remove' && <p>{item.kind === 'project' ? 'This list and all its tasks will be deleted.'
+        : item.kind === 'list' ? 'Tasks will stay in the list outside this section.'
         : item.kind === 'folder' ? 'All items and subfolders will move up one level.' : 'The page and its contents will be deleted.'}</p>}
       {error && <p role="alert">{error}</p>}
       <div className="organize-confirm">

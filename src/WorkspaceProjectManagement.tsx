@@ -10,7 +10,6 @@ import type { MoveDirection } from './domain/manual-order'
 import type { WorkspaceState } from './domain/workspace'
 
 export interface ProjectManagementCommands {
-  onChangeProjectArea?: (projectId: string, areaId: string | null) => void | boolean
   onDeleteTaskList?: (listId: string) => void | boolean
   onMoveTaskList?: (listId: string, direction: MoveDirection) => void | boolean
   onMoveTaskListBefore?: (listId: string, targetListId: string) => void | boolean
@@ -28,7 +27,6 @@ interface WorkspaceProjectManagementProps extends ProjectManagementCommands {
   onColorChange?: (color?: ProjectColor) => void
   project: WorkspaceState['projects'][number]
   activeProjects: WorkspaceState['projects']
-  areas: NonNullable<WorkspaceState['areas']>
   projectLists: NonNullable<WorkspaceState['lists']>
   listCounts: ReadonlyMap<string, number>
   projectEditing: ReturnType<typeof useWorkspaceHierarchyEditing>['project']
@@ -50,8 +48,8 @@ export function WorkspaceProjectManagement(props: WorkspaceProjectManagementProp
         if (event.currentTarget.open) {setVisited(true)}
         else {event.currentTarget.closest('.workspace-project')?.querySelector<HTMLAnchorElement>('.project-management-link')?.focus()}
       }}>
-      <summary title="Close project management">
-        <h3>Project management</h3><span>{props.project.name}</span><WorkspaceIcon name="close" />
+      <summary title="Close list management">
+        <h3>List management</h3><span>{props.project.name}</span><WorkspaceIcon name="close" />
       </summary>
       {visited && <ProjectControls {...props} />}
     </details>
@@ -59,8 +57,8 @@ export function WorkspaceProjectManagement(props: WorkspaceProjectManagementProp
 }
 
 function ProjectControls({
-  project, color, onColorChange, activeProjects, areas, projectLists, listCounts, projectEditing, listEditing,
-  reportError, onProjectRemoved, onChangeProjectArea, onDeleteTaskList, onMoveTaskList,
+  project, color, onColorChange, activeProjects, projectLists, listCounts, projectEditing, listEditing,
+  reportError, onProjectRemoved, onDeleteTaskList, onMoveTaskList,
   onMoveTaskListBefore, onMoveTaskListAfter, onMoveProject, onMoveProjectBefore,
   onMoveProjectAfter, onArchiveProject, onDeleteProject, onSaveProjectTemplate,
 }: WorkspaceProjectManagementProps) {
@@ -72,41 +70,17 @@ function ProjectControls({
           <ProjectEditor project={project} editing={projectEditing} />
           <div className="project-options">
             {activeProjects.length > 1 && <HierarchyOrder kind="project" item={project}
-              siblings={() => activeProjects.filter(other => other.areaId === project.areaId)}
+              siblings={() => activeProjects.filter(other => other.folder === project.folder)}
               move={onMoveProject} before={onMoveProjectBefore} after={onMoveProjectAfter} />}
-            {onChangeProjectArea ? (
-              <>
-                <label htmlFor={`project-area-${project.id}`}>
-                  Area<span className="sr"> for {project.name}</span>
-                </label>
-                <select
-                  id={`project-area-${project.id}`}
-                  value={project.areaId ?? ''}
-                  onChange={(event) =>
-                    onChangeProjectArea(
-                      project.id,
-                      event.target.value || null,
-                    )
-                  }
-                >
-                  <option value="">No area</option>
-                  {areas.map((area) => (
-                    <option key={area.id} value={area.id}>
-                      {area.name}
-                    </option>
-                  ))}
-                </select>
-              </>
-            ) : null}
           </div>
         </div>
         {listEditing.canCreate ? (
           <section className="project-lists">
-            <h3>Lists<span className="sr"> for {project.name}</span></h3>
+            <h3>Sections<span className="sr"> for {project.name}</span></h3>
             <ListCreator project={project} editing={listEditing} />
 
             {projectLists.length === 0 ? (
-              <p>No lists yet.</p>
+              <p>No sections yet.</p>
             ) : (
               <ul>
                 {projectLists.map((list) => {
@@ -122,7 +96,7 @@ function ProjectControls({
                       {onDeleteTaskList ? (
                         <button
                           type="button"
-                          aria-label={`Delete list ${list.name}`} title="Delete list"
+                          aria-label={`Delete section ${list.name}`} title="Delete list"
                           onClick={() => onDeleteTaskList(list.id)}
                         >
                           <WorkspaceIcon name="trash" />
@@ -149,7 +123,7 @@ function ProjectControls({
               }
             }}
           >
-            Save project as template <span className="sr">{project.name}</span>
+            Save list as template <span className="sr">{project.name}</span>
           </button>
         ) : null}
 
@@ -161,7 +135,7 @@ function ProjectControls({
               onProjectRemoved(project.id)
             }}
           >
-            Archive project <span className="sr">{project.name}</span>
+            Archive list <span className="sr">{project.name}</span>
           </button>
         ) : null}
 
@@ -174,7 +148,7 @@ function ProjectControls({
               onProjectRemoved(project.id)
             }}
           >
-            Delete project <span className="sr">{project.name}</span>
+            Delete list <span className="sr">{project.name}</span>
           </button>
         ) : null}
       </div>

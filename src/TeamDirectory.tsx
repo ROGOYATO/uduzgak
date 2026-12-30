@@ -1,20 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ItemPopover } from './ItemPopover'
 import type { PopoverProps } from './ItemPopover'
 import type { useTeams } from './TeamAccount'
 import type { PageCommands } from './Pages'
+import { SharedFileLinks } from './SharedFiles'
 import { Actions } from './ItemActions'
 import type { Organize } from './ItemActions'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { explain, request, shortcutId } from './team-api'
 import type { Session } from './team-api'
-
-export const teamTools = [
-  ['chat', 'Chat', 'chat'],
-  ['tasks', 'Tasks', 'list'],
-  ['files', 'Files', 'clip'],
-  ['people', 'People', 'people'],
-] as const
 
 export function TeamBranch({ teams, ancestors, places, team, folder, active, expanded, organize }: {
   teams: Array<Session>
@@ -28,23 +22,20 @@ export function TeamBranch({ teams, ancestors, places, team, folder, active, exp
 }) {
   const base = 'workspace-team/' + team.id + '/'
   const current = ancestors.has(team.id)
+  const [open, setOpen] = useState(Boolean(expanded || current))
   return <div className="tree-node team-branch">
     <a className="workspace-project-choice" href={'#' + base} title={team.name}
       aria-current={active === base ? 'page' : undefined}>
       <WorkspaceIcon name="teamFolder" /><span>{team.name}</span>
     </a>
     {!team.demo && <Actions item={{ kind: 'team', id: team.id, placeId: shortcutId(team.author, team.id), name: team.name, folder }} organize={organize} />}
-    <details open={expanded || current || undefined}>
+    <details open={expanded || current || undefined} onToggle={event => setOpen(event.currentTarget.open)}>
       <summary aria-label={'Items in ' + team.name}><WorkspaceIcon name="chevron" /></summary>
       <div className="page-tree">
         {teams.filter(child => child.parent === team.id && !places.has(child.id)).map(child =>
           <TeamBranch key={child.id} team={child} teams={teams} ancestors={ancestors} places={places}
             active={active} expanded={expanded} organize={organize} />)}
-        {teamTools.map(([view, label, icon]) => <div className="item-row" key={view}>
-          <a href={'#' + base + view} aria-current={active === base + view ? 'page' : undefined}>
-            <WorkspaceIcon name={icon} /><span>{label}</span>
-          </a>
-        </div>)}
+        {open && <SharedFileLinks session={team} active={active} expanded={expanded} />}
       </div>
     </details>
   </div>
@@ -81,6 +72,8 @@ export function SharedFolderForm({ teams, parent, folder, commands, anchor, clos
 }
 
 interface Member {
+  id: string
+  pending: boolean
   username: string
   inherited: boolean
   invite: boolean
@@ -94,8 +87,29 @@ async function readAccess(session: Session, body?: string): Promise<Array<Member
     if (!row || typeof row !== 'object' || !('username' in row) || typeof row.username !== 'string' || !row.username ||
         !('invite' in row) || typeof row.invite !== 'boolean' || !('blocked' in row) || typeof row.blocked !== 'boolean' ||
         !('inherited' in row) || typeof row.inherited !== 'boolean') {throw new Error('Invalid member.')}
-    return { username: row.username, invite: row.invite, blocked: row.blocked, inherited: row.inherited }
+    const id = 'id' in row && typeof row.id === 'string' ? row.id : ''
+    return { id, pending: 'pending' in row && row.pending === true, username: row.username, invite: row.invite, blocked: row.blocked, inherited: row.inherited }
   })
+}
+
+export function Identity({ label, id }: { label: string; id: string }) {
+  const [copied, setCopied] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!copied) {return}
+    const timer = window.setTimeout(() => setCopied(false), 1600)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+  async function copy() {
+    try {await navigator.clipboard.writeText(id); setCopied(true)}
+    catch {input.current?.focus(); input.current?.select()}
+  }
+  return <div className="team-id">
+    <input aria-label={label} title={id} ref={input} readOnly value={id} onFocus={event => event.target.select()} />
+    <button type="button" aria-label={'Copy ' + label} title={'Copy ' + label} onClick={() => void copy()}>
+      <WorkspaceIcon name={copied ? 'check' : 'copy'} />
+    </button>
+  </div>
 }
 
 export function TeamPeople({ session }: { session: Session }) {
@@ -120,7 +134,7 @@ export function TeamPeople({ session }: { session: Session }) {
     return () => {live = false; clearTimeout(timer)}
   }, [session, pending])
 
-  async function update(action: 'add' | 'block' | 'restore' | 'invite', username: string, enabled?: boolean) {
+  async function update(action: 'add' | 'block' | 'restore' | 'invite' | 'approve' | 'reject', username: string, enabled?: boolean) {
     if (pending) {return}
     setPending(true)
     setError('')
@@ -132,25 +146,37 @@ export function TeamPeople({ session }: { session: Session }) {
 
   if (session.demo) {return <p>The demo uses temporary guests. Join a team with an account to see its members.</p>}
   if (!members) {return loadError ? <p role="alert">{loadError}</p> : <p role="status">Loading members…</p>}
-  const count = members.filter(member => !member.blocked).length
+  const requests = members.filter(member => member.pending)
+  const people = members.filter(member => !member.pending)
+  const count = people.filter(member => !member.blocked).length
   const canAdd = members.some(member => member.username === session.author && member.invite)
   return <section className="team-members">
+    <small>Team ID</small><Identity label="Team ID" id={session.id} />
     {session.owner && <p>{canAdd ? 'Members can access this folder and its contents, including subfolders unless blocked.'
       : 'You can access this folder. You do not have permission to add people.'}</p>}
     {canAdd && <form className="hub-row" onSubmit={event => {event.preventDefault(); void update('add', name.trim())}}>
       <input className="grow" value={name} onChange={event => setName(event.currentTarget.value)}
-        aria-label="Account username" placeholder="Username" autoComplete="off" maxLength={32} required />
+        aria-label="Account username" placeholder="Username or user ID" autoComplete="off" maxLength={36} required />
       <button className="primary" disabled={pending || !name.trim()} type="submit">Add person</button>
     </form>}
     {error && <p role="alert">{error}</p>}
+    {canAdd && requests.length > 0 && <>
+      <h3>Join requests</h3>
+      <ul className="hub-list">{requests.map(person => <li key={person.id}>
+        <div className="grow">@{person.username}<small>{person.id}</small></div>
+        <button disabled={pending} type="button" onClick={() => void update('approve', person.id)}>Approve</button>
+        <button disabled={pending} type="button" onClick={() => void update('reject', person.id)}>Reject</button>
+      </li>)}</ul>
+    </>}
     <h3>{count} {count === 1 ? 'member' : 'members'}</h3>
     <ul className="hub-list" aria-label={'Members of ' + session.name}>
-      {members.map(member => {
+      {people.map(member => {
         const { username, inherited, invite, blocked } = member
         const isOwner = username === session.owner
         return <li key={username}>
           <span className="avatar" aria-hidden="true">{username[0].toUpperCase()}</span>
           <div className="grow">@{username}{username === session.author && ' (you)'}
+            <details className="member-id"><summary>User ID</summary><Identity label={username + ' user ID'} id={member.id} /></details>
             <small>{blocked ? 'Blocked here and below' : isOwner ? 'Owner' : inherited ? 'Inherited' : 'Member'}</small>
           </div>
           {owner && !isOwner ? <>

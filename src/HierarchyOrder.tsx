@@ -18,7 +18,7 @@ interface HierarchyOrderProps {
 }
 
 export function HierarchyOrder({ kind, item, siblings, move, before, after }: HierarchyOrderProps) {
-  const label = `${kind} ${item.name}`
+  const label = `${kind === 'project' ? 'list' : 'section'} ${item.name}`
   const format = `application/x-uduzgak-${kind}`
 
   function dropTarget(position: 'before' | 'after', drop: Drop) {

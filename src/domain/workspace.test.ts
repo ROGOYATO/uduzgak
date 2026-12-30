@@ -795,13 +795,8 @@ describe('manual sibling ordering', () => {
     ])
   })
 
-  it('moves projects only among projects in the same area', () => {
-    const area = {
-      id: 'area-1',
-      name: 'Engineering',
-      createdAt: '2026-09-04T06:22:00.000Z',
-    }
-    const first = { ...project, id: 'project-1', areaId: area.id }
+  it('moves lists only among siblings in the same folder', () => {
+    const first = { ...project, id: 'project-1', folder: 'Engineering' }
     const unrelated = {
       ...project,
       id: 'project-2',
@@ -811,12 +806,11 @@ describe('manual sibling ordering', () => {
       ...project,
       id: 'project-3',
       name: 'Controls',
-      areaId: area.id,
+      folder: 'Engineering',
     }
 
     const next = workspaceReducer(
       {
-        areas: [area],
         projects: [first, unrelated, second],
         tasks: [],
       },

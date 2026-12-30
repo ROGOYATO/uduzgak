@@ -10,7 +10,7 @@ export function ProjectColorPicker({ id, color, onChange }: {
   const selected = color ?? defaultProjectColor(id)
   return (
     <fieldset className="color-picker">
-      <legend>Project color</legend>
+      <legend>List color</legend>
       {Object.keys(projectColors).filter(isProjectColor).map(name => (
         <button key={name} type="button" aria-label={name} aria-pressed={selected === name}
           title={name} style={{ backgroundColor: projectColors[name] }} onClick={() => onChange(name)}>

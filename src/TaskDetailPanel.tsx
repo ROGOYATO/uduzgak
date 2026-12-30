@@ -176,7 +176,7 @@ export function TaskDetailPanel({
               {onChangeTaskList ? (
                 <>
                   <label htmlFor={`task-list-${task.id}`}>
-                    List <span className="sr">for {task.title}</span>
+                    Section <span className="sr">for {task.title}</span>
                   </label>
                   <select
                     id={`task-list-${task.id}`}
@@ -188,7 +188,7 @@ export function TaskDetailPanel({
                       )
                     }
                   >
-                    <option value="">No list</option>
+                    <option value="">No section</option>
                     {lists.map((list) => (
                       <option key={list.id} value={list.id}>
                         {list.name}
@@ -201,7 +201,7 @@ export function TaskDetailPanel({
               {onChangeTaskProject ? (
                 <>
                   <label htmlFor={`task-project-${task.id}`}>
-                    Project <span className="sr">for {task.title}</span>
+                    List <span className="sr">for {task.title}</span>
                   </label>
                   <select
                     id={`task-project-${task.id}`}

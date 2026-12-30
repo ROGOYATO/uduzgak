@@ -1,6 +1,6 @@
 # uduzgak
 
-Local-first project and task management, built with React, TypeScript and Vite.
+Local-first folders, lists and tasks, built with React, TypeScript and Vite.
 No account or server is required. Personal tasks, documents and files stay on this device. Team tasks, messages and shared files go to the team server. Encrypted task exchange is a separate optional service.
 
 This is a ROGOYATO project. Development changes target the
@@ -22,7 +22,7 @@ the old browser storage. Export a backup before moving to another origin.
 
 ## What it does
 
-- Organize Projects in optional Areas, Tasks in optional Lists, and nested Subtasks.
+- Create lists directly in folders. Group tasks into sections or divide them into nested subtasks.
 - Manage checklists, relationships, tags, local assignees, fields, recurrence and time tracking.
 - Use List, Board, Calendar and Timeline. List combines editable columns and grouping. Timeline includes Gantt scheduling.
 - Save filters/views, perform bulk actions, reuse templates and organize notes, documents and task lists in folders.
@@ -34,30 +34,30 @@ and [PRODUCT.md](PRODUCT.md) for the confirmed product direction.
 
 ## Team and files
 
-Select **/** to browse and search the folder tree. The **+** opens the item picker for projects, folders, lists, notes, documents and files. Open a folder’s **… → New item here** to add content inside it. Lists belong to projects. The **+**, **New item** and **…** menus open next to their buttons. Use **Manage project** for advanced settings. Click the logo to return to tasks across projects.
+Select **/** to browse and search the tree. Use **+** to create a folder, list, note or document or upload a file. Use **… → New item here** on a folder to add an item there. The list menu opens next to its button. **Manage list** opens the full editor. Click the logo to return to local tasks.
 
-**Remove folder** moves its contents up one level. **Delete list** asks for confirmation and leaves its tasks in the project. Drop files at the root or choose **File** in the picker. Select a file to preview, move, download or delete it. Remove task attachment links before deleting a file.
+**Remove folder** moves its contents up one level. **Delete list** removes the list and its tasks. Deleting a section keeps its tasks in the list. Drop files at the root or choose **File** in the picker. Select a file to preview, move, download or delete it. Remove task attachment links before deleting a file.
 
 For a quick local trial, start `npm run dev` with Node 24 and open **Join team → Try demo team**. The display name is optional. Open the same local URL in another tab and join again to try chat, shared tasks, files and Meet. The demo is only available on loopback. It uses a separate in-memory database shared between local sessions and clears when the server restarts. Use test data only.
 
 ### Shared folders
 
-Sign in and choose **+ → Shared folder**. The creator owns the folder. Open **People** and add someone by their existing account username. The folder appears in that person's tree. They can place the shortcut in a local folder with **… → Move to…**. Moving a shortcut changes no permissions.
+Create a team under **Teams** or use **+ → Shared folder**. Each opens as a folder with a **People** file. Add an account by username or user ID. Alternatively, share the team ID from **People**. A signed-in user can enter that ID in **Teams → Request to join**. The owner or someone allowed to add people can approve or reject requests in **People**. Requests grant no access until approved. Members can move a shortcut with **… → Move to…** without changing permissions.
 
 - Select **New folder** inside a shared folder to create a child. Members inherit access to its Chat, Meet, Tasks and Files. A new top-level shared folder starts with just its owner.
 - Only the owner can change **Can add people**, **Block** and **Unblock**. An invitation permission passes down to children unless the owner overrides it there. A block denies the entire branch, including direct grants further down. Unblocking restores the prior rules.
-- A local folder remains private. Creating a shared folder inside it leaves existing local files, notes and projects on the device. A shared folder has its own server data.
+- A local folder remains private. Creating a shared folder inside it leaves existing files, notes and lists on the device.
 - The server stores folder permissions in `accounts.sqlite` and shared content in separate `accounts.sqlite.<folder-id>` files under `TEAM_DIR`. Keep these files together. Each account can own up to 100 folders with up to six levels of nesting.
 
 ### Accounts and team membership
 
-Use **Join team → Create account** with a username, a password of 12–256 characters and a key for the first team. The local host prints a key in the terminal unless configured below. Use **Join team** again to add another team. On a different browser, select **Sign in** with the same username and password on the same host.
+Use **Teams → Create account** with a username and a password of 12–256 characters. On localhost the team key is optional. On a remote host, registration requires a configured invitation by default. Set `TEAM_OPEN_REGISTRATION=1` only if you intend to let anyone who can reach the host register and use server storage. Each account has a stable user ID in **Teams**. Each user-created team has a stable team ID in **People**. A server-configured team accepts its invitation key for direct entry. The local host prints a key unless configured below. Sign in on another browser using the same host.
 
 - Each team appears in **/** as a shared folder. Expand it for **Chat**, **Tasks**, **Files** and **People**. The member list is available to signed-in members. The temporary demo has no permanent members.
 - Use **… → Move to…** to place a team in a local folder. This only changes its shortcut on this device. It does not grant access to the parent folder or share local files.
 - A browser session lasts 30 days. **Sign out** ends that browser session and retains membership. **Leave team** removes membership and requires a key to rejoin. There is no password recovery yet.
 - The server stores salted scrypt password hashes, memberships and hashed session identifiers in `accounts.sqlite` under `TEAM_DIR` (default `~/.uduzgak`). It sends the session in an HttpOnly cookie. Signing out leaves local tasks, documents and files in that browser profile. Use separate browser profiles on shared devices.
-- Each team has channels, shared tasks, files and Meet. Enter sends a message. Shift+Enter adds a line. Files uploaded to the team file index are posted to #general. Configured teams use a key for admission. A key holder can register or join that team. The owner controls access in user-created shared folders. Rotating the key changes future admission and keeps existing memberships.
+- Open a shared folder and use **New item** to create a list, chat, note or document. Use the pencil beside a file to rename it. People, lists and chats keep their icons and identity even if their names match. Save shared text explicitly. Concurrent writes to an older revision are rejected. **Upload** adds ordinary files to the current folder. Chat attachments appear under their channel. Enter sends a message and Shift+Enter adds a line. Configured teams and the demo start with Tasks and Chat. Rotating a configured team key changes future admission and retains memberships.
 - The key changes at restart unless the host sets `TEAM_KEY` to a random secret of 20–128 printable non-space ASCII characters. The account API replaces direct key access to configured teams. Demo access remains temporary.
 - The dev server includes the team API. For a local built copy run `npm run team` on Node 24 and open `http://127.0.0.1:4173`. A static build alone has no team API. Use HTTPS for other devices with a trusted reverse proxy preserving the original Host header. Keep Vite private.
 - Keep `TEAM_DIR` outside the served directory. The single team uses `team.sqlite`. Conversations, tasks and files are stored in plain SQLite. Shared files are limited to 20 MiB each and 512 MiB total. Local JSON backups exclude account data, team history and file bytes.

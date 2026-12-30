@@ -113,7 +113,7 @@ export function useBoardStatusInteraction(tasks: Array<Task>, changeStatus?: Cha
       return
     }
     if (task.projectId !== projectId) {
-      setMessage('Cannot move tasks between project boards')
+      setMessage('Cannot move tasks between list boards')
       return
     }
     move(task, status, 'drop')

@@ -11,7 +11,7 @@ describe('App', () => {
     const html = renderToStaticMarkup(<App />)
 
     expect(html).toContain('uduzgak')
-    expect(html).toContain('No projects yet.')
+    expect(html).toContain('No lists yet.')
   })
 
   it('renders projects and their tasks from supplied state', () => {

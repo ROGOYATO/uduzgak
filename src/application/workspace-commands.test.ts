@@ -387,11 +387,10 @@ describe('manual order commands', () => {
 
     const engineering = commands.addArea('Engineering')
     const operations = commands.addArea('Operations')
-    const firstProject = commands.addProject('Robotics Research')
+    commands.addFolder(undefined, 'Engineering')
+    const firstProject = commands.addProject('Robotics Research', 'Engineering')
     commands.addProject('Unassigned')
-    const secondProject = commands.addProject('Controls')
-    commands.changeProjectArea(firstProject.id, engineering.id)
-    commands.changeProjectArea(secondProject.id, engineering.id)
+    const secondProject = commands.addProject('Controls', 'Engineering')
 
     const firstList = commands.addTaskList(firstProject.id, 'Backlog')
     const secondList = commands.addTaskList(firstProject.id, 'Sprint 1')

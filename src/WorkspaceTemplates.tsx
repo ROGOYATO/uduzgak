@@ -50,7 +50,7 @@ export function WorkspaceTemplates({
                 <li key={template.id}>
                   <strong>{template.name}</strong>
                   <label htmlFor={`task-template-project-${template.id}`}>
-                    Project<span className="sr"> for task template {template.name}</span>
+                    List<span className="sr"> for task template {template.name}</span>
                   </label>
                   <select
                     id={`task-template-project-${template.id}`}
@@ -61,7 +61,7 @@ export function WorkspaceTemplates({
                     }}
                   >
                     {activeProjects.length === 0 ? (
-                      <option value="">No active projects</option>
+                      <option value="">No active lists</option>
                     ) : null}
                     {activeProjects.map((project) => (
                       <option key={project.id} value={project.id}>
@@ -70,7 +70,7 @@ export function WorkspaceTemplates({
                     ))}
                   </select>
                   <label htmlFor={`task-template-list-${template.id}`}>
-                    List<span className="sr"> for task template {template.name}</span>
+                    Section<span className="sr"> for task template {template.name}</span>
                   </label>
                   <select
                     id={`task-template-list-${template.id}`}
@@ -79,7 +79,7 @@ export function WorkspaceTemplates({
                       setTaskTemplateLists(current => new Map(current).set(template.id, event.target.value))
                     }
                   >
-                    <option value="">No list</option>
+                    <option value="">No section</option>
                     {templateLists.map((list) => (
                       <option key={list.id} value={list.id}>
                         {list.name}
@@ -126,7 +126,7 @@ export function WorkspaceTemplates({
 
       {projectTemplates.length > 0 ? (
         <section className="template-group">
-          <h2>Project templates</h2>
+          <h2>List templates</h2>
           <ul>
             {projectTemplates.map((template) => (
               <li key={template.id}>
@@ -135,7 +135,7 @@ export function WorkspaceTemplates({
                 <div className="template-actions">
                   {onCreateProjectFromTemplate ? (
                     <button
-                      type="button" aria-label={`Create project from template ${template.name}`}
+                      type="button" aria-label={`Create list from template ${template.name}`}
                       onClick={() => {
                         try {
                           if (onCreateProjectFromTemplate(template.id) === false) {return}
@@ -145,12 +145,12 @@ export function WorkspaceTemplates({
                         }
                       }}
                     >
-                      Create project
+                      Create list
                     </button>
                   ) : null}
                   {onDeleteProjectTemplate ? (
                     <button
-                      type="button" aria-label={`Delete project template ${template.name}`}
+                      type="button" aria-label={`Delete list template ${template.name}`}
                       onClick={() => onDeleteProjectTemplate(template.id)}
                     >
                       <WorkspaceIcon name="trash" /> Delete

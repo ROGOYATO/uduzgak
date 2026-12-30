@@ -93,7 +93,7 @@ export function ItemPopover({ anchor, close, label, title, back, children }: Pop
         cancel()
         return
       }
-      if (editing || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {return}
+      if (editing || event.currentTarget.querySelector('form') || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {return}
       const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.item-choices button'))
       const index = buttons.findIndex(button => button.matches(':focus'))
       const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1

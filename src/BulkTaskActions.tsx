@@ -437,20 +437,20 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
 
       {onChangeTasksProject ? (
         <div className="bulk-action-field">
-          <label htmlFor="bulk-task-project"><span className="sr">Bulk </span>project</label>
+          <label htmlFor="bulk-task-project"><span className="sr">Bulk </span>list</label>
           <select
             id="bulk-task-project"
             value={bulkProjectId}
             onChange={(event) => setBulkProjectId(event.target.value)}
           >
-            <option value="">Choose project</option>
+            <option value="">Choose list</option>
             {projects.map((project) => (
               <option key={project.id} value={project.id}>
                 {project.name}
               </option>
             ))}
           </select>
-          <button aria-label="Move selected tasks to project"
+          <button aria-label="Move selected tasks to list"
             type="button"
             disabled={
               selectedVisibleTaskIds.length === 0 || bulkProjectId === ''
@@ -468,20 +468,20 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
 
       {onChangeTasksList ? (
         <div className="bulk-action-field">
-          <label htmlFor="bulk-task-list"><span className="sr">Bulk </span>list</label>
+          <label htmlFor="bulk-task-list"><span className="sr">Bulk </span>section</label>
           <select
             id="bulk-task-list"
             value={bulkListValue}
             onChange={(event) => setBulkListId(event.target.value)}
           >
-            <option value="">No list</option>
+            <option value="">No section</option>
             {compatibleBulkLists.map((list) => (
               <option key={list.id} value={list.id}>
                 {list.name}
               </option>
             ))}
           </select>
-          <button aria-label="Apply bulk list"
+          <button aria-label="Apply bulk section"
             type="button"
             disabled={selectedVisibleTaskIds.length === 0}
             onClick={() =>
@@ -497,7 +497,7 @@ export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects
           </button>
           {selectedVisibleTaskIds.length > 0 &&
           selectedVisibleProjectId === null ? (
-            <span>Only list clearing is available across projects.</span>
+            <span>Only section clearing is available across lists.</span>
           ) : null}
         </div>
       ) : null}

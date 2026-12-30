@@ -25,7 +25,7 @@ it('keeps search and view selection in a toolbar separate from filters',()=>{
 it('labels the Projects and Tasks region separately from Task filters',()=>{
  render(<App />)
  fireEvent.click(screen.getByRole('button',{name:'Show task filters'}))
- const region=screen.getByRole('region',{name:'Projects and tasks'})
+ const region=screen.getByRole('region',{name:'Lists and tasks'})
  expect(region.id).toBe('workspace-projects')
  expect(region.contains(screen.getByRole('region',{name:'Task filters and sorting'}))).toBe(false)
 })

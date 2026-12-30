@@ -10,7 +10,7 @@ import { MemoryStore } from './MemoryStore.test-helper'
 import { WorkspaceRoot } from './WorkspaceRoot'
 
 describe('WorkspaceRoot bulk List movement', () => {
-  it('offers compatible Lists for one Project and only clearing across Projects', async () => {
+  it('offers compatible Sections for one Project and only clearing across Projects', async () => {
     const user = userEvent.setup()
     const store = createWorkspaceStore(new MemoryStore())
     const ids = [
@@ -41,15 +41,15 @@ describe('WorkspaceRoot bulk List movement', () => {
     await user.click(screen.getByLabelText('Select task A first'))
     await user.click(screen.getByLabelText('Select task A second'))
 
-    const listSelect = screen.getByLabelText<HTMLSelectElement>('Bulk list')
+    const listSelect = screen.getByLabelText<HTMLSelectElement>('Bulk section')
     expect(Array.from(listSelect.options).map((option) => option.text)).toEqual([
-      'No list',
+      'No section',
       'A backlog',
       'A doing',
     ])
 
     await user.selectOptions(listSelect, listA2.id)
-    await user.click(screen.getByRole('button', { name: 'Apply bulk list' }))
+    await user.click(screen.getByRole('button', { name: 'Apply bulk section' }))
 
     expect(
       store.getState().tasks
@@ -64,13 +64,13 @@ describe('WorkspaceRoot bulk List movement', () => {
     await user.click(screen.getByLabelText('Select task A first'))
     await user.click(screen.getByLabelText('Select task B task'))
 
-    const crossProjectSelect = screen.getByLabelText<HTMLSelectElement>('Bulk list')
+    const crossProjectSelect = screen.getByLabelText<HTMLSelectElement>('Bulk section')
     expect(Array.from(crossProjectSelect.options).map((option) => option.text)).toEqual([
-      'No list',
+      'No section',
     ])
-    expect(screen.getByText('Only list clearing is available across projects.')).toBeTruthy()
+    expect(screen.getByText('Only section clearing is available across lists.')).toBeTruthy()
 
-    await user.click(screen.getByRole('button', { name: 'Apply bulk list' }))
+    await user.click(screen.getByRole('button', { name: 'Apply bulk section' }))
 
     expect(
       store.getState().tasks.find((task) => task.id === first.id)?.listId,

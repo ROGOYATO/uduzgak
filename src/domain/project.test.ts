@@ -8,8 +8,8 @@ it('normalizes project names, rejects blank names and leaves the previous projec
   expect(project).toEqual({ id: input.id, name: 'Robotics Research', createdAt: input.now })
   expect(renameProject(project, '  Autonomy Lab  ').name).toBe('Autonomy Lab')
   expect(project.name).toBe('Robotics Research')
-  expect(() => createProject({ ...input, name: '   ' })).toThrow('Project name is required')
-  expect(() => renameProject(project, '   ')).toThrow('Project name is required')
+  expect(() => createProject({ ...input, name: '   ' })).toThrow('List name is required')
+  expect(() => renameProject(project, '   ')).toThrow('List name is required')
 })
 
 it('edits optional metadata and archives/restores without mutating the source', () => {

@@ -13,7 +13,7 @@ import type { Session } from './team-api'
 import type { TreeFile } from './Files'
 import { addFile, download } from './file-store'
 
-export type PageCommands = Pick<WorkspaceCommands, 'addProject' | 'renameProject' | 'addKnowledgeDocument' | 'renameKnowledgeDocument' |
+export type PageCommands = Pick<WorkspaceCommands, 'addProject' | 'deleteProject' | 'renameProject' | 'addKnowledgeDocument' | 'renameKnowledgeDocument' |
   'changeKnowledgeDocumentContent' | 'changeKnowledgeDocumentProject' | 'deleteKnowledgeDocument' | 'movePage' | 'addTaskList' |
   'deleteTaskList' | 'renameTaskList' | 'addFolder' | 'changeFolder'>
 
@@ -24,17 +24,14 @@ interface DirectoryProps {
 }
 
 const types = [
-  ['project', 'board', 'Project'],
-  ['folder', 'folder', 'Folder'],
   ['list', 'list', 'List'],
+  ['folder', 'folder', 'Folder'],
   ['note', 'pencil', 'Note'],
   ['doc', 'page', 'Document'],
   ['file', 'upload', 'File'],
 ] as const
 
-export function NewItem({ share, anchor, state, commands, select, projectId, listFolder, destination, folders, close, createdProject }: DirectoryProps & PopoverProps & {
-  projectId?: string
-  listFolder?: string
+export function NewItem({ share, anchor, commands, select, destination, folders, close, createdProject }: Omit<DirectoryProps, 'state'> & PopoverProps & {
   destination?: Destination
   folders: Folders
   share: () => void
@@ -43,16 +40,8 @@ export function NewItem({ share, anchor, state, commands, select, projectId, lis
   const [kind, setKind] = useState<typeof types[number][0]>()
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
-  const projects = state.projects.filter(project => !project.archivedAt)
-  const active = useFragment()
-  const page = state.knowledgeDocuments?.find(item => pagePath(item.id) === active)
-  const parent = destination ? destination.projectId : page ? page.projectId : active === 'workspace-content' || !active ? projectId : undefined
-  const [location, setLocation] = useState(parent ?? '')
-  const selected = kind === 'project' ? undefined : location || (kind === 'list' ? projects[0]?.id : undefined)
-  const defaultFolder = destination ? destination.folder : page ? page.folder : parent ? listFolder : undefined
-  const folder = selected === parent ? defaultFolder : undefined
   const back = () => {setKind(undefined); setError('')}
-  const label = kind === 'folder' ? 'Folder name' : kind === 'project' ? 'Project name' : kind === 'list' ? 'List name' : 'Page title'
+  const label = kind === 'folder' ? 'Folder name' : kind === 'list' ? 'List name' : 'Page title'
   const typeName = types.find(([id]) => id === kind)?.[2]
   return <ItemPopover anchor={anchor} close={close} label="New item" title={typeName ? 'New ' + typeName.toLowerCase() : 'New item'}
     back={kind ? back : undefined}>
@@ -62,13 +51,12 @@ export function NewItem({ share, anchor, state, commands, select, projectId, lis
       {!destination?.projectId && <button type="button" className="separated" onClick={share}>
         <WorkspaceIcon name="teamFolder" />Shared folder</button>}
       {!destination && <button type="button" onClick={() => {close(); window.location.hash = 'workspace-team'}}>
-        <WorkspaceIcon name="people" />Join team</button>}
+        <WorkspaceIcon name="people" />Teams</button>}
     </div> :
     <form onSubmit={event => {
       event.preventDefault()
       const data = new FormData(event.currentTarget)
       const title = String(data.get('name')).trim()
-      const project = String(data.get('project') ?? '')
       const path = String(data.get('folder') ?? '') || undefined
       if (kind === 'file') {
         const batch = data.getAll('files')
@@ -78,7 +66,7 @@ export function NewItem({ share, anchor, state, commands, select, projectId, lis
             for (const file of batch) {
               if (typeof file !== 'string' && file.name) {
                 const id = await addFile(file)
-                if (path || project) {commands.movePage('file', id, path, project || undefined)}
+                if (path) {commands.movePage('file', id, path)}
               }
             }
             window.location.hash = 'workspace-pages'
@@ -90,17 +78,15 @@ export function NewItem({ share, anchor, state, commands, select, projectId, lis
       }
       if (!title) {setError('Enter a name.'); return}
       try {
-        if (kind === 'project') {
-          commands.addProject(title, path)
-          createdProject()
-        } else if (kind === 'folder') {
-          commands.addFolder(project || undefined, folderName(path, title))
+        if (kind === 'folder') {
+          commands.addFolder(undefined, folderName(path, title))
           window.location.hash = 'workspace-pages'
         } else if (kind === 'list') {
-          const list = commands.addTaskList(project, title, path)
-          select(project, list.id)
+          const list = commands.addProject(title, path)
+          createdProject()
+          select(list.id)
         } else {
-          const page = commands.addKnowledgeDocument(title, { kind, folder: path, content: '', projectId: project || undefined })
+          const page = commands.addKnowledgeDocument(title, { kind, folder: path, content: '' })
           window.location.hash = pagePath(page.id)
         }
         close()
@@ -108,15 +94,9 @@ export function NewItem({ share, anchor, state, commands, select, projectId, lis
     }}>
       {kind === 'file' ? <input type="file" name="files" required multiple aria-label="Choose local files" />
         : <input name="name" required aria-label={label} placeholder={label} autoComplete="off" />}
-      {kind !== 'project' && <select key={kind === 'list' ? 'list' : 'page'} name="project" aria-label="Location"
-        required={kind === 'list'} value={selected ?? ''} onChange={event => setLocation(event.target.value)}>
-        {kind !== 'list' && <option value="">/</option>}
-        {projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select>}
-      <FolderPicker key={selected ?? ''} folders={folders} projectId={selected} folder={folder} />
+      <FolderPicker folders={folders} folder={destination?.folder} />
       {error && <p role="alert">{error}</p>}
-      {kind === 'list' && !projects.length ? <p>Create a project first to hold this list.</p>
-        : <button type="submit" disabled={uploading}>{kind === 'file' ? 'Upload files' : kind === 'project' ? 'Add project' : kind === 'folder' ? 'Create folder' : kind === 'list' ? 'Create list' : kind === 'note' ? 'Create note' : 'Create document'}</button>}
+      <button type="submit" disabled={uploading}>{kind === 'file' ? 'Upload files' : kind === 'folder' ? 'Create folder' : kind === 'list' ? 'Create list' : kind === 'note' ? 'Create note' : 'Create document'}</button>
     </form>}
   </ItemPopover>
 }
@@ -146,7 +126,6 @@ export function Pages({ teams, teamPlaces, state, commands, select, organize, ch
   function edit(action: () => void) {
     try {action(); setError('')} catch {setError('Could not save this change. Check available storage and try again.')}
   }
-  const options = projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)
   return <main id="workspace-pages" className="hub" aria-label="Root folder" tabIndex={-1}
     onDragOver={event => {if (!current) {event.preventDefault()}}}
     onDrop={event => {
@@ -167,10 +146,6 @@ export function Pages({ teams, teamPlaces, state, commands, select, organize, ch
       {current ? <div className="page-paper" key={current.id}>
         <div className="hub-row">
           <span>{current.kind === 'doc' ? 'Document' : 'Note'}</span>
-          <select aria-label="Page project" value={current.projectId ?? ''}
-            onChange={event => edit(() => commands.changeKnowledgeDocumentProject(current.id, event.target.value || null))}>
-            <option value="">/</option>{options}
-          </select>
           <button type="button" onClick={() => download(new Blob([current.content], { type: 'text/plain' }), current.title + '.txt')}>
             <WorkspaceIcon name="download" />Export
           </button>
@@ -201,9 +176,9 @@ export function Pages({ teams, teamPlaces, state, commands, select, organize, ch
         </div> : <>
         <ul className="hub-list">{matches.map(item => {
           if (!('title' in item) && !('projectId' in item)) {
-            return <li key={'project-' + item.id}><WorkspaceIcon name="folder" />
+            return <li key={'project-' + item.id}><WorkspaceIcon name="list" />
               <div className="grow"><button type="button" className="link" onClick={() => select(item.id)}>{item.name}</button>
-                <small>Project</small></div></li>
+                <small>List · {item.folder ?? '/'}</small></div></li>
           }
           const isList = 'name' in item
           const key = (isList ? 'list-' : 'page-') + item.id

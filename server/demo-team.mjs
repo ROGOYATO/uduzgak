@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
-function localRequest(req) {
+export function localRequest(req) {
   const host = req.headers.host ?? ''
   const address = req.socket.remoteAddress
   return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address) &&
