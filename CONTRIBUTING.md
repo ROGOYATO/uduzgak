@@ -1,73 +1,36 @@
 # Contributing
 
-## Workflow
+```bash
+npm run check
+```
 
-- Work in the `ysoktar/uduzgak` fork; do not modify the ROGOYATO upstream.
-- Use one focused issue and PR for a coherent change. Keep unfinished work draft.
-  Use `Closes #N` only when the issue is resolved. Record actual verification and
-  any remaining risks in the PR.
-- Prefer deletion of dead code and overlapping tests to new wrappers and
-  implementation-detail assertions. Preserve unique behavior and security checks.
-- Keep product capabilities in [FEATURES.md](FEATURES.md), durable design decisions
-  in [docs/adr/](docs/adr/) and operational instructions near their owner.
-  Git and PR history hold implementation checkpoints.
+This runs the linter, the tests and the build. Then try it in a real browser, which needs Chrome or `CHROME_PATH`:
 
-See the [skill references](docs/skills/README.md) for code review, architecture,
-interface design and verification guidance.
+```bash
+npm run journeys
+```
 
-## Workspace navigation
+## Where things are
 
-`WorkspaceSectionNavigation` reads the local fragment and marks the selected
-screen. Keep the section IDs and the sibling visibility rules in `styles.css`
-in sync. All editors stay mounted so switching screens preserves drafts.
-Task subanchors such as project management must continue to select Tasks.
-Exercise direct reload and browser history in Chromium when changing navigation.
+| Path | Contents |
+| --- | --- |
+| `shared/` | File types and the task list format, used by the server and the browser |
+| `server/people.mjs` | Who may do what. The only place that reads or writes `People.people` |
+| `server/files.mjs` | Every request about files. Each one goes through `open` or `openPlace` |
+| `server/disk.mjs` | The only code that touches the files |
+| `server/accounts.mjs` | Accounts, passwords and sessions |
+| `src/Desk.tsx` | Loads the tree and shows the view for the open item |
+| `src/items.tsx` | Create, rename, move, delete, upload and drag |
+| `src/*View.tsx` | One view per file type |
+| `test/journeys.mjs` | What people do, in a real browser |
 
-## Engineering boundaries
+## Rules
 
-- Domain functions are pure and own validation. Inject IDs and timestamps at the
-  command boundary; do not depend on browser APIs in domain code.
-- Workspace commands prepare a complete edit, including activity and bounded
-  automation, before the Store publishes it. Persistence failure must leave the
-  old Workspace intact. Derived reports, forecasts and relationship summaries
-  are not stored as duplicate state.
-- Keep Workspace and view preferences independent. Preserve existing
-  `workspace-app.*` keys and version-1 compatibility; optional fields require
-  well-defined defaults and validation, not arbitrary version bumps.
-- Invalid durable data must be rejected without silently resetting it. Backups
-  validate before replacing data; migrations advance sequentially and reject
-  unsupported versions. Invalid or stale view preferences degrade safely.
-- Area/List deletion retains Projects/Tasks respectively and clears their
-  assignments. Project deletion removes only owned data and referencing edges.
-  Subtask hierarchy must stay within a Project, reject cycles and move/archive/
-  delete with its parent. Archive preserves identity and relationships.
-- Templates and duplicates create fresh identities. Templates omit placement
-  metadata, dated/assignment data and remote references; duplicates do not
-  copy child Tasks or Workspace relationships. Neither copies time tracking,
-  attachment metadata or Goal links.
-- Use immutable IDs for relations, options and assignments. Custom field type
-  changes clear incompatible values rather than coercing; formulas are derived.
-  Stale filter/sort references must not hide Tasks.
-- A Task with both schedule dates must have start on or before due. Recurrence
-  requires a due date. Checklist, timers, activity and relationship changes
-  retain their owning Task/Workspace semantics.
-- UI modules own cohesive interactions, not entire root state. Keep the same
-  filtered Task set across views; compute only the active projection. Retain
-  drafts on failed edits and report command outcomes truthfully.
-- Room credentials and encryption secrets stay out of Workspace backups, URLs,
-  logs and durable plaintext storage. Remote preview requires authenticated
-  ciphertext and successful download; no automatic upload or Apply.
-- Independent source, terminology and visual assets only. Review third-party
-  licenses before introducing dependencies or releasing.
+- **The files are the data.** Do not add a second place that stores or caches what a file says, beyond what can be rebuilt from it.
+- **Access is decided on the server**, in `people.mjs`. The browser hides what you cannot do, but never decides it. A new request needs a test that someone with `view` and someone without access are refused.
+- **Check access after reading the request body.** It can change while an upload is on its way.
+- **One tree, one set of actions.** Your own folders and shared ones use the same components.
+- To add a file type, start with `shared/file-kinds.mjs`. The type checker shows the rest.
+- Delete before you add. Comments explain why, never what.
 
-## Verification
-
-Read [docs/LOCAL_VERIFICATION.md](docs/LOCAL_VERIFICATION.md). Run the smallest
-checks that cover the change, then the applicable lint/build and regression
-gate. Use real browser journeys for interaction and persistence claims. Keep
-tests at public seams; remove redundant checks only after preserving distinct
-behavioral coverage. Never weaken a failing check to conceal a defect.
-
-Use the [browser verification guide](.cursor/skills/verify-uduzgak/SKILL.md)
-for reproducible runtime evidence. Update its feature map only when behavior
-or verification requirements change.
+For reviews we use [deslop and the code quality review](https://github.com/cursor/plugins), [improve-codebase-architecture](https://github.com/mattpocock/skills), [Impeccable](https://github.com/pbakaus/impeccable) and the interface skills by [Jakub Krehel](https://github.com/jakubkrehel/skills) and [Emil Kowalski](https://github.com/emilkowalski/skills). `.claude/skills/verify` covers checking a change in the running app.
