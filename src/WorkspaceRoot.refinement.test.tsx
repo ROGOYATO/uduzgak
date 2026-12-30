@@ -272,3 +272,20 @@ it('keeps empty checklist and subtask editors folded and preserves pending text'
     expect(input).toHaveProperty('value', 'Draft')
   }
 })
+
+it('ignores fractional scroll anchoring but dismisses the task menu on actual scrolling', () => {
+  fixture()
+  const trigger = screen.getByRole('button', { name: 'Task actions for Review' })
+  let top = 855.875
+  trigger.getBoundingClientRect = () => new DOMRect(100, top, 24, 24)
+  fireEvent.click(trigger)
+  const menu = screen.getByRole('group', { name: 'Actions for Review' })
+  top = 856.375
+  fireEvent.scroll(document)
+  top = 856.75
+  fireEvent.scroll(document)
+  expect(menu.isConnected).toBe(true)
+  top -= 50
+  fireEvent.scroll(document)
+  expect(menu.isConnected).toBe(false)
+})

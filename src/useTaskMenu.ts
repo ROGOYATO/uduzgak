@@ -27,11 +27,12 @@ export function useTaskMenu(menuRef?: Ref<TaskMenuHandle>) {
     box.style.top = Math.max(8, Math.min(anchor.y, window.innerHeight - height - 8)) + 'px'
     if (!anchor.alignEnd) {box.querySelector('button')?.focus({ preventScroll: true })}
 
-    // A queued scroll event can arrive after the browser reveals the trigger.
+    // Scroll anchoring can round the viewport offset as offscreen rows render.
+    // Compare with the opening position so small intentional scrolls accumulate.
     const initial = button.getBoundingClientRect()
     const onScroll = () => {
       const current = button.getBoundingClientRect()
-      if (current.top !== initial.top || current.left !== initial.left) {setAnchor(null)}
+      if (Math.abs(current.top - initial.top) >= 1 || Math.abs(current.left - initial.left) >= 1) {setAnchor(null)}
     }
     const dismiss = (event: Event) => {
       const path = event.composedPath()

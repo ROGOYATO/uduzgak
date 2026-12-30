@@ -10,7 +10,7 @@
 - Verify that the logo and toggle keep their positions on collapse and quick actions, + and New item stay anchored to their buttons. Verify one sidebar, compact navigation, Teams and the root folder, keyboard focus, browser history, settings and list selection.
 - Create a List and Task through the normal forms.
 - Open the task Actions disclosure and press Escape to close it; low-frequency actions are not displayed by default.
-- At 320 px in both themes, a delayed scroll notification leaves the menu visible. Moving the trigger by scrolling closes the menu.
+- At 320 px in both themes, delayed scroll events and subpixel shifts leave the menu visible. Scrolling the trigger by at least one CSS pixel from its opening position closes the menu.
 - Open one Task details panel from its title, and close it to return to the working view.
 - Check the same four views at both sizes and verify that a tag draft survives settings navigation.
 - Confirm the empty Checklist and Subtasks editors start closed. Open Checklist. Keep checklist and tracked-time drafts when switching views; save both through the ordinary UI. Verify one entry per task in List and Timeline, editing in the details panel, and no page-wide horizontal overflow at 390 px.
