@@ -68,8 +68,10 @@ export function SetupView({ hash }: { hash: string }) {
     {embed && <Embed />}
     <section aria-labelledby="docker-title">
       <h2 id="docker-title">With Docker</h2>
-      <p>Point a domain at the computer. Then run this in the uduzgak folder on it, with your domain in place of files.example.com:</p>
-      <pre className="plain">{'export UDUZGAK_APP=' + location.origin + '\nexport DOMAIN=files.example.com\ndocker compose up -d --build\ndocker compose logs uduzgak'}</pre>
+      <p>Get a copy of <a href="https://github.com/ysoktar/uduzgak" target="_blank" rel="noreferrer">the uduzgak repository</a> onto the computer. In its folder <strong>file-server</strong>, copy <code>example.env</code> to <code>.env</code> and fill in the copy, starting with:</p>
+      <pre className="plain">{'WEBSITE=' + location.origin + '\nDOMAIN=files.example.com'}</pre>
+      <p>Use your own domain. The README explains how to point it at a computer at home. Then run this in the same folder:</p>
+      <pre className="plain">{'docker compose up -d --build\ndocker compose logs files'}</pre>
       <p>The last command shows a link. Open it here to connect the server to your account.</p>
     </section>
     <section aria-labelledby="node-title">

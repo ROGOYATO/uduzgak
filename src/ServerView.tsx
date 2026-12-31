@@ -85,7 +85,7 @@ export function ServerView({ node }: { node: Node }) {
   const offline = node.problem === 'offline'
   return <div className="people">
     {offline && <Notice alert>This server does not answer, so its files and folders are not here right now. Check that it is running and that the address below is right.</Notice>}
-    {node.problem === 'outdated' && <Notice>This server needs an update to work with the app. In its folder, run <code>git pull</code> and <code>docker compose up -d --build</code>. Your files stay as they are.</Notice>}
+    {node.problem === 'outdated' && <Notice>This server needs an update to work with the app. In its folder <strong>file-server</strong>, run <code>git pull</code> and <code>docker compose up -d --build</code>. Your files stay as they are.</Notice>}
     {!offline && <Folders server={id} />}
     {servers.length > 1 && !offline && <section aria-labelledby="new-title">
       <h2 id="new-title">New items</h2>
