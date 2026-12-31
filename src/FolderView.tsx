@@ -3,7 +3,7 @@ import { peopleFile } from '../shared/file-kinds.mjs'
 import type { Node } from './api'
 import { changedAt, fileSize } from './format'
 import { Icon, KindIcon } from './icons'
-import { createPeople, dragSource, dropTarget, ItemMenu, KindButtons, NewItem, RenameField, uploadAll, useCreate } from './items'
+import { createPeople, dragSource, dropTarget, ItemMenu, KindButtons, mayRename, NewItem, RenameField, renameOnSecondClick, uploadAll, useCreate } from './items'
 import { kindNames } from './kinds'
 import type { CreatableKind } from './kinds'
 import { hrefOf } from './paths'
@@ -27,7 +27,7 @@ function Row({ node, folder }: { node: Node; folder: Node }) {
   return <tr data-item {...(renaming ? {} : dragSource(node))} {...(node.kind === 'folder' ? dropTarget(node, workspace) : {})}>
     <th scope="row">{renaming
       ? <span className="naming"><KindIcon kind={node.kind} /><RenameField node={node} close={() => setRenaming(false)} /></span>
-      : <a href={hrefOf(node.path, me)}><KindIcon kind={node.kind} /><Name>{node.name}</Name></a>}</th>
+      : <a href={hrefOf(node.path, me)} onClick={event => {if (mayRename(node, workspace)) {renameOnSecondClick(event, () => workspace.rename(node.path))}}}><KindIcon kind={node.kind} /><Name>{node.name}</Name></a>}</th>
     <td className="wide">{kindNames[node.kind]}</td>
     <td className="sharing">{sharingOf(node, folder, me)}</td>
     <td className="wide number">{node.kind === 'file' && node.size !== undefined ? fileSize(node.size) : ''}</td>

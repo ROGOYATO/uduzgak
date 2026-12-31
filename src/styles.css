@@ -182,6 +182,10 @@ label > * { font-weight: 400; }
 .path { flex: 1; min-width: 0; font-size: 1.25rem; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
 .path a { color: var(--quiet); font-weight: 500; text-decoration: none; border-radius: 3px; }
 .path a:first-child:has(.slash) { padding-inline: 0.15rem; }
+.path button { display: inline; min-height: 0; margin-right: -0.2rem; padding: 0 0.2rem 0 0.1rem; border: 0; border-radius: 4px; background: none; font-weight: inherit; text-align: left; white-space: normal; cursor: text; }
+.path button:active:not(:disabled) { transform: none; }
+@media (hover: hover) { .path button:hover:not(:disabled) { background: var(--hover); } }
+.path .name-field { margin-left: 0; padding-left: 0.1rem; }
 .path small { display: inline-block; margin-left: 0.6rem; font-weight: 400; }
 
 .skip { position: fixed; z-index: 5; top: 0.5rem; left: 0.5rem; padding: 0.5rem 0.75rem; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); }
@@ -316,14 +320,19 @@ select[data-access="inherited"] { color: var(--quiet); }
 
 /* Lists */
 
-.list > .toolbar { align-items: flex-start; }
 .list > .toolbar .search { flex: 0 1 11rem; }
-.add-task { flex: 1 1 100%; }
-.add-task .icon { margin-left: 0.5rem; color: var(--quiet); }
-.add-task small { display: block; margin-top: 0.35rem; }
 .list[data-view="list"] { max-width: 52rem; }
 
 .tasks li { display: flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; border-bottom: 1px solid var(--line); }
+/* Looks like the next task, because that is what it becomes. */
+.list > section { margin-bottom: 1rem; }
+.list > section > .quick-add { width: 100%; min-height: 2.75rem; padding: 0; gap: 0.95rem; justify-content: flex-start; font-weight: 400; }
+.quick-add-form { scroll-margin-block: 1rem; }
+.quick-add-form > input { width: 100%; }
+.list > section > .quick-add-form { display: grid; grid-template-columns: auto 1fr; align-items: center; }
+.list > section > .quick-add-form::before { content: ""; width: 1.125rem; height: 1.125rem; border: 1px solid var(--field); border-radius: 3px; }
+.list > section > .quick-add-form > input { min-height: 2.75rem; padding-inline: 1rem; border: 0; background: none; }
+.list > section > .quick-add-form > small { grid-column: 2; padding-left: 1rem; }
 .task-title { flex: 1; flex-wrap: wrap; justify-content: flex-start; gap: 0.15rem 0.75rem; min-width: 0; min-height: 2.75rem; border: 0; background: none; font-weight: 400; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .task-title:active:not(:disabled) { transform: none; }
 @media (hover: hover) { button.task-title:hover:not(:disabled) { background: var(--hover); } }

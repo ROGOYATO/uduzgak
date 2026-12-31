@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Node } from './api'
 import { useStored } from './hooks'
 import { Icon, KindIcon } from './icons'
-import { dragSource, dropTarget, ItemMenu, NewItem, RenameField, useCreate } from './items'
+import { dragSource, dropTarget, ItemMenu, mayRename, NewItem, RenameField, useCreate } from './items'
 import { hrefOf } from './paths'
 import { Name } from './ui'
 import { flatten, ownerOf, useWorkspace } from './workspace'
@@ -34,7 +34,7 @@ function Entry({ node, path, closed, toggle }: { node: Node; path: string; close
       {children.length > 0 ? <button type="button" className="quiet twist" aria-expanded={expanded} aria-label={'Contents of ' + node.name}
         onClick={() => toggle(node.path)}><Icon name="chevron" /></button> : <span className="twist" />}
       {renaming ? <span className="naming"><KindIcon kind={node.kind} /><RenameField node={node} close={() => setRenaming(false)} /></span>
-        : <a href={hrefOf(node.path, workspace.me)} aria-current={node.path === path ? 'page' : undefined} title={node.name}>
+        : <a onDoubleClick={() => {if (mayRename(node, workspace)) {setRenaming(true)}}} href={hrefOf(node.path, workspace.me)} aria-current={node.path === path ? 'page' : undefined} title={node.name}>
         <KindIcon kind={node.kind} /><Name>{node.name}</Name>
         <ShareStatus node={node} from={from} />
       </a>}
@@ -52,12 +52,13 @@ function Entry({ node, path, closed, toggle }: { node: Node; path: string; close
 }
 
 function Results({ query }: { query: string }) {
-  const { root, me } = useWorkspace()
+  const workspace = useWorkspace()
+  const { root, me } = workspace
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const found = flatten(root).filter(node => words.every(word => node.name.toLowerCase().includes(word)))
   if (!found.length) {return <p className="tree-empty" role="status">No names match “{query}”.</p>}
   return <ul className="tree">{found.slice(0, 50).map(node => <li key={node.path}>
-    <div className="tree-row"><a href={hrefOf(node.path, me)}>
+    <div className="tree-row"><a href={hrefOf(node.path, me)} onDoubleClick={() => {if (mayRename(node, workspace)) {workspace.rename(node.path)}}}>
       <KindIcon kind={node.kind} /><Name>{node.name}</Name><small>{node.path.split('/').slice(1, -1).join('/')}</small>
     </a></div>
   </li>)}</ul>

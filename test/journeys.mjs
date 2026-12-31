@@ -71,7 +71,8 @@ const journeys = {
     await page.getByText('Saved', { exact: true }).waitFor()
     assert.equal(readFileSync(server.files('demo-cem', 'Trips', 'Pack- list.note'), 'utf8'), 'Socks')
 
-    await choose(page, 'Pack- list.note', 'Rename')
+    // Clicking the last part of the path renames it.
+    await main.getByRole('heading', { level: 1 }).getByRole('button', { name: 'Pack- list.note' }).click()
     await page.keyboard.type('Packing')
     await page.keyboard.press('Enter')
     await page.getByRole('heading', { level: 1, name: /Packing/ }).waitFor()
@@ -137,6 +138,19 @@ const journeys = {
     await files.getByRole('link', { name: 'Third.note' }).dragTo(files.getByRole('link', { name: 'Trips' }))
     await page.getByText('Moved “Third.note” to “Trips”.').waitFor()
     assert.ok(existsSync(server.files('demo-cem', 'Trips', 'Third.note')))
+
+    // A double click renames: in place in the sidebar, and at the top after opening it from a folder.
+    await files.getByRole('link', { name: 'Third.note' }).dblclick()
+    await files.getByLabel('New name for Third.note').waitFor()
+    await page.keyboard.type('Fourth')
+    await page.keyboard.press('Enter')
+    await page.waitForURL('**/#/Trips/Fourth.note')
+    await page.goto(server.url + '#/Trips')
+    await main.getByRole('link', { name: 'Fourth.note' }).dblclick()
+    await main.getByRole('heading', { level: 1 }).getByLabel('New name for Fourth.note').waitFor()
+    await page.keyboard.type('Third')
+    await page.keyboard.press('Enter')
+    await page.waitForURL('**/#/Trips/Third.note')
 
     assert.ok(await files.evaluate(element => element.scrollWidth <= element.clientWidth), 'The sidebar scrolls sideways')
 
@@ -204,7 +218,8 @@ const journeys = {
   async tasks({ user, server }) {
     const ada = await user('demo-ada', project + 'Tasks.list')
     const bob = await user('demo-bob', '#/@demo-ada/Robot%20project/Tasks.list')
-    await ada.getByLabel('New task').fill('Paint the frame !high @demo-bob due:2030-02-01')
+    await button(ada, 'Add a task').click()
+    await ada.getByRole('textbox', { name: 'Add a task' }).fill('Paint the frame !high @demo-bob due:2030-02-01')
     await ada.keyboard.press('Enter')
     const row = bob.getByRole('listitem').filter({ hasText: 'Paint the frame' })
     await row.getByText('@demo-bob').waitFor()
@@ -311,7 +326,7 @@ const journeys = {
     await page.getByRole('main').getByRole('button', { name: /^Task list/ }).last().click()
     await page.keyboard.type('Home')
     await page.keyboard.press('Enter')
-    await page.getByText('No tasks yet.').waitFor()
+    await button(page, 'Add a task').waitFor()
     for (const hash of ['#/', '#/Home.list']) {
       await page.goto(server.url + hash)
       await page.waitForTimeout(200)

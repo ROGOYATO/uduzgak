@@ -47,7 +47,7 @@ You can change these files with any editor while the server runs.
 - [x] Pick a frame
 ```
 
-`[ ]` is to do, `[/]` is doing and `[x]` is done. `!high` or `!low`, `@username` and `due:` belong at the end of the title, in any order. Indented lines are the note. Typing the same words into “Add a task” works too.
+`[ ]` is to do, `[/]` is doing and `[x]` is done. `!high` or `!low`, `@username` and `due:` belong at the end of the title, in any order. Indented lines are the note. Typing the same words into “Add task” works too.
 
 ### Sharing
 

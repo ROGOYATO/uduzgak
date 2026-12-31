@@ -6,14 +6,14 @@ import { FileView } from './FileView'
 import { FolderView } from './FolderView'
 import { messageOf, useLive } from './hooks'
 import { Icon } from './icons'
-import { ItemMenu, RenameField } from './items'
+import { ItemMenu, mayRename, RenameField } from './items'
 import { ListView } from './ListView'
 import { hrefOf, pathOf, useHash } from './paths'
 import { PeopleView } from './PeopleView'
 import { Sidebar } from './Sidebar'
 import { TextView } from './TextView'
 import { Name, Notice } from './ui'
-import { arrange, findNode, ownerOf, trailTo, WorkspaceContext } from './workspace'
+import { arrange, findNode, ownerOf, trailTo, useWorkspace, WorkspaceContext } from './workspace'
 import type { Workspace } from './workspace'
 
 interface Toast { id: number; text: string; alert?: boolean; undo?: () => Promise<object> }
@@ -35,17 +35,20 @@ function ItemView({ node }: { node: Node }) {
   }
 }
 
-function PathHeading({ root, node, renaming, close }: { root: Node; node: Node; renaming: boolean; close: () => void }) {
+function PathHeading({ root, node, renaming, setRenaming }: { root: Node; node: Node; renaming: boolean; setRenaming: (renaming: boolean) => void }) {
   const { path } = node
   const trail = trailTo(root, path)
   const owner = ownerOf(path)
+  const renamable = mayRename(node, useWorkspace())
   return <h1 className="path">
     {trail.map((step, index) => {
       const last = index === trail.length - 1
       const label = index ? <Name>{step.name}</Name> : <span className="slash">/</span>
       return <span key={step.path}>
         {index > 1 && <span className="slash" aria-hidden="true">/</span>}
-        {last && renaming ? <RenameField node={node} close={close} /> : last ? <span aria-current="page">{label}</span> : <a href={hrefOf(step.path, root.path)} aria-label={index ? undefined : 'Root folder'}>{label}</a>}
+        {!last && <a href={hrefOf(step.path, root.path)} aria-label={index ? undefined : 'Root folder'}>{label}</a>}
+        {last && renaming && <RenameField node={node} close={() => setRenaming(false)} />}
+        {last && !renaming && (renamable ? <button type="button" aria-current="page" title="Rename" onClick={() => setRenaming(true)}>{label}</button> : <span aria-current="page">{label}</span>)}
       </span>
     })}
     {owner !== root.path && <small>from {owner}{node.access === 'view' && ', view only'}</small>}
@@ -85,7 +88,7 @@ export function Desk({ me, enter }: { me: string; enter: (account: Account) => v
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only reads the latest state
   }, [me])
-  const workspace = useMemo<Workspace | null>(() => root ? { me, root, refresh: reload, perform, notify } : null,
+  const workspace = useMemo<Workspace | null>(() => root ? { me, root, refresh: reload, perform, notify, rename: setRenaming } : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- same as above
     [me, root, perform, notify])
 
@@ -102,7 +105,7 @@ export function Desk({ me, enter }: { me: string; enter: (account: Account) => v
       <main id="content" tabIndex={-1}>
         <header className="top">
           <button type="button" className="quiet square sidebar-toggle" aria-label="Files" aria-expanded={sidebar} onClick={() => setSidebarAt(path)}><Icon name="sidebar" /></button>
-          {node ? <PathHeading root={root} node={node} renaming={renaming === path} close={() => setRenaming(undefined)} /> : <h1 className="path">Not found</h1>}
+          {node ? <PathHeading root={root} node={node} renaming={renaming === path} setRenaming={next => setRenaming(next ? path : undefined)} /> : <h1 className="path">Not found</h1>}
           {node && node !== root && <ItemMenu node={node} rename={() => setRenaming(path)} />}
         </header>
         {error && <Notice alert>{error}</Notice>}

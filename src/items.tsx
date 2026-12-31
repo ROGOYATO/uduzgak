@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react'
-import type { DragEvent } from 'react'
+import type { DragEvent, MouseEvent } from 'react'
 import { freeName, peopleFile, portableFolderName, portableName, splitName } from '../shared/file-kinds.mjs'
 import { change, download, upload } from './api'
 import type { Node } from './api'
@@ -12,6 +12,41 @@ import { flatten, open, ownerOf, useWorkspace } from './workspace'
 import type { Workspace } from './workspace'
 
 const dragType = 'application/x-uduzgak-path'
+
+/** The top folder someone shares with you stays theirs, even if you can change everything in it. */
+function mayManage(node: Node, { root, me }: Workspace) {
+  if (node.kind === 'people') {return ownerOf(node.path) === me}
+  return node.access === 'edit' && node.path.includes('/') && (ownerOf(node.path) === me || !root.children?.includes(node))
+}
+
+export function mayRename(node: Node, workspace: Workspace) {
+  return node.kind !== 'people' && mayManage(node, workspace)
+}
+
+/**
+ * Makes a double click on a link rename the item, without delaying the single click that opens it.
+ * The first click replaces the page, so the second one lands on whatever is there by then.
+ */
+export function renameOnSecondClick(first: MouseEvent, rename: () => void) {
+  if (first.detail !== 1 || first.ctrlKey || first.metaKey || first.shiftKey) {return}
+  const controller = new AbortController()
+  const { signal } = controller
+  const timer = setTimeout(() => controller.abort(), 400)
+  window.addEventListener('mousedown', second => {
+    clearTimeout(timer)
+    if (Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY) > 5) {controller.abort(); return}
+    // Whatever opened under the pointer must not react.
+    second.preventDefault()
+    second.stopPropagation()
+    window.addEventListener('click', event => {
+      event.preventDefault()
+      event.stopPropagation()
+    }, { capture: true, signal })
+    // The click, if there is one, follows the release at once.
+    window.addEventListener('mouseup', () => setTimeout(() => controller.abort()), { capture: true, signal })
+    rename()
+  }, { capture: true, once: true, signal })
+}
 
 export function dragSource(node: Node) {
   // Links can be dragged by themselves, so these have to refuse it.
@@ -229,9 +264,10 @@ function MoveDialog({ node, close }: { node: Node; close: () => void }) {
 }
 
 export function ItemMenu({ node, rename }: { node: Node; rename: () => void }) {
-  const { perform, notify, me } = useWorkspace()
+  const workspace = useWorkspace()
+  const { perform, notify, me } = workspace
   const [moving, setMoving] = useState(false)
-  const editable = node.access === 'edit'
+  const editable = mayManage(node, workspace)
   const downloadable = node.kind !== 'folder' && node.kind !== 'chat' && node.kind !== 'people'
   const people = node.kind === 'people'
   if (!downloadable && !editable) {return null}

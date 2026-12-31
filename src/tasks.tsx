@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { DragEvent, ReactNode } from 'react'
 import { maxTitle } from '../shared/task-list.mjs'
 import type { Status, Task, TaskEdit } from '../shared/task-list.mjs'
@@ -55,22 +55,29 @@ export function dropTarget(drop: (id: string) => void) {
 }
 
 /** A button that turns into a field. Enter adds a task and, unless it is for one only, waits for the next. Clicking elsewhere adds it too. */
-export function QuickAdd({ label, add, one = false, children }: { label: string; one?: boolean; add: (title: string) => Promise<string | undefined>; children?: ReactNode }) {
+export function QuickAdd({ label, add, one = false, hint, children }: { label: string; one?: boolean; hint?: ReactNode; add: (title: string) => Promise<string | undefined>; children?: ReactNode }) {
   const [title, setTitle] = useState<string>()
+  const hintId = useId()
+  const form = useRef<HTMLFormElement>(null)
   if (title === undefined) {
     return <button type="button" className="quiet quick-add" aria-label={label} title={label} onClick={() => setTitle('')}><Icon name="plus" />{children}</button>
   }
   function save(next?: string) {
     const text = title?.trim()
     setTitle(next)
-    if (text) {void add(text).then(added => {if (!added) {setTitle(text)}})}
+    if (text) {void add(text).then(added => {
+      if (!added) {setTitle(text)}
+      // The new task pushes the field down, so keep it in view.
+      requestAnimationFrame(() => form.current?.scrollIntoView({ block: 'nearest' }))
+    })}
   }
-  return <form onSubmit={event => {
+  return <form ref={form} className="quick-add-form" onSubmit={event => {
     event.preventDefault()
     if (title.trim()) {save(one ? undefined : '')}
   }}>
-    <input aria-label={label} placeholder="New task" autoFocus maxLength={maxTitle} autoComplete="off" value={title} onChange={event => setTitle(event.target.value)}
+    <input aria-label={label} aria-describedby={hint ? hintId : undefined} placeholder="New task" autoFocus maxLength={maxTitle} autoComplete="off" value={title} onChange={event => setTitle(event.target.value)}
       onKeyDown={event => {if (event.key === 'Escape') {setTitle(undefined)}}}
       onBlur={event => {if (document.activeElement !== event.target) {save()}}} />
+    {hint && <small id={hintId}>{hint}</small>}
   </form>
 }

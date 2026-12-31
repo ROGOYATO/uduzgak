@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { maxNote, maxTitle } from '../shared/task-list.mjs'
 import type { Task } from '../shared/task-list.mjs'
 import { change, read } from './api'
@@ -41,11 +41,18 @@ function Rows({ tasks, ...row }: ListProps) {
     <TaskRow key={task.id} task={task} above={tasks[index - 1]} below={tasks[index + 1]} {...row} />)}</ul>
 }
 
+/** Any date in the future shows the format. */
+const example = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)
+
 function TaskList({ tasks, ...row }: ListProps) {
   const remaining = tasks.filter(task => task.status !== 'done')
   const done = tasks.filter(task => task.status === 'done')
   return <>
-    {remaining.length > 0 && <Rows tasks={remaining} {...row} />}
+    <section aria-label="To do">
+      {remaining.length > 0 && <Rows tasks={remaining} {...row} />}
+      {row.editable && <QuickAdd label="Add a task" add={title => row.edit({ add: { title, status: 'todo' } })}
+        hint={<>End it with <code>!high</code>, <code>@name</code> or <code>due:{example}</code></>}>Add task</QuickAdd>}
+    </section>
     {done.length > 0 && <details className="done" open={remaining.length === 0 || done.length < 6}>
       <summary>Done <span className="count">{done.length}</span></summary>
       <Rows tasks={done} {...row} />
@@ -118,29 +125,6 @@ function TaskDialog({ task, node, edit, close }: { task: Task; node: Node; edit:
   </Dialog>
 }
 
-/** Any date in the future shows the format. */
-const example = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)
-
-function AddTask({ edit }: { edit: Edit }) {
-  const [title, setTitle] = useState('')
-  const input = useRef<HTMLInputElement>(null)
-  return <form className="add-task" onSubmit={event => {
-    event.preventDefault()
-    const text = title.trim()
-    if (!text) {return}
-    setTitle('')
-    void edit({ add: { title: text, status: 'todo' } }).then(added => {if (!added) {setTitle(text)}})
-    input.current?.focus()
-  }}>
-    <span className="box"><Icon name="plus" />
-      <input ref={input} aria-label="New task" aria-describedby="add-hint" placeholder="Add a task" maxLength={maxTitle} autoComplete="off"
-      value={title} onChange={event => setTitle(event.target.value)} />
-      <button type="submit" className="primary" disabled={!title.trim()}>Add</button>
-    </span>
-    <small id="add-hint">End it with <code>!high</code>, <code>@name</code> or <code>due:{example}</code></small>
-  </form>
-}
-
 const views = [{ id: 'list', name: 'List' }, { id: 'board', name: 'Board' }, { id: 'calendar', name: 'Calendar' }] as const
 
 /** Matches every word, in the title, the note or a tag as it is written in the file. */
@@ -162,6 +146,8 @@ export function ListView({ node }: { node: Node }) {
 
   const edit: Edit = async body => {
     let changed: string | undefined
+    // A new task that does not match would seem to vanish.
+    if (body.add) {setFilter('')}
     const removed = body.remove ? tasks.findIndex(task => task.id === body.id) : -1
     await perform(async () => {
       const answer = await change('list', node.path, body)
@@ -185,7 +171,6 @@ export function ListView({ node }: { node: Node }) {
   const shown = { tasks: found, editable, edit, open: setOpened }
   return <div className="list" data-view={view}>
     <div className="toolbar">
-      {editable && <AddTask edit={edit} />}
       <fieldset className="switch">
         <legend className="hidden">View</legend>
         {views.map(({ id, name }) => <label key={id}>
@@ -197,7 +182,7 @@ export function ListView({ node }: { node: Node }) {
         <input type="search" value={filter} placeholder="Filter" aria-label="Filter tasks" title="Words, @name, !high or a date" onChange={event => setFilter(event.target.value)} />
       </label>}
     </div>
-    {!tasks.length && view === 'list' && <p className="empty">{editable ? 'No tasks yet. Add the first one above.' : 'There are no tasks in this list.'}</p>}
+    {!tasks.length && !editable && view === 'list' && <p className="empty">No tasks yet.</p>}
     {tasks.length > 0 && !found.length && <p className="empty" role="status">No tasks match “{filter}”.</p>}
     {view === 'list' && <TaskList {...shown} />}
     {view === 'board' && <Board {...shown} />}

@@ -9,6 +9,8 @@ export interface Workspace {
   refresh: () => Promise<void>
   /** Runs a change, refreshes the tree and shows a message if it fails. */
   perform: <Result>(change: () => Promise<Result>) => Promise<boolean>
+  /** Turns the name in the path at the top into a field, once this item is open. */
+  rename: (path: string) => void
   notify: (text: string, undo?: () => Promise<object>) => void
 }
 
