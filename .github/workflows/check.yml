@@ -27,3 +27,4 @@ jobs:
       - run: npm run check
       # The runner image includes Chrome.
       - run: npm run journeys
+      - run: npm run journeys -- --dev

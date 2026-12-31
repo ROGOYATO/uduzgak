@@ -1,6 +1,6 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { DragEvent } from 'react'
-import { extensions, kindOf, peopleFile, portableFolderName, portableName, splitName, validName } from '../shared/file-kinds.mjs'
+import { freeName, peopleFile, portableFolderName, portableName, splitName } from '../shared/file-kinds.mjs'
 import { change, download, upload } from './api'
 import type { Node } from './api'
 import { Icon, KindIcon } from './icons'
@@ -81,36 +81,70 @@ export async function uploadAll(files: Array<File>, folder: Node, { perform, not
   if (files.length) {notify(files.length === 1 ? 'Added “' + files[0].name + '”.' : 'Added ' + files.length + ' files.')}
 }
 
-function CreateDialog({ folder, kind, close }: { folder: Node; kind: CreatableKind; close: () => void }) {
-  const { perform, me } = useWorkspace()
-  const [title, setTitle] = useState('')
-  const [busy, setBusy] = useState(false)
-  const extension = creatable.find(entry => entry.kind === kind)?.extension
-  return <Dialog title={'New ' + kindNames[kind].toLowerCase()} close={close}>
-    <form onSubmit={event => {
-      event.preventDefault()
-      setBusy(true)
-      const path = folder.path + '/' + fileName(kind, title)
-      void perform(() => change('create', path, { folder: kind === 'folder' })).then(done => {
-        setBusy(false)
-        if (!done) {return}
-        close()
-        open(path, me)
-      })
-    }}>
-      <label>Name
-        <span className="name-input">
-          <input required value={title} maxLength={100} autoComplete="off" onChange={event => setTitle(event.target.value)} />
-          {extension && <span>{extension}</span>}
-        </span>
-      </label>
-      <p className="hint">In {folder.name === '/' ? 'the root folder' : folder.name}</p>
-      <div className="actions"><button type="submit" className="primary" disabled={busy || !title.trim()}>Create</button></div>
-    </form>
-  </Dialog>
+/** A name typed right where the item is. Enter or clicking elsewhere saves it, Escape does not. */
+function NameField({ label, initial = '', suggestion = '', extension, save, cancel }: {
+  label: string
+  initial?: string
+  /** The gray name that is used when nothing is typed. */
+  suggestion?: string
+  extension: string
+  save: (title: string, entered: boolean) => Promise<boolean>
+  cancel: () => void
+}) {
+  const [title, setTitle] = useState(initial)
+  const input = useRef<HTMLInputElement>(null)
+  const finished = useRef(false)
+
+  async function finish(entered: boolean) {
+    if (finished.current) {return}
+    finished.current = true
+    const name = title.trim() || suggestion
+    if (!name || name === initial) {cancel(); return}
+    setTitle(name)
+    if (await save(name, entered)) {return}
+    finished.current = false
+    input.current?.focus()
+  }
+
+  return <form className="name-field" onSubmit={event => {
+    event.preventDefault()
+    void finish(true)
+  }}>
+    <input ref={input} aria-label={label} autoFocus maxLength={100} autoComplete="off" spellCheck={false} placeholder={suggestion} value={title}
+      onChange={event => setTitle(event.target.value)}
+      onFocus={event => {
+        const dot = extension ? -1 : title.lastIndexOf('.')
+        event.target.setSelectionRange(0, dot > 0 ? dot : title.length)
+      }}
+      // Switching to another window also blurs the field, but leaves it the active one.
+      onBlur={event => {if (document.activeElement !== event.target) {void finish(false)}}}
+      onKeyDown={event => {
+        if (event.key !== 'Escape') {return}
+        event.stopPropagation()
+        finished.current = true
+        cancel()
+      }} />
+    {extension && <span className="extension">{extension}</span>}
+  </form>
 }
 
-/** The People file has a fixed name, so it needs no dialog. */
+function NewName({ folder, kind, close }: { folder: Node; kind: CreatableKind; close: () => void }) {
+  const { perform, me } = useWorkspace()
+  const names = new Set(folder.children?.map(child => child.name.toLowerCase()))
+  const suggested = freeName(fileName(kind, 'New ' + kindNames[kind].toLowerCase()), name => names.has(name.toLowerCase()))
+  const { stem, extension } = splitName(suggested)
+  return <span className="naming"><KindIcon kind={kind} />
+    <NameField label={'Name of the new ' + kindNames[kind].toLowerCase()} suggestion={stem} extension={extension} cancel={close} save={async (title, entered) => {
+      const path = folder.path + '/' + fileName(kind, title)
+      const done = await perform(() => change('create', path, { folder: kind === 'folder' }))
+      if (done) {close()}
+      if (done && entered) {open(path, me)}
+      return done
+    }} />
+  </span>
+}
+
+/** The People file has a fixed name, so nobody has to type one. */
 export async function createPeople(folder: Node, { perform, me }: Workspace) {
   const path = folder.path + '/' + peopleFile
   if (await perform(() => change('create', path, {}))) {open(path, me)}
@@ -118,7 +152,7 @@ export async function createPeople(folder: Node, { perform, me }: Workspace) {
 
 export function KindButtons({ folder, choose }: { folder: Node; choose: (kind: CreatableKind) => void }) {
   const { me } = useWorkspace()
-  // Sharing the root folder would share everything, so the app only offers it for folders inside.
+  // Sharing the root folder would share everything, so only folders inside it get a People file.
   const mayShare = ownerOf(folder.path) === me && folder.name !== '/' && !folder.children?.some(child => child.kind === 'people')
   return creatable.filter(({ kind }) => kind !== 'people' || mayShare).map(({ kind, extension, hint }) =>
     <button type="button" key={kind} onClick={() => choose(kind)}>
@@ -128,59 +162,40 @@ export function KindButtons({ folder, choose }: { folder: Node; choose: (kind: C
     </button>)
 }
 
+/** Choosing a type gives a field for the name, to show among the items of the folder. */
 export function useCreate(folder: Node) {
   const workspace = useWorkspace()
-  const [kind, setKind] = useState<CreatableKind>()
+  const [naming, setNaming] = useState<{ kind: CreatableKind; id: number }>()
   return {
-    choose: (next: CreatableKind) => {
-      if (next === 'people') {void createPeople(folder, workspace)}
-      else {setKind(next)}
+    choose: (kind: CreatableKind) => {
+      if (kind === 'people') {void createPeople(folder, workspace)}
+      else {setNaming({ kind, id: Date.now() })}
     },
-    dialog: kind && <CreateDialog folder={folder} kind={kind} close={() => setKind(undefined)} />,
+    // Another field may have replaced this one by the time the first is saved.
+    field: naming && <NewName key={naming.id} folder={folder} kind={naming.kind} close={() => setNaming(now => now === naming ? undefined : now)} />,
   }
 }
 
-export function NewItem({ folder, compact = false }: { folder: Node; compact?: boolean }) {
-  const { choose, dialog } = useCreate(folder)
-  return <>
-    <Menu label="New item" className={compact ? 'quiet square' : 'primary'} trigger={compact ? <><Icon name="plus" /><span className="hidden">New item in the root folder</span></> : <><Icon name="plus" />New</>}>
-      <KindButtons folder={folder} choose={choose} />
-    </Menu>
-    {dialog}
-  </>
+export function NewItem({ folder, choose, compact = false }: { folder: Node; choose: (kind: CreatableKind) => void; compact?: boolean }) {
+  const place = folder.name === '/' ? 'the root folder' : folder.name
+  return <Menu label="New item" className={compact ? 'quiet square' : 'primary'} trigger={<><Icon name="plus" />{compact ? <span className="hidden">New item in {place}</span> : 'New'}</>}>
+    <KindButtons folder={folder} choose={choose} />
+  </Menu>
 }
 
-function RenameDialog({ node, close }: { node: Node; close: () => void }) {
+export function RenameField({ node, close }: { node: Node; close: () => void }) {
   const { perform, me } = useWorkspace()
   const { stem, extension } = splitName(node.name)
-  const [title, setTitle] = useState(stem)
-  const [error, setError] = useState<string>()
-  return <Dialog title="Rename" close={close}>
-    <form onSubmit={event => {
-      event.preventDefault()
-      const name = node.kind === 'folder' ? portableFolderName(title) : portableName(title, extension)
-      if (!validName(name) || (node.kind === 'file' && kindOf(name) !== 'file')) {
-        setError('Choose a name that does not end in ' + Object.values(extensions).join(', ') + '.')
-        return
-      }
-      const to = parentOf(node.path) + '/' + name
-      if (to === node.path) {close(); return}
-      void perform(async () => {
-        await change('move', node.path, { to })
-        follow(node.path, to, me)
-      }).then(done => {if (done) {close()}})
-    }}>
-      <label>Name
-        <span className="name-input">
-          <input required value={title} maxLength={100} autoComplete="off" onFocus={event => event.target.select()}
-            onChange={event => setTitle(event.target.value)} />
-          {extension && <span>{extension}</span>}
-        </span>
-      </label>
-      {error && <p role="alert" className="hint">{error}</p>}
-      <div className="actions"><button type="submit" className="primary" disabled={!title.trim()}>Rename</button></div>
-    </form>
-  </Dialog>
+  return <NameField label={'New name for ' + node.name} initial={stem} extension={extension} cancel={close} save={async title => {
+    const name = node.kind === 'folder' ? portableFolderName(title) : portableName(title, extension)
+    const to = parentOf(node.path) + '/' + name
+    const done = to === node.path || await perform(async () => {
+      await change('move', node.path, { to })
+      follow(node.path, to, me)
+    })
+    if (done) {close()}
+    return done
+  }} />
 }
 
 function MoveDialog({ node, close }: { node: Node; close: () => void }) {
@@ -211,9 +226,9 @@ function MoveDialog({ node, close }: { node: Node; close: () => void }) {
   </Dialog>
 }
 
-export function ItemMenu({ node }: { node: Node }) {
+export function ItemMenu({ node, rename }: { node: Node; rename: () => void }) {
   const { perform, notify, me } = useWorkspace()
-  const [dialog, setDialog] = useState<'rename' | 'move'>()
+  const [moving, setMoving] = useState(false)
   const editable = node.access === 'edit'
   const downloadable = node.kind !== 'folder' && node.kind !== 'chat' && node.kind !== 'people'
   const people = node.kind === 'people'
@@ -232,11 +247,10 @@ export function ItemMenu({ node }: { node: Node }) {
   return <>
     <Menu label={'Actions for ' + node.name}>
       {downloadable && <button type="button" onClick={() => {void perform(() => download(node.path))}}>Download</button>}
-      {editable && !people && <button type="button" onClick={() => setDialog('rename')}>Rename…</button>}
-      {editable && !people && <button type="button" onClick={() => setDialog('move')}>Move…</button>}
+      {editable && !people && <button type="button" onClick={rename}>Rename</button>}
+      {editable && !people && <button type="button" onClick={() => setMoving(true)}>Move…</button>}
       {editable && <button type="button" className="danger" onClick={() => {void remove()}}>{people ? 'Stop sharing' : 'Delete'}</button>}
     </Menu>
-    {dialog === 'rename' && <RenameDialog node={node} close={() => setDialog(undefined)} />}
-    {dialog === 'move' && <MoveDialog node={node} close={() => setDialog(undefined)} />}
+    {moving && <MoveDialog node={node} close={() => setMoving(false)} />}
   </>
 }

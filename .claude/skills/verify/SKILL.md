@@ -10,16 +10,20 @@ Unit tests cover the server and the file formats. Only a browser shows whether s
 ## Run the journeys
 
 ```bash
-npm run build && npm run journeys
+npm run journeys
 ```
 
-Name some to run only those: `npm run journeys -- share tasks`. Each one starts its own server on a free data directory, so they run side by side and never touch `~/.uduzgak`. They need Chrome, or a Chromium at `CHROME_PATH`. `SCREENSHOTS=<directory>` keeps a picture of every page at the end.
+```bash
+npm run journeys -- --dev
+```
+
+Name some to run only those: `npm run journeys -- share tasks`. They build the app first. Run both: `npm run dev` mounts every component twice, which has broken dialogs that worked in production. Each journey starts its own server on a free data directory, so they run side by side and never touch `~/.uduzgak`. They need Chrome, or a Chromium at `CHROME_PATH`. `SCREENSHOTS=<directory>` keeps a picture of every page at the end.
 
 | Journey | Proves |
 | --- | --- |
 | `files` | Create, rename, move, drag, delete, undo, find, upload, preview |
 | `share` | What the People file allows is what others see, while they watch |
-| `tasks` | List and board, two people at once, and the Markdown they write |
+| `tasks` | List, board, calendar and filter, two people at once, and the Markdown they write |
 | `text` | Autosave, conflicts, changes made on disk, no HTML from Markdown |
 | `chat` | Messages, attachments, view-only access, a video call |
 | `account` | Sign up, sign in, sign out, 320 pixels wide, keyboard |

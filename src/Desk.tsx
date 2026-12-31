@@ -6,7 +6,7 @@ import { FileView } from './FileView'
 import { FolderView } from './FolderView'
 import { messageOf, useLive } from './hooks'
 import { Icon } from './icons'
-import { ItemMenu } from './items'
+import { ItemMenu, RenameField } from './items'
 import { ListView } from './ListView'
 import { hrefOf, pathOf, useHash } from './paths'
 import { PeopleView } from './PeopleView'
@@ -35,7 +35,7 @@ function ItemView({ node }: { node: Node }) {
   }
 }
 
-function PathHeading({ root, node }: { root: Node; node: Node }) {
+function PathHeading({ root, node, renaming, close }: { root: Node; node: Node; renaming: boolean; close: () => void }) {
   const { path } = node
   const trail = trailTo(root, path)
   const owner = ownerOf(path)
@@ -45,7 +45,7 @@ function PathHeading({ root, node }: { root: Node; node: Node }) {
       const label = index ? <Name>{step.name}</Name> : <span className="slash">/</span>
       return <span key={step.path}>
         {index > 1 && <span className="slash" aria-hidden="true">/</span>}
-        {last ? <span aria-current="page">{label}</span> : <a href={hrefOf(step.path, root.path)} aria-label={index ? undefined : 'Root folder'}>{label}</a>}
+        {last && renaming ? <RenameField node={node} close={close} /> : last ? <span aria-current="page">{label}</span> : <a href={hrefOf(step.path, root.path)} aria-label={index ? undefined : 'Root folder'}>{label}</a>}
       </span>
     })}
     {owner !== root.path && <small>from {owner}{node.access === 'view' && ', view only'}</small>}
@@ -60,6 +60,7 @@ export function Desk({ me, enter }: { me: string; enter: (account: Account) => v
   // Opening another item closes the sidebar on small screens.
   const [sidebarAt, setSidebarAt] = useState<string>()
   const sidebar = sidebarAt === path
+  const [renaming, setRenaming] = useState<string>()
 
   useEffect(() => {
     const name = path === me ? '/' : path.split('/').at(-1)
@@ -101,8 +102,8 @@ export function Desk({ me, enter }: { me: string; enter: (account: Account) => v
       <main id="content" tabIndex={-1}>
         <header className="top">
           <button type="button" className="quiet square sidebar-toggle" aria-label="Files" aria-expanded={sidebar} onClick={() => setSidebarAt(path)}><Icon name="sidebar" /></button>
-          {node ? <PathHeading root={root} node={node} /> : <h1 className="path">Not found</h1>}
-          {node && node !== root && <ItemMenu node={node} />}
+          {node ? <PathHeading root={root} node={node} renaming={renaming === path} close={() => setRenaming(undefined)} /> : <h1 className="path">Not found</h1>}
+          {node && node !== root && <ItemMenu node={node} rename={() => setRenaming(path)} />}
         </header>
         {error && <Notice alert>{error}</Notice>}
         {node ? <ItemView key={node.path} node={node} /> : <div className="empty">

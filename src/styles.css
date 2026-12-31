@@ -122,6 +122,29 @@ input:not([type="checkbox"], [type="radio"]), select, textarea {
   background: var(--raised);
 }
 
+/* One line changes color and a soft halo appears. Fields show this for clicks too, so it stays calm. */
+input:not([type="checkbox"], [type="radio"]):focus, select:focus, textarea:focus, .box:focus-within {
+  border-color: var(--accent);
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 22%, transparent);
+}
+
+@media (hover: hover) { input:not([type="checkbox"], [type="radio"], :focus):hover, select:not(:focus):hover, .box:not(:focus-within):hover { border-color: var(--quiet); } }
+
+select {
+  appearance: none;
+  padding-right: 2rem;
+  background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237b8782' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") no-repeat right 0.6rem center;
+  cursor: pointer;
+}
+
+input[type="search"]::-webkit-search-cancel-button { appearance: none; }
+
+/* A field together with its buttons */
+.box { display: flex; align-items: center; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--field); border-radius: calc(var(--radius) + 0.25rem); background: var(--raised); }
+.box > input:not([type="checkbox"], [type="radio"]), .box > textarea { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; outline: none; }
+
 textarea { resize: vertical; }
 ::placeholder { color: var(--quiet); opacity: 1; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
@@ -130,10 +153,6 @@ label { display: grid; gap: 0.25rem; font-weight: 500; }
 label > * { font-weight: 400; }
 .hint { color: var(--quiet); font-size: 0.875rem; text-wrap: pretty; }
 
-.name-input { display: flex; align-items: center; border: 1px solid var(--field); border-radius: var(--radius); background: var(--raised); }
-.name-input:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.name-input > input:not([type="checkbox"]) { min-width: 0; border: 0; background: none; outline: none; }
-.name-input > span { padding-right: 0.75rem; color: var(--quiet); }
 
 .switch { display: flex; flex: none; padding: 2px; border-radius: calc(var(--radius) + 2px); background: var(--hover); }
 .switch label { display: block; padding: 0.25rem 0.75rem; border-radius: var(--radius); color: var(--quiet); cursor: pointer; }
@@ -181,7 +200,7 @@ label > * { font-weight: 400; }
 .sidebar footer span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .tree ul ul { margin-left: 0.85rem; padding-left: 0.35rem; border-left: 1px solid var(--line); }
-.tree-row { display: flex; align-items: center; border-radius: var(--radius); }
+.tree-row { position: relative; display: flex; align-items: center; border-radius: var(--radius); }
 .tree-row a { display: flex; flex: 1; align-items: center; gap: 0.45rem; min-width: 0; min-height: 2rem; padding-right: 0.4rem; border-radius: var(--radius); text-decoration: none; }
 .tree-row .name { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree-row small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -197,6 +216,23 @@ label > * { font-weight: 400; }
 
 [data-drop="true"] { outline: 2px solid var(--accent); outline-offset: -1px; border-radius: var(--radius); background: var(--chosen); }
 .folder[data-drop="true"] { outline-offset: 6px; background: none; }
+
+/* A name typed in its place */
+
+.naming { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.name-field { display: inline-flex; align-items: baseline; min-width: 0; max-width: 100%; font: inherit; }
+.name-field > input:not([type="checkbox"], [type="radio"]) { field-sizing: content; width: auto; min-width: 1ch; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; font: inherit; letter-spacing: inherit; }
+.name-field { border-bottom: 1px solid var(--accent); }
+.name-field .extension { flex: none; }
+.files .naming { min-height: 2.75rem; font-weight: 500; }
+.tree-new { padding-left: 1.5rem; }
+.tree-new .naming { gap: 0.45rem; min-height: 2rem; }
+.tree-row > .square { width: 2rem; min-height: 2rem; padding: 0; flex: none; }
+@media (hover: hover) {
+  .tree-row:not(.root-row) > .square { position: absolute; right: 0; opacity: 0; background: inherit; }
+  .tree-row:not(.root-row):is(:hover, :focus-within) > .square, .tree-row:has(> .menu:popover-open) > .square { opacity: 1; }
+  .tree-row:is(:hover, :focus-within):has(> .square) .tree-shared { margin-right: 1.7rem; }
+}
 
 /* Menus, dialogs, messages */
 
@@ -280,11 +316,11 @@ select[data-access="inherited"] { color: var(--quiet); }
 
 /* Lists */
 
-.list .toolbar { align-items: flex-start; justify-content: space-between; }
-.add-task { position: relative; display: flex; flex: 1 1 18rem; flex-wrap: wrap; gap: 0.35rem 0.5rem; max-width: 40rem; }
-.add-task > .icon { position: absolute; top: 0.56rem; left: 0.65rem; color: var(--quiet); }
-.add-task input:not([type="checkbox"]) { flex: 1; width: auto; min-width: 0; padding-left: 2.25rem; }
-.add-task small { flex-basis: 100%; }
+.list > .toolbar { align-items: flex-start; }
+.list > .toolbar .search { flex: 0 1 11rem; }
+.add-task { flex: 1 1 100%; }
+.add-task .icon { margin-left: 0.5rem; color: var(--quiet); }
+.add-task small { display: block; margin-top: 0.35rem; }
 .list[data-view="list"] { max-width: 52rem; }
 
 .tasks li { display: flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; border-bottom: 1px solid var(--line); }
@@ -306,13 +342,45 @@ summary { padding-block: 0.4rem; color: var(--quiet); font-weight: 500; cursor: 
 .board section { min-height: 14rem; padding: 0.6rem; border-radius: 12px; background: var(--side); }
 .board h2 { padding: 0.15rem 0.35rem 0.6rem; font-size: 0.9375rem; }
 .board ul { display: grid; gap: 0.5rem; }
+.board form, .board .quick-add { margin-top: 0.5rem; }
+.board .quick-add { width: 100%; justify-content: flex-start; font-weight: 400; }
 .card { display: grid; justify-content: stretch; justify-items: start; gap: 0.35rem; width: 100%; padding: 0.6rem 0.75rem; font-weight: 400; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+
+/* Calendar */
+
+.calendar h2 { min-width: 10rem; font-size: 1.0625rem; }
+.previous .icon { transform: scaleX(-1); }
+.weekdays, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.weekdays { padding-bottom: 0.35rem; color: var(--quiet); font-size: 0.8125rem; }
+.weekdays span { padding-left: 0.5rem; }
+.days { border: 1px solid var(--line); border-width: 1px 0 0 1px; }
+.days > li { min-height: 6.75rem; padding: 0.25rem; border: 1px solid var(--line); border-width: 0 1px 1px 0; }
+.days > [data-outside="true"] { background: var(--side); }
+.days > [data-outside="true"] time { color: var(--quiet); }
+.day { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-height: 1.75rem; }
+.day time { min-width: 1.6rem; padding: 0.05rem 0.3rem; font-size: 0.8125rem; font-variant-numeric: tabular-nums; text-align: center; }
+[data-today="true"] .day time { border-radius: 99px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.day .quick-add { width: 1.75rem; min-height: 1.75rem; padding: 0; }
+.day form { flex-basis: 100%; }
+.weekday { display: none; }
+.days ul { display: grid; gap: 2px; }
+.entry { display: block; width: 100%; min-height: 1.6rem; padding: 0.1rem 0.4rem; border: 0; border-radius: 4px; background: var(--chosen); font-size: 0.8125rem; font-weight: 400; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.entry[data-priority="high"] { color: var(--danger); }
+.entry[data-status="done"] { background: none; color: var(--quiet); text-decoration: line-through; }
+.undated { margin-top: 1.25rem; }
+.undated ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
+@media (hover: hover) {
+  .days .quick-add:not(:focus-visible) { opacity: 0; }
+  .days > li:hover .quick-add { opacity: 1; }
+}
 
 /* Text */
 
 .text, .file-view { display: flex; flex: 1; flex-direction: column; width: 100%; max-width: 46rem; }
 .save-state { font-size: 0.875rem; }
-.text > textarea { flex: 1; min-height: 20rem; padding: 0.9rem 1rem; font: 0.9375rem/1.65 ui-monospace, "SF Mono", Menlo, Consolas, monospace; resize: none; }
+/* Writing happens on the page itself. The caret shows the focus. */
+.text > textarea, .text > textarea:focus { border-color: transparent; background: none; box-shadow: none; }
+.text > textarea { flex: 1; min-height: 20rem; padding: 0; font: 0.9375rem/1.65 ui-monospace, "SF Mono", Menlo, Consolas, monospace; resize: none; }
 .plain { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
 .markdown { font-size: 1.0625rem; line-height: 1.65; overflow-wrap: anywhere; }
 .markdown > div + div { margin-top: 1rem; }
@@ -343,7 +411,7 @@ img { height: auto; outline: 1px solid light-dark(oklch(0 0 0 / 0.1), oklch(1 0 
 .message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .attachment { max-width: 100%; margin-top: 0.25rem; white-space: normal; overflow-wrap: anywhere; text-align: left; }
 .older { margin-inline: auto; display: flex; }
-.composer { display: flex; align-items: flex-end; gap: 0.5rem; }
+.composer { align-items: flex-end; }
 .composer textarea { min-width: 0; max-height: 10rem; field-sizing: content; resize: none; }
 
 /* Calls */
@@ -379,13 +447,18 @@ img { height: auto; outline: 1px solid light-dark(oklch(0 0 0 / 0.1), oklch(1 0 
   .settings li:has(.file) { flex-wrap: wrap; }
   .settings .file { flex-basis: 10rem; }
   .settings li { gap: 0.4rem; }
+  /* The month becomes a list of the days that have tasks. */
+  .weekdays, .days > [data-empty="true"]:not([data-today="true"]), .days > [data-outside="true"] { display: none; }
+  .days { grid-template-columns: minmax(0, 1fr); border-left: 0; }
+  .days > li { min-height: 0; padding: 0.5rem 0; border-right: 0; }
+  .weekday { display: inline; }
+  .entry { min-height: 2.75rem; padding-inline: 0.6rem; font-size: 0.9375rem; }
   .settings select { max-width: 100%; }
 }
 
 @media (pointer: coarse) {
   button, .button, input:not([type="checkbox"], [type="radio"]), select { min-height: 2.75rem; }
   .square { width: 2.75rem; }
-  .add-task > .icon { top: 0.8rem; }
   .search .icon { top: 0.85rem; }
   .tree-row a, .twist { min-height: 2.75rem; }
   .switch label { padding-block: 0.5rem; }

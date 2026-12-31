@@ -10,7 +10,7 @@ export const accessNames: Record<Access, string> = { edit: 'Can edit', view: 'Ca
 /** What someone can create in a folder. */
 export const creatable = [
   { kind: 'folder', extension: '', hint: 'Keeps items together' },
-  { kind: 'list', extension: extensions.list, hint: 'Tasks, as a list or a board' },
+  { kind: 'list', extension: extensions.list, hint: 'Tasks, as a list, board or calendar' },
   { kind: 'chat', extension: extensions.chat, hint: 'Messages, files and calls' },
   { kind: 'note', extension: extensions.note, hint: 'Plain text' },
   { kind: 'doc', extension: extensions.doc, hint: 'Text with headings and lists' },

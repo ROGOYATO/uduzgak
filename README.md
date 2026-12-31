@@ -27,12 +27,14 @@ Everyone has one root folder, `/`. It holds your own files, and the folders othe
 
 | File | Type | On disk |
 | --- | --- | --- |
-| `Name.list` | Task list, shown as a list or a board | Markdown checklist |
+| `Name.list` | Task list, shown as a list, a board or a calendar | Markdown checklist |
 | `Name.chat` | Chat with attachments and calls | Folder with `messages.jsonl` and the attached files |
 | `Name.note` | Note | Plain text |
 | `Name.md` | Document | Markdown |
 | `People.people` | Who can open the folder it is in, and what it shares | JSON |
 | anything else | Upload, with a preview for images, sound, video and text | The file itself |
+
+Press “+” on a folder to add something to it. Type a name, or click elsewhere to keep the gray one.
 
 You can change these files with any editor while the server runs.
 
@@ -71,6 +73,16 @@ npm start
 ```
 
 This builds the app and serves it on `http://localhost:4173`. It only accepts connections from the same computer. To let others in, put a reverse proxy with HTTPS in front of it that passes on the `Host` header and sets `X-Forwarded-For`. Then give people the sign-up key.
+
+[Caddy](https://caddyserver.com) does all of that, certificate included, with this `Caddyfile`:
+
+```
+files.example.com {
+    reverse_proxy 127.0.0.1:4173
+}
+```
+
+It needs a computer that stays on and keeps its disk, such as a small Linux server. Hosts that only run functions or static pages, or that empty the disk on every deploy, will not work.
 
 | Variable | Meaning | Default |
 | --- | --- | --- |

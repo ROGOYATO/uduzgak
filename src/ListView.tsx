@@ -1,63 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import type { DragEvent } from 'react'
 import { maxNote, maxTitle } from '../shared/task-list.mjs'
-import type { Status, Task, TaskEdit } from '../shared/task-list.mjs'
+import type { Task } from '../shared/task-list.mjs'
 import { change, read } from './api'
 import type { Node, People } from './api'
-import { dueDate } from './format'
+import { Calendar } from './Calendar'
 import { useLive, useStored } from './hooks'
 import { Icon } from './icons'
 import { parentOf } from './paths'
+import { columns, dragSource, dropTarget, QuickAdd, Tags } from './tasks'
+import type { Edit, TaskViewProps } from './tasks'
 import { Dialog, Menu, Notice } from './ui'
 import { useWorkspace } from './workspace'
 
-const columns: Array<{ status: Status; name: string }> = [
-  { status: 'todo', name: 'To do' }, { status: 'doing', name: 'Doing' }, { status: 'done', name: 'Done' },
-]
-const dragType = 'application/x-uduzgak-task'
-
-type Edit = (edit: TaskEdit) => Promise<string | undefined>
-interface RowProps { task: Task; editable: boolean; edit: Edit; open: (task: Task) => void }
-
-function Tags({ task }: { task: Task }) {
-  const due = task.due ? dueDate(task.due) : undefined
-  const late = due?.late && task.status !== 'done'
-  return <span className="tags">
-    {task.priority && <span data-priority={task.priority}><Icon name="flag" />{task.priority === 'high' ? 'High' : 'Low'}</span>}
-    {due && <span data-late={late}><Icon name="date" />{late && 'Late, '}{due.label}</span>}
-    {task.assignee && <span>@{task.assignee}</span>}
-    {task.note && <span title="Has a note"><Icon name="note" /><span className="hidden">Has a note</span></span>}
-  </span>
-}
-
-function dragSource(task: Task, editable: boolean) {
-  return {
-    draggable: editable,
-    onDragStart(event: DragEvent) {
-      event.dataTransfer.setData(dragType, task.id)
-      event.dataTransfer.effectAllowed = 'move'
-    },
-  }
-}
-
-function dropTarget(drop: (id: string) => void) {
-  return {
-    onDragOver(event: DragEvent<HTMLElement>) {
-      if (!event.dataTransfer.types.includes(dragType)) {return}
-      event.preventDefault()
-      event.currentTarget.dataset.drop = 'true'
-    },
-    onDragLeave(event: DragEvent<HTMLElement>) {delete event.currentTarget.dataset.drop},
-    onDrop(event: DragEvent<HTMLElement>) {
-      const id = event.dataTransfer.getData(dragType)
-      delete event.currentTarget.dataset.drop
-      if (!id) {return}
-      event.preventDefault()
-      event.stopPropagation()
-      drop(id)
-    },
-  }
-}
+interface RowProps extends TaskViewProps { task: Task }
+interface ListProps extends TaskViewProps { tasks: Array<Task> }
 
 function Check({ task, editable, edit }: Omit<RowProps, 'open'>) {
   return <input type="checkbox" aria-label={task.title} checked={task.status === 'done'} disabled={!editable}
@@ -80,12 +36,12 @@ function TaskRow({ task, above, below, editable, edit, open }: RowProps & { abov
   </li>
 }
 
-function Rows({ tasks, ...row }: Omit<RowProps, 'task'> & { tasks: Array<Task> }) {
+function Rows({ tasks, ...row }: ListProps) {
   return <ul className="tasks">{tasks.map((task, index) =>
     <TaskRow key={task.id} task={task} above={tasks[index - 1]} below={tasks[index + 1]} {...row} />)}</ul>
 }
 
-function TaskList({ tasks, ...row }: Omit<RowProps, 'task'> & { tasks: Array<Task> }) {
+function TaskList({ tasks, ...row }: ListProps) {
   const remaining = tasks.filter(task => task.status !== 'done')
   const done = tasks.filter(task => task.status === 'done')
   return <>
@@ -97,7 +53,7 @@ function TaskList({ tasks, ...row }: Omit<RowProps, 'task'> & { tasks: Array<Tas
   </>
 }
 
-function Board({ tasks, editable, edit, open }: Omit<RowProps, 'task'> & { tasks: Array<Task> }) {
+function Board({ tasks, editable, edit, open }: ListProps) {
   return <div className="board">{columns.map(({ status, name }) => {
     const cards = tasks.filter(task => task.status === status)
     return <section key={status} aria-label={name} {...(editable ? dropTarget(id => {void edit({ id, changes: { status } })}) : {})}>
@@ -105,6 +61,7 @@ function Board({ tasks, editable, edit, open }: Omit<RowProps, 'task'> & { tasks
       <ul>{cards.map(task => <li key={task.id} {...dragSource(task, editable)}>
         <button type="button" className="card" onClick={() => open(task)}>{task.title}<Tags task={task} /></button>
       </li>)}</ul>
+      {editable && <QuickAdd label={'Add to ' + name} add={title => edit({ add: { title, status } })}>Add task</QuickAdd>}
     </section>
   })}</div>
 }
@@ -175,19 +132,29 @@ function AddTask({ edit }: { edit: Edit }) {
     void edit({ add: { title: text, status: 'todo' } }).then(added => {if (!added) {setTitle(text)}})
     input.current?.focus()
   }}>
-    <Icon name="plus" />
-    <input ref={input} aria-label="New task" aria-describedby="add-hint" placeholder="Add a task" maxLength={maxTitle} autoComplete="off"
+    <span className="box"><Icon name="plus" />
+      <input ref={input} aria-label="New task" aria-describedby="add-hint" placeholder="Add a task" maxLength={maxTitle} autoComplete="off"
       value={title} onChange={event => setTitle(event.target.value)} />
-    <button type="submit" disabled={!title.trim()}>Add</button>
+      <button type="submit" className="primary" disabled={!title.trim()}>Add</button>
+    </span>
     <small id="add-hint">End it with <code>!high</code>, <code>@name</code> or <code>due:{example}</code></small>
   </form>
+}
+
+const views = [{ id: 'list', name: 'List' }, { id: 'board', name: 'Board' }, { id: 'calendar', name: 'Calendar' }] as const
+
+/** Matches every word, in the title, the note or a tag as it is written in the file. */
+function matches(task: Task, filter: string) {
+  const text = [task.title, task.note, task.priority && '!' + task.priority, task.assignee && '@' + task.assignee, task.due].join(' ').toLowerCase()
+  return filter.toLowerCase().split(/\s+/).every(word => text.includes(word))
 }
 
 export function ListView({ node }: { node: Node }) {
   const { perform, notify } = useWorkspace()
   const { data: tasks, error, set } = useLive(async () => (await read('list', node.path)).tasks, 3)
   const [stored, setView] = useStored('uduzgak.view.' + node.path)
-  const view = stored === 'board' ? 'board' : 'list'
+  const view = views.find(({ id }) => id === stored)?.id ?? 'list'
+  const [filter, setFilter] = useState('')
   const [opened, setOpened] = useState<Task>()
   const editable = node.access === 'edit'
   if (error) {return <Notice alert>{error}</Notice>}
@@ -214,19 +181,27 @@ export function ListView({ node }: { node: Node }) {
     }
     return changed
   }
-  const shown = { tasks, editable, edit, open: setOpened }
+  const found = tasks.filter(task => matches(task, filter))
+  const shown = { tasks: found, editable, edit, open: setOpened }
   return <div className="list" data-view={view}>
     <div className="toolbar">
       {editable && <AddTask edit={edit} />}
       <fieldset className="switch">
         <legend className="hidden">View</legend>
-        {(['list', 'board'] as const).map(name => <label key={name}>
-          <input type="radio" name="view" checked={view === name} onChange={() => setView(name)} />{name === 'list' ? 'List' : 'Board'}
+        {views.map(({ id, name }) => <label key={id}>
+          <input type="radio" name="view" checked={view === id} onChange={() => setView(id)} />{name}
         </label>)}
       </fieldset>
+      {tasks.length > 0 && <label className="search">
+        <Icon name="search" />
+        <input type="search" value={filter} placeholder="Filter" aria-label="Filter tasks" title="Words, @name, !high or a date" onChange={event => setFilter(event.target.value)} />
+      </label>}
     </div>
-    {!tasks.length && <p className="empty">{editable ? 'No tasks yet.' : 'There are no tasks in this list.'}</p>}
-    {tasks.length > 0 && (view === 'board' ? <Board {...shown} /> : <TaskList {...shown} />)}
+    {!tasks.length && view === 'list' && <p className="empty">{editable ? 'No tasks yet. Add the first one above.' : 'There are no tasks in this list.'}</p>}
+    {tasks.length > 0 && !found.length && <p className="empty" role="status">No tasks match “{filter}”.</p>}
+    {view === 'list' && <TaskList {...shown} />}
+    {view === 'board' && <Board {...shown} />}
+    {view === 'calendar' && <Calendar {...shown} />}
     {opened && <TaskDialog task={opened} node={node} edit={edit} close={() => setOpened(undefined)} />}
   </div>
 }

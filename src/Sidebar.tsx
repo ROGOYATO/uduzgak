@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import type { Node } from './api'
 import { useStored } from './hooks'
 import { Icon, KindIcon } from './icons'
-import { dropTarget, NewItem } from './items'
+import { dropTarget, NewItem, useCreate } from './items'
 import { hrefOf } from './paths'
 import { Name } from './ui'
 import { flatten, ownerOf, useWorkspace } from './workspace'
 
 function Entry({ node, path, closed, toggle }: { node: Node; path: string; closed: Set<string>; toggle: (path: string) => void }) {
   const workspace = useWorkspace()
+  const { choose, field } = useCreate(node)
   const folder = node.kind === 'folder'
   const children = node.children ?? []
   const expanded = folder && !closed.has(node.path)
@@ -21,8 +22,12 @@ function Entry({ node, path, closed, toggle }: { node: Node; path: string; close
         <KindIcon kind={node.kind} /><Name>{node.name}</Name>
         {(from || node.sharedWith) ? <span className="tree-shared" title={from ? 'From ' + from : 'Shared'}><Icon name="people" /></span> : null}
       </a>
+      {folder && node.access === 'edit' && <NewItem folder={node} compact choose={kind => {
+        if (!expanded) {toggle(node.path)}
+        choose(kind)
+      }} />}
     </div>
-    {expanded && children.length > 0 && <ul>{children.map(child =>
+    {expanded && (children.length > 0 || field) && <ul>{field && <li className="tree-new">{field}</li>}{children.map(child =>
       <Entry key={child.path} node={child} path={path} closed={closed} toggle={toggle} />)}</ul>}
   </li>
 }
@@ -41,6 +46,7 @@ function Results({ query }: { query: string }) {
 
 export function Sidebar({ path, open, close, signOut }: { path: string; open: boolean; close: () => void; signOut: () => void }) {
   const { root, me } = useWorkspace()
+  const { choose, field } = useCreate(root)
   const [query, setQuery] = useState('')
   const [stored, setStored] = useStored('uduzgak.closed.' + me)
   const closed = new Set(stored.split('\n'))
@@ -83,9 +89,9 @@ export function Sidebar({ path, open, close, signOut }: { path: string; open: bo
           <li>
             <div className="tree-row root-row">
               <a href="#/" aria-current={path === me ? 'page' : undefined} aria-label="Root folder"><span className="slash">/</span></a>
-              <NewItem folder={root} compact />
+              <NewItem folder={root} compact choose={choose} />
             </div>
-            <ul>{root.children?.map(child => <Entry key={child.path} node={child} path={path} closed={closed} toggle={toggle} />)}</ul>
+            <ul>{field && <li className="tree-new">{field}</li>}{root.children?.map(child => <Entry key={child.path} node={child} path={path} closed={closed} toggle={toggle} />)}</ul>
           </li>
         </ul>}
       </nav>

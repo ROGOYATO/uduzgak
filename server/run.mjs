@@ -1,8 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { openApp } from './app.mjs'
 
 const app = openApp()
+const built = pathToFileURL(resolve(process.argv[2] ?? 'dist') + '/')
 const port = Number(process.env.PORT || 4173)
 const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml' }
 
@@ -12,7 +15,7 @@ async function serve(req, res) {
   const asset = path === '/' ? '/index.html' : path
   if (asset === '/index.html' || /^\/(assets\/[\w.-]+\.(js|css)|icon\.svg)$/.test(asset)) {
     try {
-      const contents = await readFile(new URL('../dist' + asset, import.meta.url))
+      const contents = await readFile(new URL('.' + asset, built))
       res.setHeader('Content-Type', types[asset.split('.').pop()])
       res.end(contents)
       return

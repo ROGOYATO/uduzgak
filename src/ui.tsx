@@ -67,7 +67,10 @@ export function Dialog({ title, close, children, side = false }: { title: ReactN
     return () => element?.close()
   }, [side])
   return <dialog ref={dialog} aria-labelledby={id} className={side ? 'side' : undefined}
-    onClose={event => {if (event.target === dialog.current) {close()}}}
+    onClose={event => {
+      // In development React mounts twice, so the event of the first close arrives when the dialog is open again.
+      if (event.target === dialog.current && !dialog.current.open) {close()}
+    }}
     onClick={event => {if (event.target === dialog.current) {dialog.current.close()}}}>
     <div className="dialog-body">
       <header>

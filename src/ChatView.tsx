@@ -116,7 +116,7 @@ export function ChatView({ node }: { node: Node }) {
         <ol>{posts.map((post, index) => <Post key={post.id} post={post} previous={posts[index - 1]} chat={node.path} />)}</ol>
       </div>
     </div>
-    {editable ? <form className="composer" onSubmit={event => {
+    {editable ? <form className="composer box" onSubmit={event => {
       event.preventDefault()
       void send()
     }}>

@@ -10,7 +10,7 @@ export const password = 'local test password'
 export async function startServer(options = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'uduzgak-'))
   let app = openApp({ directory, demo: false, ...options })
-  const server = createServer((req, res) => app.handle(req, res))
+  const server = createServer((req, res) => {void app.handle(req, res)})
   await new Promise(resolve => {server.listen(0, '127.0.0.1', resolve)})
   const url = 'http://127.0.0.1:' + server.address().port
 
