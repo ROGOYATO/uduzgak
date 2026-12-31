@@ -33,4 +33,6 @@ npm run journeys
 - To add a file type, start with `shared/file-kinds.mjs`. The type checker shows the rest.
 - Delete before you add. Comments explain why, never what.
 
+[PLAN.md](PLAN.md) describes where this is going: folders on servers that anyone can run.
+
 For reviews we use [deslop and the code quality review](https://github.com/cursor/plugins), [improve-codebase-architecture](https://github.com/mattpocock/skills), [Impeccable](https://github.com/pbakaus/impeccable) and the interface skills by [Jakub Krehel](https://github.com/jakubkrehel/skills) and [Emil Kowalski](https://github.com/emilkowalski/skills). `.claude/skills/verify` covers checking a change in the running app.
