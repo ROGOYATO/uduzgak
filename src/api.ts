@@ -25,7 +25,13 @@ export interface Node {
 export type Problem = 'offline' | 'missing' | 'closed' | 'password' | 'outdated'
 
 /** "embed" is true on the computer that runs the app, which can keep files without a separate server. */
-export interface Account { username: string | null; embed: boolean; demo: boolean }
+export interface Account {
+  username: string | null
+  /** The folders a demo user starts with. */
+  folders?: Array<{ id: string }>
+  embed: boolean
+  demo: boolean
+}
 
 export interface Invite { id: string; password: boolean; gives: Access }
 

@@ -1,0 +1,12 @@
+{"id":1,"author":"demo-ada","created":{{ago 4320}},"message": "Welcome! Everything for the robot is in this folder."}
+{"id":2,"author":"demo-bob","created":{{ago 4300}},"message": "Nice. Can I change things?"}
+{"id":3,"author":"demo-ada","created":{{ago 4295}},"message": "Yes, you can edit. Cem can view most of it, and edit Hardware."}
+{"id":4,"author":"demo-cem","created":{{ago 4200}},"message": "So I can read this chat, but this message is from before Ada changed that :)"}
+{"id":5,"author":"demo-ada","created":{{ago 2900}},"message": "The plan is in Plan.md, next to this chat."}
+{"id":6,"author":"demo-bob","created":{{ago 2880}},"message": "Thanks. I compared three motors, the 12 V one is best."}
+{"id":7,"author":"demo-ada","created":{{ago 1500}},"filename": "Frame sketch.png", "size": 11601}
+{"id":8,"author":"demo-ada","created":{{ago 1499}},"message": "First sketch of the frame. What do you think?"}
+{"id":9,"author":"demo-bob","created":{{ago 1470}},"message": "Looks good. Is there room for the camera in front?"}
+{"id":10,"author":"demo-ada","created":{{ago 1460}},"message": "Yes, 30 mm."}
+{"id":11,"author":"demo-bob","created":{{ago 130}},"message": "I will order the motors today."}
+{"id":12,"author":"demo-ada","created":{{ago 90}},"message": "Great. If they come by Friday we can test the steering on the weekend."}

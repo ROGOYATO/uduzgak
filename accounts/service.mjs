@@ -8,7 +8,8 @@ import { localRequest, readJson, reject, respond, sendJson } from '../server/htt
 import { signPass } from '../server/passes.mjs'
 import { createLimiter } from '../server/passwords.mjs'
 import { openAccounts } from './accounts.mjs'
-import { addDemoFiles } from './demo.mjs'
+import { demoUsers } from '../shared/demo-users.mjs'
+import { addDemoFiles, demoVersion } from './demo.mjs'
 import { openDirectory } from './directory.mjs'
 
 function loadKey(path) {
@@ -42,6 +43,11 @@ export function openService({
     const place = join(directory, 'servers', id)
     return openHost({ directory: join(place, 'files'), settings: join(place, 'settings', 'server.json'), key })
   }
+  // An older demo makes room for the new one.
+  const startsDemo = demo && db.prepare('PRAGMA user_version').get().user_version < demoVersion && accounts.addDemoUsers()
+  if (startsDemo) {
+    for (const { username } of demoUsers) {places.removeServersOf(username)}
+  }
   const embedded = new Map(places.embedded().map(id => [id, openEmbedded(id)]))
 
   function addEmbedded(user, name) {
@@ -53,11 +59,12 @@ export function openService({
     return { id, host }
   }
 
-  if (demo && accounts.addDemoUsers()) {
-    addDemoFiles(username => {
-      const { id, host } = addEmbedded(username, 'My files')
+  if (startsDemo) {
+    accounts.setDemoFolders(addDemoFiles((username, name) => {
+      const { id, host } = addEmbedded(username, name)
       return { ...host.files, addFolderId: () => places.addFolder(id, username) }
-    })
+    }))
+    db.exec('PRAGMA user_version=' + demoVersion)
   }
 
   const views = {

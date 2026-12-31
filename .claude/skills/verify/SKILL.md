@@ -28,6 +28,7 @@ Name some to run only those: `npm run journeys -- share tasks`. They build the a
 | `chat` | Messages, attachments, view-only access, a video call |
 | `connect` | Folder IDs and links, passwords, being removed, `Connected.folders` on a second device |
 | `servers` | A server of its own: setup link, moving a folder to it, offline and back, unsaved text |
+| `demo` | What each demo user sees at first, a folder password, an exception inside a folder |
 | `account` | Sign up, sign in, sign out, 320 pixels wide, keyboard |
 
 ## Look at it yourself
@@ -38,7 +39,7 @@ Start a separate server, so your own data stays out of it:
 npm run build && UDUZGAK_DIR=$(mktemp -d) PORT=4390 node accounts/run.mjs
 ```
 
-It is ready when it prints its address. Sign in with the demo buttons, or as `demo-ada`, `demo-bob` or `demo-cem` with the password `uduzgak-demo`. Use one browser context per person. Addresses follow the folders: `/#/Robot%20project/Tasks.list` for the owner, `/#/@<server ID>/Robot%20project/Tasks.list` for the others, who connect with `/#join=<folder ID>` first. Stop the process you started when you are done.
+It is ready when it prints its address. Sign in with the demo buttons, or as `demo-ada`, `demo-bob`, `demo-cem` or `demo-dia` with the password `uduzgak-demo`. Use one browser context per person. Addresses follow the folders: `/#/Robot%20project/Tasks.list` for the owner, `/#/@<server ID>/Robot%20project/Tasks.list` for the others. Demo users are connected already, anyone else opens `/#join=<folder ID>` first. Stop the process you started when you are done.
 
 Find controls by role and name: `Actions for <file>`, `New`, `Access for <user>`, `<file>` for its sharing setting.
 

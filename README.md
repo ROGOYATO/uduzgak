@@ -13,13 +13,14 @@ npm run dev
 
 Open the address it prints and choose a demo user:
 
-| Demo user | What they can do |
+| Demo user | What they show |
 | --- | --- |
-| `demo-ada` | Owns the folder “Robot project” |
-| `demo-bob` | Can edit it |
-| `demo-cem` | Can only view it |
+| `demo-ada` | Has two servers. Shares “Robot project” from one and “Competition” from the other |
+| `demo-bob` | Edits both, and shares “Band” |
+| `demo-cem` | Has no server. Views the robot project but edits “Hardware” in it, and edits “Band” |
+| `demo-dia` | Is on no list. Gets into “Competition” with its password, `robots-2027` |
 
-The password for all three is `uduzgak-demo`. As `demo-ada`, open “Robot project”, then “People”, and copy the link. Open it in a private window as `demo-bob` and watch changes arrive on both sides. Demo users only work on the computer that runs the app.
+The password for all four is `uduzgak-demo`. Open a second one in a private window and watch changes arrive on both sides. Demo users only work on the computer that runs the app. Their files come from [accounts/demo](accounts/demo).
 
 A new account starts without a place for files. On your own computer, “Keep files here” makes one.
 

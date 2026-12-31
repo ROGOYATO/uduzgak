@@ -39,6 +39,12 @@ function writeConnected(me: string, folders: Array<Connected>) {
   localStorage.setItem(key(me), serialize(folders))
 }
 
+/** Replaces the whole list. */
+export function setConnected(me: string, folders: Array<Connected>) {
+  writeConnected(me, folders)
+  forgetPlaces()
+}
+
 export function connect(me: string, added: Array<Connected>) {
   const folders = readConnected(me)
   const fresh = added.filter(({ id }) => !folders.some(entry => entry.id === id))

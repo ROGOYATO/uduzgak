@@ -92,6 +92,8 @@ export function openDirectory(db) {
       owned(id, user)
       db.prepare('UPDATE servers SET address=? WHERE id=?').run(address, id)
     },
+    /** Their files stay on the disk. */
+    removeServersOf(user) {db.prepare('DELETE FROM servers WHERE owner=?').run(user)},
     removeServer(id, user) {
       owned(id, user)
       db.prepare('DELETE FROM servers WHERE id=?').run(id)

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { demoPassword, demoUsers } from '../shared/demo-users.mjs'
 import { changeAccount } from './api'
 import type { Account } from './api'
+import { setConnected } from './connections'
 import { messageOf } from './hooks'
 import { Notice } from './ui'
 
@@ -14,8 +15,10 @@ export function SignIn({ account, enter }: { account: Account; enter: (account: 
     setBusy(true)
     setError(undefined)
     try {
-      enter(await (creating ? changeAccount('account/register', { username, password })
-        : changeAccount('account/login', { username, password })))
+      const next = await (creating ? changeAccount('account/register', { username, password })
+        : changeAccount('account/login', { username, password }))
+      if (next.username && next.folders) {setConnected(next.username, next.folders)}
+      enter(next)
     } catch (error_) {
       setError(messageOf(error_))
       setBusy(false)
@@ -41,7 +44,7 @@ export function SignIn({ account, enter }: { account: Account; enter: (account: 
     </form>
     {account.demo && !creating && <section aria-labelledby="demo-title">
       <h2 id="demo-title">Try it with a demo user</h2>
-      <p>Start as demo-ada and open “People” in “Robot project” to copy its link. Then open the link in a private window as one of the others.</p>
+      <p>They share folders with each other. Open a second one in a private window to see both sides.</p>
       <ul className="demo-users">
         {demoUsers.map(({ username, role }) => <li key={username}>
           <button type="button" disabled={busy} onClick={() => {void submit(username, demoPassword)}}>
@@ -49,7 +52,7 @@ export function SignIn({ account, enter }: { account: Account; enter: (account: 
           </button>
         </li>)}
       </ul>
-      <p><small>Password for all three: <code>{demoPassword}</code>. They only work on this computer.</small></p>
+      <p><small>Password for all four: <code>{demoPassword}</code>. They only work on this computer.</small></p>
     </section>}
   </main>
 }

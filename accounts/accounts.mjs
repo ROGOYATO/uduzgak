@@ -36,6 +36,7 @@ export function openAccounts(db, { demo, embed }) {
       username TEXT PRIMARY KEY, salt BLOB NOT NULL, password_hash BLOB NOT NULL
     );
     CREATE TABLE IF NOT EXISTS demo_users (username TEXT PRIMARY KEY REFERENCES users(username));
+    CREATE TABLE IF NOT EXISTS demo_folders (username TEXT NOT NULL REFERENCES users(username), folder TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions (
       hash TEXT PRIMARY KEY, username TEXT REFERENCES users(username), expires INTEGER NOT NULL
     );
@@ -88,15 +89,21 @@ export function openAccounts(db, { demo, embed }) {
 
   return {
     findUser,
-    /** Returns false when the demo users exist already, or someone else has one of the names. */
+    /** Returns false when someone else has one of the names. */
     addDemoUsers() {
-      if (demoUsers.some(({ username }) => findUser(username))) {return false}
+      if (demoUsers.some(({ username }) => findUser(username) && !isDemo.get(username))) {return false}
       for (const { username } of demoUsers) {
+        if (findUser(username)) {continue}
         // This random hash matches no password. Demo sign-in has its own check, for this computer only.
         addUser(username, randomBytes(16), randomBytes(64))
         db.prepare('INSERT INTO demo_users VALUES (?)').run(username)
       }
       return true
+    },
+    /** The folders demo users have from the start. Everyone else's list stays in their browser. */
+    setDemoFolders(entries) {
+      db.exec('DELETE FROM demo_folders')
+      for (const { person, id } of entries) {db.prepare('INSERT INTO demo_folders VALUES (?,?)').run(person, id)}
     },
     /** The account this browser is signed in to. Rejects a tab that still shows another one. */
     identify(req) {
@@ -128,7 +135,8 @@ export function openAccounts(db, { demo, embed }) {
         } else {setCookie('', 0)}
       }
       const local = localRequest(req)
-      sendJson(res, { username: user ?? null, embed: embed && local, demo: demo && local && demoUsers.every(({ username }) => isDemo.get(username)) })
+      const folders = action === 'login' && isDemo.get(user) ? db.prepare('SELECT folder AS id FROM demo_folders WHERE username=? ORDER BY rowid').all(user) : undefined
+      sendJson(res, { username: user ?? null, folders, embed: embed && local, demo: demo && local && demoUsers.every(({ username }) => isDemo.get(username)) })
     },
   }
 }

@@ -171,8 +171,8 @@ label > * { font-weight: 400; }
 .sign-in section { padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .sign-in section > * + * { margin-top: 0.5rem; }
 .demo-users { display: grid; gap: 0.5rem; padding-block: 0.25rem; }
-.demo-users button { justify-content: space-between; width: 100%; min-height: 2.75rem; }
-.demo-users span { font-weight: 400; color: var(--quiet); }
+.demo-users button { display: grid; justify-content: stretch; gap: 0; width: 100%; padding-block: 0.5rem; text-align: left; white-space: normal; }
+.demo-users span { font-size: 0.875rem; font-weight: 400; color: var(--quiet); }
 
 /* Frame */
 

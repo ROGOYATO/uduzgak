@@ -1,0 +1,14 @@
+- [/] Order motors !high @demo-bob due:{{day 2}}
+    Ask for the 12 V version.
+- [ ] Test the battery @demo-ada due:{{day 5}}
+- [ ] Print the wheels !low
+- [/] Write the steering code @demo-bob due:{{day 6}}
+    The list in Software has the steps.
+- [ ] Mount the camera @demo-cem due:{{day 9}}
+- [ ] Drive across the room !high @demo-ada due:{{day 12}}
+- [ ] Book the hall for practice @demo-ada due:{{day -1}}
+    Overdue on purpose, so you can see how that looks.
+- [ ] Choose a name for the robot
+- [x] Pick a frame @demo-ada
+- [x] Compare three motors @demo-bob
+- [x] Set up this folder @demo-ada
