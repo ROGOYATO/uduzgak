@@ -17,6 +17,8 @@ npm run journeys
 | `shared/` | File types, IDs and the task list format, used by the servers and the browser |
 | `accounts/` | The account service: accounts, sessions, and the directory of servers and folders |
 | `accounts/demo/` | What the demo users start with, as real files. Raise `demoVersion` after changing them |
+| `website/` | Docker setup of the app and the accounts |
+| `file-server/` | Docker setup of the server add-on |
 | `server/` | The server people run themselves. It never imports from `accounts/`, and needs no packages |
 | `server/host.mjs` | Checks the pass of every request, and connects a new server to its owner |
 | `server/passes.mjs` | Signs and reads passes, which tell one server who someone is |

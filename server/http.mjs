@@ -42,11 +42,12 @@ export async function respond(res, handler) {
   }
 }
 
-/** Behind a proxy on this computer, that is the address the proxy saw. */
+/** Behind a proxy on this computer, or one that UDUZGAK_PROXY=1 vouches for, that is the address the proxy saw. */
 export function clientAddress(req) {
   const direct = req.socket.remoteAddress
   const seen = req.headers['x-forwarded-for']?.split(',').at(-1).trim()
-  return seen && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(direct) ? seen : direct
+  const trusted = process.env.UDUZGAK_PROXY === '1' || ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(direct)
+  return seen && trusted ? seen : direct
 }
 
 /** True only for direct requests from this computer, never through a proxy. */

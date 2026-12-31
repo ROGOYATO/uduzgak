@@ -1,4 +1,4 @@
-# The server add-on: keeps files for one owner, and offers folders to others. It needs no packages.
+# The file server: keeps files for one owner, and offers folders to others. It needs no packages.
 FROM node:24-alpine
 WORKDIR /app
 COPY package.json ./

@@ -99,29 +99,30 @@ With more than one server, “People” in a folder has “Shared through”, wh
 
 Your own files are there as soon as you sign in. The list of folders you connected to is in your browser: download `Connected.folders`, then load it on the other device.
 
-## Run a server
+## Run a file server
 
-It needs a computer that stays on, and a domain that points at it. Get a copy of this repository onto it and run this inside, with the address of the app and your domain:
-
-```bash
-export UDUZGAK_APP=https://uduzgak.example.com
-```
+Anyone can run one, on a rented server, a Raspberry Pi or a computer at home. It has to stay on, and it needs a domain. It only needs this repository and [Docker](https://docs.docker.com/get-docker/). Everything is in [file-server](file-server), so go there first:
 
 ```bash
-export DOMAIN=files.example.com
+cd file-server
 ```
+
+Copy `example.env` to a file named `.env`, and fill in the copy. It explains each line. There are two ways to reach a server:
+
+- **A tunnel**, for a computer at home. The router needs no changes, and your home address stays private. At Cloudflare, create a tunnel, copy its token to `.env`, and add a published application with your domain and the service `http://files:4180`. Cloudflare can read what passes through it, and its free plan refuses uploads above 100 MB.
+- **Direct**, for a computer with its own public address. Point the domain at it, and open ports 80 and 443. [Caddy](https://caddyserver.com) gets the HTTPS certificate.
+
+Start it, and look at what it prints:
 
 ```bash
 docker compose up -d --build
 ```
 
 ```bash
-docker compose logs uduzgak
+docker compose logs files
 ```
 
 The last command shows a link. Open it, sign in and give the server a name. `Name.server` in your root folder has its settings, and can check whether others can reach it.
-
-This includes [Caddy](https://caddyserver.com), which gets the HTTPS certificate. If another web server already does that, start only the `uduzgak` service and forward the domain to its port 4180.
 
 Without Docker, `npm run server` does the same with Node.js alone. It takes these variables, and needs an HTTPS proxy in front to let others in:
 
@@ -136,19 +137,53 @@ Without Docker, `npm run server` does the same with Node.js alone. It takes thes
 
 To update, get the newest version of the repository and run `docker compose up -d --build` again. The app says when a server is too old.
 
-**Back it up yourself.** Nobody else has a copy. With Docker:
+**Back it up yourself.** Nobody else has a copy. These stop the server, write `backup/file-server.tgz` and start it again:
 
 ```bash
-docker compose cp uduzgak:/files ./backup-files
+docker compose stop
 ```
 
 ```bash
-docker compose cp uduzgak:/settings ./backup-settings
+docker compose run --rm backup
+```
+
+```bash
+docker compose up -d
+```
+
+To move to another computer, stop the old one for good. Copy `.env` and the folder `backup` into `file-server` on the new one, and run these there. The domain and everyone's folders stay the same.
+
+```bash
+docker compose build files
+```
+
+```bash
+docker compose run --rm restore
+```
+
+```bash
+docker compose up -d
 ```
 
 Deleted items move to `.trash` among the files, and stay there until you empty it.
 
-## Run the app and the accounts
+## Run the website
+
+The website is the app and the accounts. There is one for everyone, and it holds no files. [website](website) has the Docker setup, which works like the one of the file server: go there, copy `example.env` to `.env`, and create a tunnel of its own, with the service `http://website:4173`.
+
+```bash
+cd website
+```
+
+```bash
+docker compose up -d --build
+```
+
+Backing up and moving work the same way too, with `docker compose build website` on the new computer. The backup has everyone's password hashes and the key that signs people in to servers, so keep it private.
+
+Both can run on one computer. They still only meet over the internet, so either can move away later.
+
+### Without Docker
 
 ```bash
 npm start
@@ -165,6 +200,8 @@ uduzgak.example.com {
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `UDUZGAK_DIR` | Where everything is kept | `~/.uduzgak` |
+| `HOST` | Address to listen on. Only change it when nothing but your proxy can reach the port | `127.0.0.1` |
+| `UDUZGAK_PROXY` | `1` when your proxy runs on another computer or in another container | Off |
 | `UDUZGAK_DEMO` | `0` turns off the demo users and “Keep files here” | On |
 | `PORT` | Port for `npm start` | `4173` |
 

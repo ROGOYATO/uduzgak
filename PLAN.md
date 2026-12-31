@@ -167,7 +167,7 @@ Each step works by itself and is checked in a real browser before the next one.
 2. **`.server` and folder IDs.** Built. The settings page, the directory, and connecting to a folder by ID.
 3. **Folder passwords.** Built. Joining with one, blocking and changing it.
 4. **Several servers.** Built. Folders from different servers in one root, and what to show when one is offline.
-5. **Easy setup.** Built: Docker file, setup link, address check, update notice. The image is built on the server for now, and not published anywhere.
+5. **Easy setup.** Built: a Docker setup for the file server and another for the website, setup link, address check, update notice, backup and moving. The image is built on the server for now, and not published anywhere.
 6. **Going live.** Our account service on a real server, with password reset by email.
 7. **Later.** Local copies, an installer, and servers that work without our account service.
 
