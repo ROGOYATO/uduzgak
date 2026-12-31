@@ -6,12 +6,11 @@ export default defineConfig({
     name: 'uduzgak-server',
     apply: (_, { command }) => command === 'serve' && !process.env.VITEST,
     async configureServer(server) {
-      const { openApp } = await import('./server/app.mjs')
-      const app = openApp()
-      server.httpServer?.once('close', () => app.close())
+      const { openService } = await import('./accounts/service.mjs')
+      const service = openService()
+      server.httpServer?.once('close', () => service.close())
       server.middlewares.use((req, res, next) => {
-        if (req.url?.startsWith('/api/')) {void app.handle(req, res)}
-        else {next()}
+        if (!service.handle(req, res)) {next()}
       })
     },
   }],

@@ -35,11 +35,12 @@ export function serializeRules({ people = new Map(), shares = new Map() }) {
 /**
  * Decides who may do what from the People files along a path.
  *
- * The owner of the home folder may do everything in it. Anyone else starts with nothing.
+ * The owner of the root folder may do everything in it. Anyone else starts with nothing, and only
+ * gets into folders of the root that the server offers and whose own People file lists them.
  * Each folder on the way down can set a person's access, and its "shares" cap what
  * its items inherit. A person set to "none" is out of the whole branch.
  */
-export function createPeople(disk) {
+export function createPeople(disk, served, owner) {
   let rules = new Map()
   let scanned = -Infinity
 
@@ -54,7 +55,7 @@ export function createPeople(disk) {
 
   function visit(folder, found) {
     for (const { name, kind } of disk.entries(folder)) {
-      if (name === peopleFile && folder.length) {found.set(folder.join('/'), { folder, ...load(folder) })}
+      if (name === peopleFile && folder.length > 1) {found.set(folder.join('/'), { folder, ...load(folder) })}
       else if (kind === 'folder') {visit([...folder, name], found)}
     }
     return found
@@ -63,7 +64,7 @@ export function createPeople(disk) {
   // Everyone polls, so keep the rules in memory and notice manual edits within a second.
   function current() {
     if (performance.now() - scanned >= refreshAfter) {
-      rules = visit([], new Map())
+      rules = visit([owner], new Map())
       scanned = performance.now()
     }
     return rules
@@ -81,7 +82,9 @@ export function createPeople(disk) {
   }
 
   function access(path, user) {
-    if (path[0] === user) {return 'edit'}
+    if (path[0] !== owner) {return 'none'}
+    if (user === owner) {return 'edit'}
+    if (path.length < 2 || !served.offers(path[1])) {return 'none'}
     let level = 'none'
     let shares
     for (const [index, name] of path.entries()) {
@@ -92,6 +95,7 @@ export function createPeople(disk) {
       if (own === 'none') {return 'none'}
       level = own ?? level
       shares = found?.shares
+      if (index === 1 && level === 'none') {return 'none'}
     }
     return level
   }
@@ -107,7 +111,7 @@ export function createPeople(disk) {
 
     describe(folder, user) {
       const found = rulesOf(folder)
-      const owns = folder[0] === user
+      const owns = owner === user
       const names = new Set()
       for (let depth = 1; depth <= folder.length; depth++) {
         for (const name of rulesOf(folder.slice(0, depth))?.people?.keys() ?? []) {names.add(name)}
@@ -148,12 +152,6 @@ export function createPeople(disk) {
       const next = editable(folder)
       next.people.delete(user)
       save(folder, next)
-    },
-
-    /** Shared folders this person can open although they cannot open the folder above. */
-    sharedWith(user) {
-      return [...current().values()].flatMap(({ folder }) =>
-        folder[0] !== user && access(folder, user) !== 'none' && access(folder.slice(0, -1), user) === 'none' ? [folder] : [])
     },
 
     /** An item keeps its own setting when it moves. */

@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "start": "npm run build && node server/run.mjs",
+    "start": "npm run build && node accounts/run.mjs",
+    "server": "node server/run.mjs",
     "lint": "oxlint . --deny-warnings",
     "test": "vitest run",
     "journeys": "node test/journeys.mjs",

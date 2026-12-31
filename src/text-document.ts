@@ -14,6 +14,7 @@ export function openTextDocument(path: string) {
   let state: TextState = { status: 'saved' }
   let saved = { content: '', revision: '' }
   let saving = false
+  let unreachable = false
   let timer: ReturnType<typeof setTimeout> | undefined
   const listeners = new Set<() => void>()
 
@@ -37,8 +38,10 @@ export function openTextDocument(path: string) {
     try {
       const { revision } = await change('text', path, { content, revision: saved.revision })
       saved = { content, revision }
+      unreachable = false
       set({ status: 'saved', error: undefined })
     } catch (error) {
+      unreachable = error instanceof ApiError && !error.status
       set({ status: error instanceof ApiError && error.status === 409 ? 'conflict' : 'failed', error: messageOf(error) })
       return
     } finally {saving = false}
@@ -55,6 +58,11 @@ export function openTextDocument(path: string) {
     },
     /** Shows someone else's change, but never over unsaved text. */
     load: async () => {
+      // The server may be back.
+      if (unreachable && state.status === 'failed') {
+        await save()
+        return
+      }
       const started = saved.revision
       if (saving || changed()) {return}
       try {

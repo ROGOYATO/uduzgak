@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { read, setAccount as setRequestAccount } from './api'
+import { readAccount, setAccount as setRequestAccount } from './api'
 import type { Account } from './api'
 import { Desk } from './Desk'
 import { messageOf } from './hooks'
@@ -16,7 +16,7 @@ export function App() {
   }
 
   function load() {
-    read('account').then(enter, (error_: unknown) => setError(messageOf(error_)))
+    readAccount('account').then(enter, (error_: unknown) => setError(messageOf(error_)))
   }
   const start = useEffectEvent(load)
   useEffect(() => start(), [])
@@ -26,5 +26,5 @@ export function App() {
   }
   if (!account) {return null}
   if (!account.username) {return <SignIn account={account} enter={enter} />}
-  return <Desk key={account.username} me={account.username} enter={enter} />
+  return <Desk key={account.username} me={account.username} embed={account.embed} enter={enter} />
 }

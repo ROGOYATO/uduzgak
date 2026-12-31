@@ -42,6 +42,13 @@ export async function respond(res, handler) {
   }
 }
 
+/** Behind a proxy on this computer, that is the address the proxy saw. */
+export function clientAddress(req) {
+  const direct = req.socket.remoteAddress
+  const seen = req.headers['x-forwarded-for']?.split(',').at(-1).trim()
+  return seen && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(direct) ? seen : direct
+}
+
 /** True only for direct requests from this computer, never through a proxy. */
 export function localRequest(req) {
   return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) &&

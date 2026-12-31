@@ -1,6 +1,6 @@
 # Plan: folders on anyone's server
 
-This is a plan. None of it is built yet. The [README](README.md) describes what works today.
+Steps 1 to 5 below are built, and the [README](README.md) describes how to use them. Going live and local copies are still to come.
 
 ## The idea
 
@@ -36,7 +36,7 @@ We do not store files, folder names, folder passwords, or who has connected to w
 
 ### The app, for each person
 
-- The IDs of the folders they connected to, and the last known name of each, to show when a server is offline
+- `Connected.folders`: the IDs of the folders they connected to, with the last known name and owner of each. It is a file they can download and load on another device.
 
 ## What people see
 
@@ -62,7 +62,6 @@ It exists only in the root folder of someone who hosts, and only they can see it
 ```json
 {
   "id": "K7F2-M9QX",
-  "address": "https://files.example.com",
   "folders": [
     { "id": "R4T8-K2M9", "name": "Robot project", "password": "<hash>", "gives": "view" },
     { "id": "M2C6-X8PW", "name": "Competition" }
@@ -72,6 +71,7 @@ It exists only in the root folder of someone who hosts, and only they can see it
 
 - Opening it shows the settings: which folders to serve, their IDs and passwords, and whether the server can be reached.
 - One server can serve many folders. Someone with several servers has several of these files.
+- When someone has several, they choose which server each folder is shared through. The folder moves there and keeps its ID, people and password.
 - It cannot be created in, moved to or uploaded to any other folder.
 - Only folders directly in the root can be served.
 - Renaming a folder in the app updates the list. If a folder is renamed on the disk, the settings show it as missing and ask which folder it is now.
@@ -144,17 +144,6 @@ What this does not protect against:
 | One command with Node.js | Trying it, or no Docker |
 | Installer for Windows and Mac, later | People who do not use a terminal |
 
-```yaml
-services:
-  uduzgak:
-    image: uduzgak/server
-    volumes:
-      - ./files:/files
-      - ./settings:/settings
-    environment:
-      ADDRESS: files.example.com
-```
-
 1. Start it. It prints a link.
 2. Open the link and sign in. That connects the server to your account.
 3. Name it. The `.server` file appears in your root.
@@ -162,42 +151,26 @@ services:
 
 The owner provides the address. The setup supports a domain with an automatic certificate, an existing web server in front, or a tunnel service for a home connection. It then checks that the server can be reached from outside, and says what to fix if not.
 
-To back up, copy `files` and `settings`.
+To back up, copy the files and the settings. The README has the commands.
 
 ## Accounts
 
 - One account works for every server.
-- An email is optional and only used to reset the password. The sign-up says that without one, a forgotten password cannot be recovered.
+- An email will be optional and only used to reset the password. That comes with going live, because it needs a mail service. Until then the sign-up says that a password cannot be reset.
 - Someone without a server can open folders of others, but has no place for files of their own. The app says so and offers the server add-on.
-
-## What changes in the code
-
-| Today | Becomes |
-| --- | --- |
-| `server/accounts.mjs` | The account service, with the directory of servers and folders |
-| `server/files.mjs`, `people.mjs`, `disk.mjs`, `chats.mjs`, `meet.mjs` | The server add-on |
-| `src/` | The app, which talks to several servers instead of one |
-| One home per user in `files/<username>/` | One owner per server, with their root in `files/` |
-| `UDUZGAK_SIGNUP_KEY` | Not needed. Anyone can create an account, and folders decide who gets in. |
-
-The file types, the task format, the access rules and the views stay as they are.
 
 ## Order of work
 
 Each step works by itself and is checked in a real browser before the next one.
 
-1. **Split.** Separate the account service from the server, with signed passes between them. Nothing changes for people yet.
-2. **`.server` and folder IDs.** The settings page, the directory, and connecting to a folder by ID.
-3. **Folder passwords.** Joining with one, blocking and changing it.
-4. **Several servers.** Folders from different servers in one root, and what to show when one is offline.
-5. **Easy setup.** Docker image, setup link, address check, update notice.
+1. **Split.** Built. Separate the account service from the server, with signed passes between them. Nothing changes for people yet.
+2. **`.server` and folder IDs.** Built. The settings page, the directory, and connecting to a folder by ID.
+3. **Folder passwords.** Built. Joining with one, blocking and changing it.
+4. **Several servers.** Built. Folders from different servers in one root, and what to show when one is offline.
+5. **Easy setup.** Built: Docker file, setup link, address check, update notice. The image is built on the server for now, and not published anywhere.
 6. **Going live.** Our account service on a real server, with password reset by email.
 7. **Later.** Local copies, an installer, and servers that work without our account service.
 
 ## Still to decide
 
-None of these blocks the first step.
-
-- Where a new item goes when someone hosts several servers. Suggested: the server used last, with a choice in the “+” menu.
-- Whether to back up the list of connected folders. It lives in the app, so a new device starts without it. Suggested: export and import it as a file.
 - Local copies: whether they only download, or also send changes back.

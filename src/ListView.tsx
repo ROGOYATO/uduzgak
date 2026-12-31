@@ -141,8 +141,7 @@ export function ListView({ node }: { node: Node }) {
   const [filter, setFilter] = useState('')
   const [opened, setOpened] = useState<Task>()
   const editable = node.access === 'edit'
-  if (error) {return <Notice alert>{error}</Notice>}
-  if (!tasks) {return null}
+  if (!tasks) {return error ? <Notice alert>{error}</Notice> : null}
 
   const edit: Edit = async body => {
     let changed: string | undefined
@@ -170,6 +169,7 @@ export function ListView({ node }: { node: Node }) {
   const found = tasks.filter(task => matches(task, filter))
   const shown = { tasks: found, editable, edit, open: setOpened }
   return <div className="list" data-view={view}>
+    {error && <Notice alert>{error}</Notice>}
     <div className="toolbar">
       <fieldset className="switch">
         <legend className="hidden">View</legend>

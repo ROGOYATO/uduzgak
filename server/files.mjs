@@ -1,16 +1,21 @@
 import { createHash } from 'node:crypto'
 import { freeName, kindOf, peopleFile, portableUploadName, validName } from '../shared/file-kinds.mjs'
+import { readId } from '../shared/ids.mjs'
+import { serverVersion } from '../shared/version.mjs'
 import { editTasks, maxNote, maxTitle, parseTasks, readTitle, validDate } from '../shared/task-list.mjs'
 import { createChats, messagesFile } from './chats.mjs'
 import { openDisk } from './disk.mjs'
 import { readBody, readJson, reject, sendJson } from './http.mjs'
 import { createMeetings } from './meet.mjs'
+import { createLimiter, matchesPassword, sealPassword } from './passwords.mjs'
 import { allows, createPeople, everythingElse, isLevel, serializeRules } from './people.mjs'
+import { isServerFile, openServed } from './served.mjs'
 
 const MiB = 1024 * 1024
 const maxFile = 20 * MiB
 const maxText = MiB
-const maxHome = 1024 * MiB
+const maxRaw = 200 * MiB
+const minFree = 500 * MiB
 const maxDepth = 12
 const maxUndo = 1000
 
@@ -35,11 +40,16 @@ function checkPlace(path, kind) {
   if (name.toLowerCase() === peopleFile.toLowerCase() ? name !== peopleFile : kindOf(name) === 'people') {
     reject(400, 'The access file is always called ' + peopleFile + '.')
   }
+  if (name === peopleFile && path.length < 3) {reject(400, 'Share a folder inside the root folder instead.')}
   if (kind === 'folder' && kindOf(name) !== 'file') {reject(400, 'A folder name cannot end in a file type like .list.')}
 }
 
 function checkOwner(path, user) {
   if (path[0] !== user) {reject(403, 'Only ' + path[0] + ' can change who has access.')}
+}
+
+function checkTopFolder(path) {
+  if (path.length !== 2) {reject(400, 'Only folders directly in the root folder can be shared by ID.')}
 }
 
 function isObject(value) {
@@ -69,12 +79,15 @@ function taskFields(input, base = {}) {
 }
 
 /**
- * Everything people keep: <root>/<username>/… as ordinary files.
- * Paths in requests start with the username of the home folder they are in.
+ * Everything the owner keeps, as ordinary files in one directory.
+ * Paths in requests start with the username of the owner.
  */
-export function openFiles(root) {
-  const disk = openDisk(root)
-  const people = createPeople(disk)
+export function openFiles(root, { owner, id }) {
+  const disk = openDisk(root, owner)
+  const served = openServed(disk, owner, id)
+  const people = createPeople(disk, served, owner)
+  const limitPerson = createLimiter(10)
+  const limitFolder = createLimiter(60)
   const chats = createChats(disk)
   const meetings = createMeetings()
   const undo = new Map()
@@ -88,6 +101,7 @@ export function openFiles(root) {
       if (access === 'none') {return []}
       const { size, modified } = disk.stat(kind === 'chat' ? [...path, messagesFile] : path)
       const node = { name, kind, access, modified, limit: shares?.get(name) }
+      if (path.length === 2 && served.offers(name)) {node.id = served.entryOf(name).id}
       if (kind !== 'folder') {return [{ ...node, size: kind === 'chat' ? undefined : size }]}
       const rules = owns ? people.rulesOf(path) : undefined
       const sharedWith = rules?.people ? [...rules.people].filter(([, level]) => level !== 'none').length : undefined
@@ -123,8 +137,8 @@ export function openFiles(root) {
     }
   }
 
-  function checkSpace(path, size) {
-    if (disk.usage([path[0]]) + size > maxHome) {reject(413, 'This home folder is full. Its limit is 1 GB.')}
+  function checkSpace(size) {
+    if (disk.free() - size < minFree) {reject(413, 'The disk of this server is almost full. Its owner needs to make room.')}
   }
 
   function put(folder, name, bytes) {
@@ -138,7 +152,7 @@ export function openFiles(root) {
     let name = ''
     try {name = decodeURIComponent(req.headers['x-filename'] ?? '')} catch { /* Falls back to Untitled. */ }
     const bytes = await readBody(req, maxFile)
-    checkSpace(folder, bytes.length)
+    checkSpace(bytes.length)
     return { name: portableUploadName(name), bytes }
   }
 
@@ -146,7 +160,7 @@ export function openFiles(root) {
     const kind = kindOf(path.at(-1))
     if (folder) {disk.makeFolder(path)}
     else if (kind === 'chat') {chats.create(path)}
-    else if (kind === 'file') {reject(400, 'Choose what to create.')}
+    else if (kind === 'file' || kind === 'folders') {reject(400, 'Choose what to create.')}
     else {disk.create(path, kind === 'people' ? serializeRules({}) : content)}
     if (kind === 'people') {people.invalidate()}
   }
@@ -157,14 +171,42 @@ export function openFiles(root) {
     return { content: data.toString(), revision: revisionOf(data) }
   }
 
+  /** What a folder looks like to someone who knows its ID. */
+  function connect(folder, user) {
+    const entry = served.find(folder)
+    const path = entry && [owner, entry.name]
+    if (!entry || disk.kind(path) !== 'folder') {return { id: folder, state: 'missing' }}
+    const access = people.access(path, user)
+    if (access !== 'none') {
+      return { id: folder, state: 'open', node: { id: folder, name: entry.name, kind: 'folder', access, modified: disk.stat(path).modified, children: tree(path, user) } }
+    }
+    const blocked = people.rulesOf(path)?.people?.get(user) === 'none'
+    return { id: folder, state: entry.password && !blocked ? 'password' : 'closed' }
+  }
+
+  /** Every file of an item, with its place inside it, and the folders that have none. */
+  function contents(path, inside = []) {
+    const kind = disk.kind([...path, ...inside])
+    if (kind !== 'folder' && kind !== 'chat') {return [{ path: inside }]}
+    const entries = disk.entries([...path, ...inside])
+    return entries.length ? entries.flatMap(({ name }) => contents(path, [...inside, name])) : [{ path: inside, folder: true }]
+  }
+
+  function describePeople(path, user) {
+    const entry = path.length === 2 ? served.entryOf(path[1]) : undefined
+    const invite = entry && served.offers(path[1]) ? { id: entry.id, password: Boolean(entry.password), gives: entry.gives ?? 'view' } : undefined
+    return { ...people.describe(path, user), invite }
+  }
+
   // Reading a body takes time, so each action checks access again right before it writes.
   const actions = {
     async create({ req, path, user }) {
       const { folder, content } = await readJson(req, 2 * maxText)
+      if (isServerFile(path)) {reject(400, 'Set up a server to get this file.')}
       if (content !== undefined && (typeof content !== 'string' || content.length > maxText)) {reject(400, 'That text is too long.')}
       checkPlace(path, folder ? 'folder' : undefined)
       openPlace(path, user)
-      checkSpace(path, content?.length ?? 0)
+      checkSpace(content?.length ?? 0)
       make(path, { folder, content })
       return {}
     },
@@ -173,7 +215,8 @@ export function openFiles(root) {
       const kind = open(path, user, { level: 'edit' })
       if (path.at(-1) === peopleFile) {reject(400, 'The People file stays with its folder.')}
       if (path.length < 2 || insideChat(path)) {reject(400, 'This cannot be moved.')}
-      if (to[0] !== path[0]) {reject(400, 'Items stay in the home folder of ' + path[0] + '. Download it to keep a copy.')}
+      if (to[0] !== path[0]) {reject(400, 'Items stay on their server. Download it to keep a copy.')}
+      if (isServerFile(path) && to.length !== 2) {reject(400, 'The server file stays in the root folder.')}
       checkPlace(to, kind)
       openPlace(to, user)
       if (kind !== 'folder' && kindOf(to.at(-1)) !== kind) {reject(400, 'The file type cannot change.')}
@@ -181,19 +224,24 @@ export function openFiles(root) {
       checkBranch(path, user)
       disk.move(path, to)
       people.invalidate()
+      if (path.length === 2 && to.length === 2) {served.renamed(path[1], to[1])}
+      else if (path.length === 2) {served.withdraw(path[1])}
       people.moveShare(path, to)
       return {}
     },
     async delete({ req, path, user }) {
       await readJson(req)
       open(path, user, { level: 'edit' })
-      if (path.length < 2 || insideChat(path)) {reject(400, 'This cannot be deleted.')}
+      if (path.length < 2 || insideChat(path) || isServerFile(path)) {reject(400, 'This cannot be deleted.')}
       if (path.at(-1) === peopleFile) {checkOwner(path, user)}
       checkBranch(path, user)
       const place = disk.trash(path)
+      const shared = path.length === 2 || (path.length === 3 && path[2] === peopleFile) ? served.entryOf(path[1]) : undefined
+      if (path.length === 2 && shared) {served.remove(path[1])}
+      else if (shared) {served.withdraw(path[1])}
       people.invalidate()
       const id = place.at(-1).split('-').slice(1, 6).join('-')
-      undo.set(id, { place, path, user, limit: people.moveShare(path) })
+      undo.set(id, { place, path, user, shared, limit: people.moveShare(path) })
       if (undo.size > maxUndo) {undo.delete(undo.keys().next().value)}
       return { undo: id }
     },
@@ -205,6 +253,7 @@ export function openFiles(root) {
       disk.move(entry.place, path)
       undo.delete(id)
       people.invalidate()
+      if (entry.shared && !entry.shared.off) {served.offer(path[1], entry.shared.id, { password: entry.shared.password, gives: entry.shared.gives })}
       if (entry.limit) {people.restoreShare(path, entry.limit)}
       return {}
     },
@@ -256,7 +305,61 @@ export function openFiles(root) {
       openPlace([...path, name], user)
       return { name: put(path, name, bytes) }
     },
-    async people({ req, path, user, findUser }) {
+    /** Gives a folder of the root an ID, or takes it back. The account service makes the IDs. */
+    async share({ req, path, user }) {
+      const input = await readJson(req)
+      checkOwner(path, user)
+      checkTopFolder(path)
+      if (input.off === true) {
+        if (disk.kind(path)) {served.withdraw(path[1])}
+        else {served.remove(path[1])}
+        return {}
+      }
+      open(path, user, { kinds: ['folder'] })
+      const folder = input.id ?? served.entryOf(path[1])?.id
+      if (!folder) {return { needsId: true }}
+      if (readId(folder) !== folder) {reject(400, 'That is not a folder ID.')}
+      if (input.password !== undefined && !/^[\w-]{22}\.[\w-]{86}$/.test(input.password)) {reject(400, 'That is not a password line.')}
+      if (!disk.exists([...path, peopleFile])) {make([...path, peopleFile], {})}
+      served.offer(path[1], folder, input.password ? { password: input.password, gives: input.gives === 'edit' ? 'edit' : 'view' } : {})
+      return {}
+    },
+    /** The settings of a shared folder, for the server it moves to. Nobody else can open it from now on. */
+    async handover({ req, path, user }) {
+      await readJson(req)
+      checkOwner(path, user)
+      checkTopFolder(path)
+      const { id: folder, password, gives, off } = served.entryOf(path[1]) ?? {}
+      if (!folder || off) {return {}}
+      served.withdraw(path[1])
+      return { id: folder, password, gives }
+    },
+    /** Writes one file of an item that moves here from another server of the same owner, exactly as it was. */
+    async raw({ req, path, user }) {
+      if (req.headers['content-type'] !== 'application/octet-stream') {reject(415, 'Expected a file.')}
+      checkOwner(path, user)
+      if (path.length < 2) {reject(400, 'Choose a name.')}
+      const bytes = await readBody(req, maxRaw)
+      checkSpace(bytes.length)
+      disk.ensureFolder(path.slice(0, -1))
+      disk.create(path, bytes)
+      people.invalidate()
+      return {}
+    },
+    async password({ req, path, user }) {
+      const { password, gives } = await readJson(req)
+      checkOwner(path, user)
+      checkTopFolder(path)
+      if (!served.offers(path[1])) {reject(409, 'Share this folder first.')}
+      if (password !== null && (typeof password !== 'string' || password.length < 8 || password.length > 256)) {
+        reject(400, 'A folder password needs at least 8 characters.')
+      }
+      if (password && !['view', 'edit'].includes(gives)) {reject(400, 'Choose what the password gives.')}
+      const sealed = password ? await sealPassword(password) : undefined
+      served.change(path[1], { password: sealed, gives: password ? gives : undefined })
+      return describePeople(path, user)
+    },
+    async people({ req, path, user }) {
       const input = await readJson(req)
       open(path, user, { kinds: ['folder'] })
       if (input.leave) {
@@ -266,13 +369,16 @@ export function openFiles(root) {
       checkOwner(path, user)
       if (input.access !== null && !isLevel(input.access)) {reject(400, 'Choose what they can do.')}
       if (input.person !== undefined) {
-        // Removing must keep working for a name typed into the file by hand.
-        const username = input.access === null ? input.person : findUser(input.person)
-        if (!username) {reject(404, 'No account is called “' + input.person + '”. Ask them for their exact username.')}
-        if (username === user) {reject(400, 'This is your folder. You always have access.')}
-        people.setPerson(path, username, input.access)
+        // The app looks usernames up at the account service first. Removing takes any name typed into the file by hand.
+        const { person } = input
+        if (typeof person !== 'string' || (input.access !== null && !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(person))) {reject(400, 'That is not a username.')}
+        if (person === user) {reject(400, 'This is your folder. You always have access.')}
+        // Someone who knows the password could come straight back, so they are blocked first.
+        const returns = input.access === null && path.length === 2 && served.entryOf(path[1])?.password &&
+          people.rulesOf(path)?.people?.get(person) !== 'none'
+        people.setPerson(path, person, returns ? 'none' : input.access)
       } else {people.setShare(path, input.item ?? everythingElse, input.access)}
-      return people.describe(path, user)
+      return describePeople(path, user)
     },
   }
 
@@ -293,11 +399,27 @@ export function openFiles(root) {
     },
     people: ({ path, user }) => {
       open(path, user, { kinds: ['folder'] })
-      return people.describe(path, user)
+      return describePeople(path, user)
+    },
+    contents: ({ path, user }) => {
+      checkOwner(path, user)
+      open(path, user, {})
+      return { files: contents(path) }
+    },
+    raw({ res, path, user }) {
+      checkOwner(path, user)
+      if (disk.kind(path) === 'folder' || !disk.kind(path)) {reject(404, 'This is no longer here.')}
+      res.setHeader('Content-Disposition', 'attachment')
+      res.setHeader('Content-Type', 'application/octet-stream')
+      res.end(disk.read(path))
+    },
+    server: ({ path, user }) => {
+      checkOwner(path, user)
+      return served.describe()
     },
     file({ res, path, user }) {
       const kind = open(path, user, {})
-      if (['folder', 'chat', 'people'].includes(kind) || path.at(-1) === messagesFile) {reject(404, 'This is not a file.')}
+      if (['folder', 'chat', 'people', 'server'].includes(kind) || path.at(-1) === messagesFile) {reject(404, 'This is not a file.')}
       // Uploads are untrusted, so the browser must never run one as a page.
       res.setHeader('Content-Disposition', 'attachment')
       res.setHeader('Content-Type', 'application/octet-stream')
@@ -305,22 +427,40 @@ export function openFiles(root) {
     },
   }
 
+  async function join(req, user) {
+    const { folder, password } = await readJson(req, 4096)
+    if (typeof password !== 'string' || password.length > 256) {reject(403, 'That is not the password.')}
+    const { state } = connect(folder, user)
+    if (state === 'open') {return}
+    if (state !== 'password') {reject(403, 'Ask the owner to add you to this folder.')}
+    limitPerson(user)
+    limitFolder(folder)
+    if (!await matchesPassword(password, served.find(folder).password)) {reject(403, 'That is not the password.')}
+    // The owner may have closed it, or blocked this person, while the password was checked.
+    if (connect(folder, user).state !== 'password') {reject(403, 'Ask the owner to add you to this folder.')}
+    const { name, gives } = served.find(folder)
+    people.setPerson([owner, name], user, gives ?? 'view')
+  }
+
   return {
-    disk,
-    addHome(username) {disk.ensureFolder([username])},
+    disk, served,
     close() {meetings.close()},
-    async handle(req, res, { name, query, user, findUser }) {
-      if (name === 'tree') {
-        disk.ensureFolder([user])
-        const shared = people.sharedWith(user).map(folder => ({
-          name: folder.at(-1), kind: 'folder', path: folder.join('/'), access: people.access(folder, user),
-          modified: disk.stat(folder).modified, children: tree(folder, user),
-        }))
-        return sendJson(res, { children: tree([user], user), shared })
+    async handle(req, res, { name, query, user }) {
+      const get = req.method === 'GET'
+      if (name === 'tree' && get) {
+        if (user !== owner) {reject(403, 'Only ' + owner + ' can open this.')}
+        return sendJson(res, { version: serverVersion, children: tree([owner], user) })
       }
-      const operations = req.method === 'POST' ? actions : views
+      if (name === 'connect' && get) {
+        return sendJson(res, { owner, folders: (query.get('folders') ?? '').split(',').slice(0, 200).map(folder => connect(folder, user)) })
+      }
+      if (name === 'join' && !get) {
+        await join(req, user)
+        return sendJson(res, {})
+      }
+      const operations = get ? views : actions
       if (!Object.hasOwn(operations, name)) {reject(404, 'Unknown request.')}
-      const result = await operations[name]({ req, res, query, user, findUser, path: parsePath(query.get('path')) })
+      const result = await operations[name]({ req, res, query, user, path: parsePath(query.get('path')) })
       if (result) {sendJson(res, result)}
     },
   }

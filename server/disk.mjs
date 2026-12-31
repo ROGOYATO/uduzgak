@@ -1,23 +1,24 @@
 import { randomUUID } from 'node:crypto'
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, statfsSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { kindOf } from '../shared/file-kinds.mjs'
 import { reject } from './http.mjs'
 
-// Home folders sit at the top, and a username may end in ".chat".
+// The server file only means something in the root folder, and lists of folders belong to the app.
 function kindOfEntry(entry, path) {
   const kind = kindOf(entry.name)
-  return entry.isDirectory() && (kind !== 'chat' || !path.length) ? 'folder' : kind
+  if (!entry.isDirectory() && (kind === 'folders' || (kind === 'server' && path.length !== 1))) {return 'file'}
+  return entry.isDirectory() && kind !== 'chat' ? 'folder' : kind
 }
 
 function taken(path) {
   return reject(409, '“' + path.at(-1) + '” already exists here.')
 }
 
-/** Plain files below one directory, addressed by lists of names. */
-export function openDisk(root) {
+/** The root folder of one person. Paths are lists of names that start with the username. */
+export function openDisk(root, owner) {
   mkdirSync(root, { recursive: true, mode: 0o700 })
-  const locate = path => join(root, ...path)
+  const locate = ([home, ...names]) => home === owner ? join(root, ...names) : join(root, home, ...names)
 
   function entries(path) {
     return readdirSync(locate(path), { withFileTypes: true })
@@ -37,8 +38,9 @@ export function openDisk(root) {
     move,
     /** Matches names exactly. A case-insensitive disk must not offer a second spelling that skips sharing rules. */
     kind(path) {
-      let kind = 'folder'
+      let kind = path[0] === owner ? 'folder' : undefined
       for (const [index, name] of path.entries()) {
+        if (!index) {continue}
         if (kind !== 'folder' && kind !== 'chat') {return}
         kind = entries(path.slice(0, index)).find(entry => entry.name === name)?.kind
         if (!kind) {return}
@@ -68,25 +70,16 @@ export function openDisk(root) {
       catch (error) {if (error.code === 'EEXIST') {taken(path)} throw error}
     },
     ensureFolder(path) {mkdirSync(locate(path), { recursive: true })},
-    /** Moves the item to .trash and returns its place there. Nothing is ever erased. */
+    /** Moves the item to .trash in the root folder and returns its place there. Nothing is ever erased. */
     trash(path) {
       mkdirSync(locate(['.trash']), { recursive: true })
       const place = ['.trash', Date.now() + '-' + randomUUID() + '-' + path.at(-1)]
       renameSync(locate(path), locate(place))
       return place
     },
-    usage(path) {
-      let total = 0
-      const pending = [locate(path)]
-      while (pending.length) {
-        const directory = pending.pop()
-        for (const entry of readdirSync(directory, { withFileTypes: true })) {
-          const target = join(directory, entry.name)
-          if (entry.isDirectory()) {pending.push(target)}
-          else if (entry.isFile()) {total += lstatSync(target).size}
-        }
-      }
-      return total
+    free() {
+      const { bavail, bsize } = statfsSync(root)
+      return bavail * bsize
     },
   }
 }

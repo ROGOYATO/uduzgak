@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
+import { ownerOf } from './api'
 import type { Node } from './api'
+import { problemNames } from './ClosedFolder'
 import { useStored } from './hooks'
 import { Icon, KindIcon } from './icons'
 import { dragSource, dropTarget, ItemMenu, mayRename, NewItem, RenameField, useCreate } from './items'
 import { hrefOf } from './paths'
 import { Name } from './ui'
-import { flatten, ownerOf, useWorkspace } from './workspace'
+import { flatten, isConnected, useWorkspace } from './workspace'
 
 /** Who shares a folder with you, how many people you share it with, or that an item is kept private. */
 function ShareStatus({ node, from }: { node: Node; from?: string }) {
+  if (node.problem) {return <span className="tree-shared"><span>{problemNames[node.problem]}</span></span>}
   if (from) {
     const label = 'Shared by ' + from + (node.access === 'view' ? ', view only' : '')
     return <span className="tree-shared" role="img" aria-label={label} title={label}><Icon name="people" /><span>{from}</span></span>
@@ -28,13 +31,13 @@ function Entry({ node, path, closed, toggle }: { node: Node; path: string; close
   const folder = node.kind === 'folder'
   const children = node.children ?? []
   const expanded = folder && !closed.has(node.path)
-  const from = workspace.root.children?.includes(node) && ownerOf(node.path) !== workspace.me ? ownerOf(node.path) : undefined
+  const from = isConnected(node, workspace) ? ownerOf(node.path) : undefined
   return <li>
     <div className="tree-row" data-item {...(renaming ? {} : dragSource(node))} {...(folder ? dropTarget(node, workspace) : {})}>
       {children.length > 0 ? <button type="button" className="quiet twist" aria-expanded={expanded} aria-label={'Contents of ' + node.name}
         onClick={() => toggle(node.path)}><Icon name="chevron" /></button> : <span className="twist" />}
       {renaming ? <span className="naming"><KindIcon kind={node.kind} /><RenameField node={node} close={() => setRenaming(false)} /></span>
-        : <a onDoubleClick={() => {if (mayRename(node, workspace)) {setRenaming(true)}}} href={hrefOf(node.path, workspace.me)} aria-current={node.path === path ? 'page' : undefined} title={node.name}>
+        : <a onDoubleClick={() => {if (mayRename(node, workspace)) {setRenaming(true)}}} href={hrefOf(node.path, workspace.home)} aria-current={node.path === path ? 'page' : undefined} title={node.name}>
         <KindIcon kind={node.kind} /><Name>{node.name}</Name>
         <ShareStatus node={node} from={from} />
       </a>}
@@ -53,12 +56,12 @@ function Entry({ node, path, closed, toggle }: { node: Node; path: string; close
 
 function Results({ query }: { query: string }) {
   const workspace = useWorkspace()
-  const { root, me } = workspace
+  const { root, home } = workspace
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const found = flatten(root).filter(node => words.every(word => node.name.toLowerCase().includes(word)))
   if (!found.length) {return <p className="tree-empty" role="status">No names match “{query}”.</p>}
   return <ul className="tree">{found.slice(0, 50).map(node => <li key={node.path}>
-    <div className="tree-row"><a href={hrefOf(node.path, me)} onDoubleClick={() => {if (mayRename(node, workspace)) {workspace.rename(node.path)}}}>
+    <div className="tree-row"><a href={hrefOf(node.path, home)} onDoubleClick={() => {if (mayRename(node, workspace)) {workspace.rename(node.path)}}}>
       <KindIcon kind={node.kind} /><Name>{node.name}</Name><small>{node.path.split('/').slice(1, -1).join('/')}</small>
     </a></div>
   </li>)}</ul>
@@ -109,7 +112,7 @@ export function Sidebar({ path, open, close, signOut }: { path: string; open: bo
         {query.trim() ? <Results query={query.trim()} /> : <ul className="tree">
           <li>
             <div className="tree-row root-row" {...dropTarget(root, workspace)}>
-              <a href="#/" aria-current={path === me ? 'page' : undefined} aria-label="Root folder"><span className="slash">/</span></a>
+              <a href="#/" aria-current={path === '' ? 'page' : undefined} aria-label="Root folder"><span className="slash">/</span></a>
               <NewItem folder={root} compact choose={choose} />
             </div>
             <ul>{field && <li className="tree-new">{field}</li>}{root.children?.map(child => <Entry key={child.path} node={child} path={path} closed={closed} toggle={toggle} />)}</ul>

@@ -1,29 +1,52 @@
-import { readFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { openApp } from './app.mjs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { openHost } from './host.mjs'
 
-const app = openApp()
-const built = pathToFileURL(resolve(process.argv[2] ?? 'dist') + '/')
-const port = Number(process.env.PORT || 4173)
-const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml' }
+/** The server add-on: keeps files on this computer for one owner, and offers folders to others. */
+const { UDUZGAK_APP, UDUZGAK_ADDRESS, UDUZGAK_FILES, UDUZGAK_SETTINGS, HOST = '127.0.0.1' } = process.env
+const port = Number(process.env.PORT || 4180)
 
-async function serve(req, res) {
-  if (req.url.startsWith('/api/')) {return app.handle(req, res)}
-  const path = req.url.split('?')[0]
-  const asset = path === '/' ? '/index.html' : path
-  if (asset === '/index.html' || /^\/(assets\/[\w.-]+\.(js|css)|icon\.svg)$/.test(asset)) {
-    try {
-      const contents = await readFile(new URL('.' + asset, built))
-      res.setHeader('Content-Type', types[asset.split('.').pop()])
-      res.end(contents)
-      return
-    } catch { /* The build is missing, or the page is from an earlier one. */ }
-  }
-  res.writeHead(404).end()
+function print(text) {process.stdout.write(text + '\n')}
+
+function originOf(name, value) {
+  try {return new URL(value).origin}
+  catch {throw new Error('Set ' + name + ' to a full address, like https://example.com')}
 }
 
-// Only this computer can connect directly. Put an HTTPS proxy in front to let others in.
-createServer((req, res) => {void serve(req, res)})
-  .listen(port, '127.0.0.1', () => process.stdout.write('uduzgak runs on http://localhost:' + port + '\n'))
+const app = originOf('UDUZGAK_APP', UDUZGAK_APP)
+const address = UDUZGAK_ADDRESS ? originOf('UDUZGAK_ADDRESS', UDUZGAK_ADDRESS) : 'http://localhost:' + port
+const base = join(homedir(), 'uduzgak-server')
+
+async function accountKey() {
+  for (;;) {
+    try {
+      const response = await fetch(app + '/api/key')
+      if (response.ok) {return (await response.json()).key}
+    } catch { /* Try again below. */ }
+    print('Waiting for ' + app + '…')
+    await new Promise(resolve => {setTimeout(resolve, 5000)})
+  }
+}
+
+const settings = join(UDUZGAK_SETTINGS || join(base, 'settings'), 'server.json')
+const host = openHost({
+  // Once it has an owner it knows the key, and starts without the account service.
+  app, key: existsSync(settings) ? undefined : await accountKey(),
+  directory: UDUZGAK_FILES || join(base, 'files'),
+  settings,
+})
+const server = createServer((req, res) => {void host.handle(req, res, req.url)})
+server.listen(port, HOST, () => {
+  print('uduzgak server runs on ' + address)
+  if (host.claimed) {print('It belongs to ' + host.claimed.owner + '.')}
+  else {print('Open this link to connect it to your account:\n\n  ' + app + '/#setup=' + host.code + '&address=' + encodeURIComponent(address) + '\n')}
+})
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.once(signal, () => {
+    host.close()
+    server.close()
+    server.closeAllConnections()
+  })
+}

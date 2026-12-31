@@ -20,6 +20,7 @@
   --chat: light-dark(oklch(0.51 0.14 310), oklch(0.79 0.11 310));
   --note: light-dark(oklch(0.52 0.1 75), oklch(0.81 0.11 80));
   --doc: light-dark(oklch(0.5 0.08 215), oklch(0.79 0.08 215));
+  --server: light-dark(oklch(0.46 0.03 250), oklch(0.78 0.03 250));
   --people: light-dark(oklch(0.53 0.15 25), oklch(0.77 0.12 25));
 
   --radius: 7px;
@@ -74,6 +75,7 @@ a { color: inherit; }
 .kind-icon[data-kind="note"] { color: var(--note); }
 .kind-icon[data-kind="doc"] { color: var(--doc); }
 .kind-icon[data-kind="people"] { color: var(--people); }
+.kind-icon:is([data-kind="server"], [data-kind="folders"]) { color: var(--server); }
 
 .extension { color: var(--quiet); font-weight: 400; }
 .slash { color: var(--accent); font-weight: 700; }
@@ -283,6 +285,8 @@ dialog.side { width: min(28rem, 100vw); height: 100dvh; max-height: none; margin
 .empty h2 { color: var(--ink); }
 .empty .button { margin-top: 0.75rem; color: var(--ink); }
 .kind-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 0.5rem; max-width: 46rem; margin-top: 1.25rem; }
+.kind-grid code:empty, .menu code:empty { display: none; }
+.menu [data-kind="connect"]:not(:first-child) { margin-top: 0.3rem; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius) var(--radius); }
 .kind-grid button { justify-content: flex-start; gap: 0.75rem; min-height: 3.75rem; color: var(--ink); text-align: left; }
 
 /* Folder */
@@ -313,6 +317,20 @@ dialog.side { width: min(28rem, 100vw); height: 100dvh; max-height: none; margin
 .person { display: grid; flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .person.file { display: flex; align-items: center; gap: 0.6rem; }
 .settings select, .add-person select { width: auto; max-width: 15rem; }
+.invite, .settings li { overflow-wrap: anywhere; }
+.invite { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-block: 0.75rem; }
+.folder-id { font: 600 1.375rem/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 0.03em; user-select: all; }
+.people section > .add-person, .people section > button, .people section > .toolbar, .people section > .server-choice, .people section > .check { margin-top: 0.75rem; }
+.people section > .toolbar { margin-bottom: 0; }
+.people .plain { margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--radius); background: var(--side); }
+.server-choice select { max-width: 20rem; }
+.check { display: flex; align-items: center; gap: 0.6rem; font-weight: 400; }
+label.person { cursor: pointer; font-weight: 400; }
+.settings li > code, .settings li > a:not(.person) { color: var(--quiet); }
+.settings a.person { text-decoration: none; }
+.closed-folder { display: grid; gap: 0.75rem; max-width: 32rem; padding-block: 2rem; justify-items: start; }
+.closed-folder p { color: var(--quiet); text-wrap: pretty; }
+.closed-folder .add-person { width: 100%; }
 select[data-access="none"] { color: var(--danger); }
 select[data-access="inherited"] { color: var(--quiet); }
 .add-person { display: flex; flex-wrap: wrap; gap: 0.5rem; }

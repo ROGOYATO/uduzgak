@@ -2,7 +2,7 @@ import { extensions, peopleFile, portableFolderName, portableName } from '../sha
 import type { Access, Node } from './api'
 
 export const kindNames: Record<Node['kind'], string> = {
-  folder: 'Folder', list: 'Task list', chat: 'Chat', note: 'Note', doc: 'Document', people: 'People', file: 'File',
+  folder: 'Folder', list: 'Task list', chat: 'Chat', note: 'Note', doc: 'Document', people: 'People', server: 'Server', folders: 'Connected folders', file: 'File',
 }
 
 export const accessNames: Record<Access, string> = { edit: 'Can edit', view: 'Can view', none: 'No access' }
@@ -18,6 +18,9 @@ export const creatable = [
 ] as const
 
 export type CreatableKind = typeof creatable[number]['kind']
+
+/** What the root folder offers besides files. */
+export type NewKind = CreatableKind | 'connect' | 'server' | 'embed'
 
 export function fileName(kind: CreatableKind, title: string) {
   if (kind === 'people') {return peopleFile}

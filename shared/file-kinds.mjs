@@ -1,5 +1,5 @@
 /** The extension decides what a file is. Everything else is an ordinary upload. */
-export const extensions = { list: '.list', chat: '.chat', note: '.note', doc: '.md', people: '.people' }
+export const extensions = { list: '.list', chat: '.chat', note: '.note', doc: '.md', people: '.people', server: '.server', folders: '.folders' }
 
 /** Who may open a folder, and what it shares, is written in this file inside it. */
 export const peopleFile = 'People.people'
@@ -54,8 +54,8 @@ export function portableFolderName(title) {
   return kindOf(name) === 'file' ? name : name.replaceAll('.', '-')
 }
 
-/** Uploads cannot pose as access rules or chat history. */
+/** Uploads cannot pose as access rules, server settings or chat history. */
 export function portableUploadName(name) {
   const portable = portableName(name)
-  return ['people', 'chat'].includes(kindOf(portable)) ? portable + '.txt' : portable
+  return ['people', 'chat', 'server', 'folders'].includes(kindOf(portable)) ? portable + '.txt' : portable
 }

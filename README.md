@@ -1,6 +1,6 @@
 # uduzgak
 
-Tasks, notes, documents and chats as files in folders you can share. You run it yourself, and everything people keep in it is an ordinary file on your disk.
+Tasks, notes, documents and chats as files in folders you can share. The files stay on servers that you and the people you work with run, as ordinary files on a disk.
 
 ## Try it
 
@@ -19,11 +19,22 @@ Open the address it prints and choose a demo user:
 | `demo-bob` | Can edit it |
 | `demo-cem` | Can only view it |
 
-The password for all three is `uduzgak-demo`. Open a private window to sign in as a second person and watch changes arrive. Demo users only work on the computer that runs the server.
+The password for all three is `uduzgak-demo`. As `demo-ada`, open “Robot project”, then “People”, and copy the link. Open it in a private window as `demo-bob` and watch changes arrive on both sides. Demo users only work on the computer that runs the app.
+
+A new account starts without a place for files. On your own computer, “Keep files here” makes one.
+
+## How it fits together
+
+| Part | Who runs it | What it does |
+| --- | --- | --- |
+| App and account service | One for everyone | The pages, the accounts, and which server has which folder |
+| Server | Anyone who wants to keep files | Stores the files and decides who can open them |
+
+You only deal with folders. Each shared folder has an ID like `R4T8-K2M9`. Someone chooses “+” → “Connect to a folder” and enters it, or opens the link. The app finds the server by itself.
 
 ## One root folder
 
-Everyone has one root folder, `/`. It holds your own files, and the folders others share with you. The extension decides what a file is:
+Everyone has one root folder, `/`. It holds what is on your servers, and the folders of others that you connected to. The extension decides what a file is:
 
 | File | Type | On disk |
 | --- | --- | --- |
@@ -32,6 +43,8 @@ Everyone has one root folder, `/`. It holds your own files, and the folders othe
 | `Name.note` | Note | Plain text |
 | `Name.md` | Document | Markdown |
 | `People.people` | Who can open the folder it is in, and what it shares | JSON |
+| `Name.server` | One of your servers, and the folders it shares. Only in your root folder | JSON |
+| `Connected.folders` | The folders of others in your root folder | Kept by your browser, JSON when you download it |
 | anything else | Upload, with a preview for images, sound, video and text | The file itself |
 
 Press “+” on a folder to add something to it. Type a name, or click elsewhere to keep the gray one.
@@ -51,7 +64,7 @@ You can change these files with any editor while the server runs.
 
 ### Sharing
 
-Nobody else can open anything in your root folder until you share a folder in it. Sharing creates its `People.people`:
+Nobody else can open anything in your root folder until you share a folder in it. Sharing gives it an ID and creates its `People.people`:
 
 ```json
 {
@@ -62,43 +75,108 @@ Nobody else can open anything in your root folder until you share a folder in it
 
 - `people` says what each person can do: `edit`, `view` or `none`.
 - `shares` limits each item for everyone but you. `*` is the default for the rest. Nobody gets more than their own access.
-- Folders inside follow the same rules. Give one its own `People.people` to make an exception for someone. `none` keeps a person out of the whole branch.
-- Only the owner of the root folder can change these files. Deleting one stops the sharing it describes.
+- Folders inside follow the same rules. Give one its own `People.people` to make an exception for someone who can open the shared folder. `none` keeps a person out of the whole branch.
+- Only the owner can change these files. Deleting one stops the sharing it describes.
 - A file with a mistake in it shares nothing.
 
-## Run it for others
+What happens when someone connects depends on the folder:
+
+| They are | Result |
+| --- | --- |
+| On the list with `edit` or `view` | It opens |
+| Not on the list, and the folder has a password | They enter it once, and are added with the access you chose for it |
+| Not on the list, and there is no password | They cannot open it until you add them |
+| Set to `none` | They cannot open it, even with the password |
+
+Someone you remove from a folder with a password is set to `none`, so they cannot come straight back. Removing them again forgets them.
+
+### Several servers
+
+With more than one server, “People” in a folder has “Shared through”, which moves the folder to the server you choose. It keeps its ID, people and password, and nobody has to connect again. “Move…” does the same for other items in the root folder.
+
+### Another device
+
+Your own files are there as soon as you sign in. The list of folders you connected to is in your browser: download `Connected.folders`, then load it on the other device.
+
+## Run a server
+
+It needs a computer that stays on, and a domain that points at it. Get a copy of this repository onto it and run this inside, with the address of the app and your domain:
+
+```bash
+export UDUZGAK_APP=https://uduzgak.example.com
+```
+
+```bash
+export DOMAIN=files.example.com
+```
+
+```bash
+docker compose up -d --build
+```
+
+```bash
+docker compose logs uduzgak
+```
+
+The last command shows a link. Open it, sign in and give the server a name. `Name.server` in your root folder has its settings, and can check whether others can reach it.
+
+This includes [Caddy](https://caddyserver.com), which gets the HTTPS certificate. If another web server already does that, start only the `uduzgak` service and forward the domain to its port 4180.
+
+Without Docker, `npm run server` does the same with Node.js alone. It takes these variables, and needs an HTTPS proxy in front to let others in:
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `UDUZGAK_APP` | Address of the app. Only its pages may use the server | Required |
+| `UDUZGAK_ADDRESS` | Address of this server | `http://localhost:<PORT>` |
+| `UDUZGAK_FILES` | Where the files are | `~/uduzgak-server/files` |
+| `UDUZGAK_SETTINGS` | Where its settings are | `~/uduzgak-server/settings` |
+| `UDUZGAK_ICE_SERVERS` | JSON array of STUN and TURN servers for calls outside your network | None |
+| `PORT` | Port to listen on | `4180` |
+
+To update, get the newest version of the repository and run `docker compose up -d --build` again. The app says when a server is too old.
+
+**Back it up yourself.** Nobody else has a copy. With Docker:
+
+```bash
+docker compose cp uduzgak:/files ./backup-files
+```
+
+```bash
+docker compose cp uduzgak:/settings ./backup-settings
+```
+
+Deleted items move to `.trash` among the files, and stay there until you empty it.
+
+## Run the app and the accounts
 
 ```bash
 npm start
 ```
 
-This builds the app and serves it on `http://localhost:4173`. It only accepts connections from the same computer. To let others in, put a reverse proxy with HTTPS in front of it that passes on the `Host` header and sets `X-Forwarded-For`. Then give people the sign-up key.
-
-[Caddy](https://caddyserver.com) does all of that, certificate included, with this `Caddyfile`:
+This builds the app and serves it with the account service on `http://localhost:4173`. It only accepts connections from the same computer. To let others in, put an HTTPS proxy in front that passes on the `Host` header and sets `X-Forwarded-For`, and set `UDUZGAK_DEMO=0`. With Caddy:
 
 ```
-files.example.com {
+uduzgak.example.com {
     reverse_proxy 127.0.0.1:4173
 }
 ```
 
-It needs a computer that stays on and keeps its disk, such as a small Linux server. Hosts that only run functions or static pages, or that empty the disk on every deploy, will not work.
-
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `UDUZGAK_DIR` | Where everything is kept | `~/.uduzgak` |
-| `UDUZGAK_SIGNUP_KEY` | Key for creating an account from another computer, at least 20 characters | Not possible |
-| `UDUZGAK_DEMO` | `0` turns the demo users off | On |
-| `UDUZGAK_ICE_SERVERS` | JSON array of STUN and TURN servers for calls outside your network | None |
+| `UDUZGAK_DEMO` | `0` turns off the demo users and “Keep files here” | On |
 | `PORT` | Port for `npm start` | `4173` |
 
-To back up, copy the whole directory. `files/<username>/` holds each root folder and `users.sqlite` the accounts. Deleted items move to `files/.trash/` and stay there until you empty it.
+Back up `accounts.sqlite` and `pass-key.pem`. Servers recognize people by that key, so they refuse everyone if it is lost.
 
 ## Limits
 
-- Files are not encrypted on disk. Whoever runs the server can read them.
+- Files are not encrypted on disk. Whoever runs a server can read what is on it.
+- Whoever runs the account service could sign in to servers as anyone, so people have to trust it.
+- While the account service is down, nobody can sign in. Pages that are open keep working for a few minutes.
+- A folder is only there while its server is on.
 - Changes arrive by asking the server every few seconds. Two people cannot type in one text file at the same time: the second one chooses which version to keep.
-- A file can be 20 MB, a root folder 1 GB, and a call six people.
+- A file can be 20 MB, and a call six people.
 - There is no way to reset a forgotten password.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) explains the code.

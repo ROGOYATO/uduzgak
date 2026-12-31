@@ -1,30 +1,32 @@
 import { existsSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { startServer } from '../test/server.mjs'
+import { startService } from '../test/server.mjs'
 
-let app, ada, bob
+let app, ada, bob, robot
 beforeEach(async () => {
-  app = await startServer()
+  app = await startService()
   ada = await app.signUp('ada')
   bob = await app.signUp('bob')
   await ada.call('create', 'ada/Robot', { folder: true })
   for (const name of ['Tasks.list', 'Plan.md', 'Talk.chat', 'People.people']) {await ada.call('create', 'ada/Robot/' + name, {})}
+  robot = await ada.offer('Robot')
 })
 afterEach(() => app.stop())
 
-const disk = (...path) => join(app.files, 'ada', 'Robot', ...path)
+const disk = (...path) => app.files('ada', 'Robot', ...path)
 const share = (person, access, path = 'ada/Robot') => ada.status('people', path, { person, access })
 const limit = (item, access, path = 'ada/Robot') => ada.status('people', path, { item, access })
+/** The folder as bob sees it, or nothing when it is closed to him. */
+const seen = async () => (await bob.connect('ada', robot)).node
 const names = nodes => nodes.map(node => node.name)
+const visible = async () => names((await seen()).children)
 const settle = () => new Promise(resolve => {setTimeout(resolve, 1100)})
 
 it('keeps everything as real files whose extension decides the type', async () => {
   expect(readdirSync(disk()).sort()).toEqual(['People.people', 'Plan.md', 'Talk.chat', 'Tasks.list'])
-  const { children, shared } = await ada.json('tree')
-  expect(shared).toEqual([])
-  expect(children[0]).toMatchObject({ name: 'Robot', kind: 'folder', access: 'edit', sharedWith: 0 })
-  expect(Object.fromEntries(children[0].children.map(node => [node.name, node.kind])))
+  const { children } = await ada.json('tree')
+  expect(children[1]).toMatchObject({ name: 'Robot', kind: 'folder', access: 'edit', sharedWith: 0, id: robot })
+  expect(Object.fromEntries(children[1].children.map(node => [node.name, node.kind])))
     .toEqual({ 'People.people': 'people', 'Plan.md': 'doc', 'Talk.chat': 'chat', 'Tasks.list': 'list' })
   writeFileSync(disk('By hand.list'), '- [ ] Written in another editor\n')
   expect((await ada.json('list', 'ada/Robot/By hand.list')).tasks[0].title).toBe('Written in another editor')
@@ -32,14 +34,13 @@ it('keeps everything as real files whose extension decides the type', async () =
 
 it('keeps a home folder private until a People file shares part of it', async () => {
   await ada.call('create', 'ada/Diary.note', { content: 'Secret' })
-  expect(await bob.json('tree')).toEqual({ children: [], shared: [] })
+  expect(names((await bob.json('tree')).children)).toEqual(['My files.server'])
+  expect(await bob.connect('ada', robot)).toEqual({ id: robot, state: 'closed' })
   for (const path of ['ada', 'ada/Diary.note', 'ada/Robot', 'ada/Robot/Plan.md']) {
     expect(await bob.status(path.endsWith('ada') || path.endsWith('Robot') ? 'people' : 'text', path)).toBe(404)
   }
   await share('bob', 'edit')
-  const { shared } = await bob.json('tree')
-  expect(shared).toHaveLength(1)
-  expect(shared[0]).toMatchObject({ name: 'Robot', path: 'ada/Robot', access: 'edit' })
+  expect(await seen()).toMatchObject({ name: 'Robot', access: 'edit' })
   expect(await bob.status('text', 'ada/Diary.note')).toBe(404)
   expect(await bob.status('text', 'ada/Robot/Plan.md')).toBe(200)
 })
@@ -67,7 +68,6 @@ it('lets the owner choose what a People file shares', async () => {
   await share('bob', 'edit')
   await limit('Plan.md', 'view')
   await limit('Talk.chat', 'none')
-  const visible = async () => names((await bob.json('tree')).shared[0].children)
   expect(await visible()).toEqual(['People.people', 'Plan.md', 'Tasks.list'])
   expect(await bob.status('chat', 'ada/Robot/Talk.chat')).toBe(404)
   expect(await bob.status('delete', 'ada/Robot/Plan.md', {})).toBe(403)
@@ -91,9 +91,10 @@ it('lets a deeper People file raise, lower or block a person', async () => {
   expect(await bob.status('text', 'ada/Robot/Parts/In.note')).toBe(404)
   await share('bob', null, 'ada/Robot/Parts')
   expect(await bob.status('text', 'ada/Robot/Parts/In.note')).toBe(200)
-  await share('bob', null)
+  // Only the People file of the shared folder itself lets someone in.
   await share('bob', 'view', 'ada/Robot/Parts')
-  expect((await bob.json('tree')).shared.map(node => node.path)).toEqual(['ada/Robot/Parts'])
+  await share('bob', null)
+  expect(await bob.status('text', 'ada/Robot/Parts/In.note')).toBe(404)
 })
 
 it('shares nothing from a People file with a mistake, and recovers after a manual fix', async () => {
@@ -111,9 +112,9 @@ it('shares nothing from a People file with a mistake, and recovers after a manua
 it('stops sharing when the People file is deleted', async () => {
   await share('bob', 'edit')
   const { undo } = await ada.json('delete', 'ada/Robot/People.people', {})
-  expect((await bob.json('tree')).shared).toEqual([])
+  expect(await bob.connect('ada', robot)).toEqual({ id: robot, state: 'missing' })
   await ada.call('restore', 'ada/Robot/People.people', { id: undo })
-  expect((await bob.json('tree')).shared).toHaveLength(1)
+  expect(await seen()).toBeDefined()
 })
 
 it('shows members but only shows the owner what is hidden', async () => {
@@ -123,10 +124,10 @@ it('shows members but only shows the owner what is hidden', async () => {
   await limit('Talk.chat', 'none')
   expect(await bob.json('people', 'ada/Robot')).toMatchObject({ owner: 'ada', items: [], members: [{ username: 'bob', access: 'edit', here: true }] })
   expect((await ada.json('people', 'ada/Robot')).members).toHaveLength(2)
-  expect(await share('nobody', 'view')).toBe(404)
+  expect(await share('../x', 'view')).toBe(400)
   expect(await share('ada', 'view')).toBe(400)
   expect(await bob.status('people', 'ada/Robot', { leave: true })).toBe(200)
-  expect((await bob.json('tree')).shared).toEqual([])
+  expect(await seen()).toBeUndefined()
 })
 
 it('keeps the setting of an item that is renamed, moved, deleted and restored', async () => {
@@ -146,7 +147,9 @@ it('keeps the setting of an item that is renamed, moved, deleted and restored', 
 it('refuses names and moves that would break the folders', async () => {
   const attempts = [
     ['create', 'ada/../bob/x.note', {}], ['create', 'ada/.trash', { folder: true }], ['create', 'ada/A.list', { folder: true }],
-    ['create', 'ada/Other.people', {}], ['create', 'ada/plain', {}], ['create', 'ada', { folder: true }],
+    ['create', 'ada/Other.people', {}], ['create', 'ada/People.people', {}], ['create', 'ada/Two.server', {}],
+    ['create', 'ada/Robot/My.server', {}], ['create', 'ada/Robot/My.folders', {}], ['move', 'ada/My files.server', { to: 'ada/Robot/My files.server' }],
+    ['delete', 'ada/My files.server', {}], ['create', 'ada/plain', {}], ['create', 'ada', { folder: true }],
     ['create', 'ada/Robot/Talk.chat/In.note', {}], ['move', 'ada/Robot', { to: 'ada/Robot/Robot' }], ['move', 'ada', { to: 'eve' }],
     ['move', 'ada/Robot/Plan.md', { to: 'ada/Robot/Plan.list' }], ['move', 'ada/Robot/Plan.md', { to: 'bob/Plan.md' }],
     ['delete', 'ada', {}],
@@ -203,6 +206,7 @@ it('numbers uploads and never lets one act as access rules', async () => {
   expect(await upload('a.txt')).toBe('a.txt')
   expect(await upload('a.txt')).toBe('a 2.txt')
   expect(await upload('People.people')).toBe('People.people.txt')
+  expect(await upload('Mine.server')).toBe('Mine.server.txt')
   expect(await upload('../../x:y.txt')).toBe('-..-x-y.txt')
   const response = await ada.call('file', 'ada/Robot/a.txt')
   expect(response.headers.get('content-type')).toBe('application/octet-stream')

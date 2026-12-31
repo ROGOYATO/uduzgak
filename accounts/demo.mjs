@@ -1,8 +1,8 @@
 import { demoUsers } from '../shared/demo-users.mjs'
 import { peopleFile } from '../shared/file-kinds.mjs'
 import { serializeTasks } from '../shared/task-list.mjs'
-import { messagesFile, serializeMessages } from './chats.mjs'
-import { serializeRules } from './people.mjs'
+import { messagesFile, serializeMessages } from '../server/chats.mjs'
+import { serializeRules } from '../server/people.mjs'
 
 const [ada, bob, cem] = demoUsers.map(user => user.username)
 
@@ -10,8 +10,10 @@ function dayFromNow(days) {
   return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
 }
 
-/** Gives the demo users a shared folder that uses every file type and sharing setting. */
-export function addDemoFiles(disk) {
+/** Gives two demo users a server, and Ada a shared folder that uses every file type and sharing setting. */
+export function addDemoFiles(addServer) {
+  const servers = new Map([ada, bob].map(username => [username, addServer(username)]))
+  const { disk, served, addFolderId } = servers.get(ada)
   const now = Date.now()
   const project = [ada, 'Robot project']
   disk.ensureFolder([...project, 'Hardware'])
@@ -37,5 +39,6 @@ export function addDemoFiles(disk) {
     [[ada, 'Groceries.list'], serializeTasks([{ title: 'Coffee' }, { title: 'Bread' }])],
     [[bob, 'Ideas.note'], 'Nobody else sees this, because no folder above it is shared.\n'],
   ]
-  for (const [path, content] of files) {disk.create(path, content)}
+  for (const [path, content] of files) {servers.get(path[0]).disk.create(path, content)}
+  served.offer('Robot project', addFolderId())
 }

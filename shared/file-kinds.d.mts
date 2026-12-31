@@ -1,4 +1,4 @@
-export type FileKind = 'list' | 'chat' | 'note' | 'doc' | 'people' | 'file'
+export type FileKind = 'list' | 'chat' | 'note' | 'doc' | 'people' | 'server' | 'folders' | 'file'
 export const extensions: Record<Exclude<FileKind, 'file'>, string>
 export const peopleFile: string
 export function kindOf(name: string): FileKind

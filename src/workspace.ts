@@ -1,11 +1,20 @@
 import { createContext, use } from 'react'
-import type { Node } from './api'
+import { ApiError, ownerOf } from './api'
+import type { Node, Place } from './api'
 import { hrefOf } from './paths'
 
 export interface Workspace {
   me: string
-  /** Your home folder, with the folders shared with you among its children. */
+  /** This computer can keep files without a separate server. */
+  embed: boolean
+  /** What is on all your servers, and the folders of others you connected to. */
   root: Node
+  servers: Array<Place>
+  /** Your first server, which addresses leave out. Empty when you have none. */
+  home: string
+  /** The server that keeps new items of the root folder. */
+  target: string
+  setTarget: (server: string) => void
   refresh: () => Promise<void>
   /** Runs a change, refreshes the tree and shows a message if it fails. */
   perform: <Result>(change: () => Promise<Result>) => Promise<boolean>
@@ -22,17 +31,25 @@ export function useWorkspace() {
   return workspace
 }
 
-export function open(path: string, me: string) {
-  location.hash = hrefOf(path, me)
+export function open(path: string, home: string) {
+  location.hash = hrefOf(path, home)
 }
 
-export function ownerOf(path: string) {
-  return path.split('/')[0]
+/** A folder of someone else in your root folder. */
+export function isConnected(node: Node, { me, root }: Workspace) {
+  return node.kind === 'folder' && Boolean(root.children?.includes(node)) && (node.problem !== undefined || ownerOf(node.path) !== me)
+}
+
+/** Where a folder really is. The root folder spans all your servers, so new items need one of them. */
+export function placeOf(folder: Node, { target }: Workspace) {
+  const place = folder.path || target
+  if (!place) {throw new ApiError(400, 'You need a server for files of your own. Set one up from the root folder.')}
+  return place
 }
 
 function rank(node: Node) {
   if (node.kind === 'folder') {return 0}
-  return node.kind === 'people' ? 2 : 1
+  return ['people', 'server', 'folders'].includes(node.kind) ? 2 : 1
 }
 
 function compare(a: Node, b: Node) {

@@ -1,0 +1,1 @@
+export const serverVersion: number

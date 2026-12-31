@@ -22,20 +22,55 @@ const { CHROME_PATH, SCREENSHOTS } = process.env
 const app = mkdtempSync(join(tmpdir(), 'uduzgak-app-'))
 const project = '#/Robot%20project/'
 
+function start(script, args, env) {
+  const child = spawn(process.execPath, [script, ...args], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'inherit'] })
+  let output = ''
+  child.stdout.on('data', data => {output += data})
+  return {
+    /** Waits for the program to print something. */
+    async prints(pattern) {
+      for (let tries = 0; tries < 200; tries++) {
+        const match = pattern.exec(output)
+        if (match) {return match[0]}
+        await new Promise(resolve => {setTimeout(resolve, 50)})
+      }
+      throw new Error('Never printed ' + pattern + ', only: ' + output)
+    },
+    async stop() {
+      if (child.exitCode !== null) {return}
+      const stopped = new Promise(resolve => {child.once('exit', resolve)})
+      child.kill()
+      await stopped
+    },
+  }
+}
+
 async function startServer(port) {
   const directory = mkdtempSync(join(tmpdir(), 'uduzgak-journey-'))
-  const server = spawn(process.execPath, ['server/run.mjs', app], { env: { ...process.env, UDUZGAK_DIR: directory, PORT: port }, stdio: ['ignore', 'pipe', 'inherit'] })
-  await new Promise((resolve, reject) => {
-    server.stdout.once('data', resolve)
-    server.once('exit', () => reject(new Error('The server did not start')))
-  })
+  const service = start('accounts/run.mjs', [app], { UDUZGAK_DIR: directory, PORT: port })
+  const url = 'http://localhost:' + port + '/'
+  await service.prints(/runs on/)
+  const servers = join(directory, 'servers')
+  const settingsOf = id => JSON.parse(readFileSync(join(servers, id, 'settings', 'server.json'), 'utf8'))
+  const id = username => readdirSync(servers).find(name => settingsOf(name).owner === username)
+  const files = (username, ...path) => join(servers, id(username), 'files', ...path)
+  const [{ id: robot }] = JSON.parse(readFileSync(files('demo-ada', 'My files.server'), 'utf8')).folders
+  const extra = []
   return {
-    url: 'http://localhost:' + port + '/',
-    files: (...path) => join(directory, 'files', ...path),
+    url, directory, files, id, robot,
+    /** Ada's folder, the way the others see it. */
+    shared: '#/@' + id('demo-ada') + '/Robot%20project/',
+    /** A server of its own, like the ones people run at home. */
+    async add(name, address) {
+      const host = start('server/run.mjs', [], {
+        UDUZGAK_APP: url, PORT: address, UDUZGAK_FILES: join(directory, name, 'files'), UDUZGAK_SETTINGS: join(directory, name, 'settings'),
+      })
+      extra.push(host)
+      await host.prints(/runs on/)
+      return host
+    },
     async stop() {
-      const stopped = new Promise(resolve => {server.once('exit', resolve)})
-      server.kill()
-      await stopped
+      await Promise.all([service, ...extra].map(program => program.stop()))
       rmSync(directory, { recursive: true, force: true })
     },
   }
@@ -62,14 +97,14 @@ async function create(page, type, name) {
 const journeys = {
   /** Folders and files: create, rename, move, delete, undo, find. */
   async files({ user, server }) {
-    const page = await user('demo-cem')
+    const page = await user('demo-bob')
     const main = page.getByRole('main')
     await create(page, 'Folder', 'Trips')
     await main.getByText('This folder is empty').waitFor()
     await create(page, 'Note', 'Pack: list')
     await page.getByRole('textbox', { name: 'Pack- list.note' }).fill('Socks')
     await page.getByText('Saved', { exact: true }).waitFor()
-    assert.equal(readFileSync(server.files('demo-cem', 'Trips', 'Pack- list.note'), 'utf8'), 'Socks')
+    assert.equal(readFileSync(server.files('demo-bob', 'Trips', 'Pack- list.note'), 'utf8'), 'Socks')
 
     // Clicking the last part of the path renames it.
     await main.getByRole('heading', { level: 1 }).getByRole('button', { name: 'Pack- list.note' }).click()
@@ -80,13 +115,13 @@ const journeys = {
     await page.getByLabel('/', { exact: true }).check()
     await button(page, 'Move').click()
     await page.waitForURL('**/#/Packing.note')
-    assert.deepEqual(readdirSync(server.files('demo-cem')).sort(), ['Packing.note', 'Trips'])
+    assert.deepEqual(readdirSync(server.files('demo-bob')).sort(), ['Ideas.note', 'My files.server', 'Packing.note', 'Trips'])
 
     await choose(page, 'Packing.note', 'Delete')
     await page.waitForURL('**/#/')
     await button(page, 'Undo').click()
     await main.getByRole('link', { name: 'Packing.note' }).waitFor()
-    assert.ok(existsSync(server.files('demo-cem', 'Packing.note')))
+    assert.ok(existsSync(server.files('demo-bob', 'Packing.note')))
 
     await main.getByRole('row', { name: /Packing/ }).dragTo(main.getByRole('row', { name: /Trips/ }))
     await page.getByText('Moved “Packing.note” to “Trips”.').waitFor()
@@ -123,7 +158,7 @@ const journeys = {
     await page.keyboard.type('Second')
     await main.getByRole('columnheader', { name: 'Name' }).click()
     await main.getByRole('link', { name: 'Second.note' }).waitFor()
-    assert.deepEqual(readdirSync(server.files('demo-cem', 'Trips')).sort(), ['New note.note', 'Packing.note', 'Second.note', 'data.csv'])
+    assert.deepEqual(readdirSync(server.files('demo-bob', 'Trips')).sort(), ['New note.note', 'Packing.note', 'Second.note', 'data.csv'])
     // The same menu is in the sidebar, for any item without opening it.
     await files.getByRole('link', { name: 'Second.note' }).hover()
     await button(files, 'Actions for Second.note').click()
@@ -134,10 +169,10 @@ const journeys = {
     // Dragged out to the root folder and back, all in the sidebar.
     await files.getByRole('link', { name: 'Third.note' }).dragTo(files.getByRole('link', { name: 'Root folder' }))
     await page.getByText('Moved “Third.note” to /.').waitFor()
-    assert.ok(existsSync(server.files('demo-cem', 'Third.note')))
+    assert.ok(existsSync(server.files('demo-bob', 'Third.note')))
     await files.getByRole('link', { name: 'Third.note' }).dragTo(files.getByRole('link', { name: 'Trips' }))
     await page.getByText('Moved “Third.note” to “Trips”.').waitFor()
-    assert.ok(existsSync(server.files('demo-cem', 'Trips', 'Third.note')))
+    assert.ok(existsSync(server.files('demo-bob', 'Trips', 'Third.note')))
 
     // A double click renames: in place in the sidebar, and at the top after opening it from a folder.
     await files.getByRole('link', { name: 'Third.note' }).dblclick()
@@ -169,7 +204,7 @@ const journeys = {
   /** The People file decides what others see, while they watch. */
   async share({ user, server }) {
     const ada = await user('demo-ada')
-    const cem = await user('demo-cem')
+    const cem = await user('demo-cem', '#join=' + server.robot)
     const files = cem.getByRole('navigation', { name: 'Files' })
     await files.getByRole('link', { name: 'Tasks.list' }).waitFor()
     assert.equal(await files.getByRole('link', { name: 'Budget.note' }).count(), 0)
@@ -188,7 +223,7 @@ const journeys = {
     await files.getByRole('link', { name: 'Tasks.list' }).waitFor({ state: 'detached' })
 
     await ada.getByLabel('Access for demo-cem').selectOption('Can edit')
-    await cem.goto(server.url + '#/@demo-ada/Robot%20project')
+    await cem.goto(server.url + server.shared.slice(0, -1))
     await button(cem.getByRole('main'), 'New').waitFor()
     assert.deepEqual(JSON.parse(readFileSync(server.files('demo-ada', 'Robot project', 'People.people'), 'utf8')), {
       people: { 'demo-bob': 'edit', 'demo-cem': 'edit' }, shares: { 'Budget.note': 'view', 'Plan.md': 'view', 'Tasks.list': 'none' },
@@ -198,7 +233,7 @@ const journeys = {
     await button(ada, 'Add').click()
     await ada.getByRole('alert').getByText('No account is called').waitFor()
     await button(ada, 'Remove demo-cem').click()
-    await cem.getByText('no longer shared with you').waitFor()
+    await cem.getByText('You are not on the list').waitFor()
 
     await ada.goto(server.url + '#/')
     await create(ada, 'Folder', 'Party')
@@ -206,7 +241,10 @@ const journeys = {
     await ada.getByLabel('Username to add').fill('demo-cem')
     await ada.getByLabel('Access for the new person').selectOption('Can view')
     await button(ada, 'Add').click()
-    await cem.goto(server.url + '#/@demo-ada/Party/People.people')
+    const party = await ada.getByLabel('Folder ID', { exact: true }).textContent()
+    await cem.goto(server.url + '#join=' + party.toLowerCase())
+    await cem.getByRole('heading', { level: 1, name: /Party/ }).waitFor()
+    await cem.getByRole('main').getByRole('link', { name: 'People', exact: true }).click()
     await button(cem, 'Leave this folder').click()
     await cem.getByText('You left the folder.').waitFor()
     await choose(ada, 'People.people', 'Stop sharing')
@@ -217,7 +255,8 @@ const journeys = {
   /** Tasks as a list and as a board, stored as Markdown. */
   async tasks({ user, server }) {
     const ada = await user('demo-ada', project + 'Tasks.list')
-    const bob = await user('demo-bob', '#/@demo-ada/Robot%20project/Tasks.list')
+    const bob = await user('demo-bob', '#join=' + server.robot)
+    await bob.getByRole('main').getByRole('link', { name: 'Tasks.list' }).click()
     await button(ada, 'Add a task').click()
     await ada.getByRole('textbox', { name: 'Add a task' }).fill('Paint the frame !high @demo-bob due:2030-02-01')
     await ada.keyboard.press('Enter')
@@ -292,8 +331,10 @@ const journeys = {
   /** Messages, attachments and a call between two people. */
   async chat({ user, server }) {
     const ada = await user('demo-ada', project + 'General.chat')
-    const bob = await user('demo-bob', '#/@demo-ada/Robot%20project/General.chat')
-    const cem = await user('demo-cem', '#/@demo-ada/Robot%20project/General.chat')
+    const bob = await user('demo-bob', '#join=' + server.robot)
+    await bob.getByRole('main').getByRole('link', { name: 'General.chat' }).click()
+    const cem = await user('demo-cem', '#join=' + server.robot)
+    await cem.getByRole('main').getByRole('link', { name: 'General.chat' }).click()
     await ada.getByLabel('Message', { exact: true }).fill('Lunch?')
     await ada.keyboard.press('Enter')
     await bob.getByText('Lunch?').waitFor()
@@ -313,6 +354,134 @@ const journeys = {
     await bob.getByText('Nobody else is here yet.').waitFor()
   },
 
+  /** A folder ID or link, with and without a password, and the list of folders on a second device. */
+  async connect({ user, server, visit }) {
+    const ada = await user('demo-ada', project + 'People.people')
+    const id = await ada.getByLabel('Folder ID', { exact: true }).textContent()
+    assert.equal(id, server.robot)
+    const eve = await visit()
+    await button(eve, 'Create an account').click()
+    await eve.getByLabel('Username').fill('eve-new')
+    await eve.getByLabel('Password').fill('a long enough password')
+    await button(eve, 'Create account').click()
+    const main = eve.getByRole('main')
+    await main.getByRole('button', { name: /^Connect to a folder/ }).last().click()
+    await eve.keyboard.type('1234')
+    await eve.keyboard.press('Enter')
+    await eve.getByRole('alert').getByText('looks like').waitFor()
+    await main.getByLabel('Folder ID or link').fill(id.replace('-', ' ').toLowerCase())
+    await eve.keyboard.press('Enter')
+    await main.getByText('You are not on the list').waitFor()
+
+    await ada.getByLabel('Folder password').fill('open sesame')
+    await button(ada, 'Set').click()
+    await main.getByText('This folder has a password').waitFor()
+    await main.getByLabel('Folder password').fill('wrong one')
+    await button(main, 'Open').click()
+    await eve.getByRole('alert').getByText('not the password').waitFor()
+    await main.getByLabel('Folder password').fill('open sesame')
+    await button(main, 'Open').click()
+    await main.getByRole('heading', { level: 1, name: /Robot project/ }).waitFor()
+    await main.getByText('view only').waitFor()
+    await ada.getByLabel('Access for eve-new').waitFor()
+    assert.ok(!readFileSync(server.files('demo-ada', 'My files.server'), 'utf8').includes('sesame'))
+
+    // The list of folders goes to another device as a file.
+    await eve.goto(server.url + '#/Connected.folders')
+    await main.getByText(id).waitFor()
+    const [file] = await Promise.all([eve.waitForEvent('download'), button(main, 'Download').click()])
+    assert.equal(file.suggestedFilename(), 'Connected.folders')
+    const second = await visit()
+    await second.getByLabel('Username').fill('eve-new')
+    await second.getByLabel('Password').fill('a long enough password')
+    await button(second, 'Sign in').click()
+    await second.getByText('Files of your own need a server').waitFor()
+    await second.evaluate(text => {
+      const data = new DataTransfer()
+      data.items.add(new File([text], 'Connected.folders'))
+      document.querySelector('.folder').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }))
+    }, readFileSync(await file.path(), 'utf8'))
+    await second.getByRole('main').getByRole('link', { name: 'Robot project' }).waitFor()
+
+    // Someone who is removed stays out, although they know the password.
+    await button(ada, 'Remove eve-new').click()
+    await second.getByRole('main').getByText('No access').waitFor()
+    await choose(second, 'Robot project', 'Remove from my root folder')
+    await second.getByRole('main').getByRole('link', { name: 'Robot project' }).waitFor({ state: 'detached' })
+    await second.goto(server.url + '#join=1111-1111')
+    await second.getByRole('alert').getByText('No folder has the ID').waitFor()
+  },
+
+  /** A server of its own: set up by its link, chosen for a folder, turned off and on again. */
+  async servers({ user, server, port }) {
+    const ada = await user('demo-ada')
+    const main = ada.getByRole('main')
+    const bob = await user('demo-bob', '#join=' + server.robot)
+    await bob.getByRole('heading', { level: 1, name: /Robot project/ }).waitFor()
+    const lab = await server.add('lab', port + 50)
+    await ada.goto(await lab.prints(/http\S+#setup=\S+/))
+    await main.getByText('Only continue if you started it yourself').waitFor()
+    await main.getByLabel('Name of the server').fill('Lab')
+    await button(main, 'Connect').click()
+    await main.getByRole('link', { name: 'Lab.server' }).waitFor()
+
+    await ada.goto(server.url + project + 'People.people')
+    await ada.getByLabel('Shared through').selectOption('Lab')
+    await ada.getByText('The old server keeps a copy in its trash.').waitFor()
+    assert.equal(await ada.getByLabel('Folder ID', { exact: true }).textContent(), server.robot)
+    const files = (...path) => join(server.directory, 'lab', 'files', ...path)
+    assert.deepEqual(readdirSync(files('Robot project')).sort(), ['Budget.note', 'General.chat', 'Hardware', 'People.people', 'Plan.md', 'Tasks.list'])
+    assert.ok(!existsSync(server.files('demo-ada', 'Robot project')))
+    // Bob does nothing. The folder comes back from its new server.
+    await bob.waitForURL(url => /@.*Robot%20project/.test(url.hash) && !url.hash.startsWith(server.shared.slice(0, -1)))
+    await bob.getByRole('main').getByRole('link', { name: 'Tasks.list' }).click()
+    await button(bob, 'Add a task').click()
+    await bob.keyboard.type('Written by Bob')
+    await bob.keyboard.press('Enter')
+    await bob.getByRole('checkbox', { name: 'Written by Bob' }).waitFor()
+    assert.match(readFileSync(files('Robot project', 'Tasks.list'), 'utf8'), /Written by Bob/)
+
+    await ada.goto(server.url + '#/')
+    await main.getByRole('link', { name: 'Lab.server' }).click()
+    await main.getByRole('checkbox', { name: 'Robot project' }).click()
+    await bob.getByText('not shared right now').waitFor()
+    await main.getByRole('checkbox', { name: 'Robot project' }).click()
+    await bob.getByRole('checkbox', { name: 'Written by Bob' }).waitFor()
+    await main.getByLabel(/Keep what I create/).click()
+    await ada.goto(server.url + '#/')
+    await create(ada, 'Note', 'On the lab server')
+    assert.ok(existsSync(files('On the lab server.note')))
+
+    // One server that is off leaves the rest of the root folder alone.
+    await ada.getByRole('textbox', { name: 'On the lab server.note' }).fill('Before')
+    await ada.getByText('Saved', { exact: true }).waitFor()
+    await lab.stop()
+    // What someone types meanwhile is kept, and saved when the server is back.
+    await ada.getByRole('textbox', { name: 'On the lab server.note' }).fill('Typed while it was off')
+    await ada.getByText('Not saved').waitFor()
+    await ada.getByRole('navigation').getByText('Offline').waitFor()
+    assert.equal(await ada.getByRole('textbox', { name: 'On the lab server.note' }).inputValue(), 'Typed while it was off')
+    await bob.getByRole('alert').getByText('Cannot reach the server').first().waitFor()
+    await bob.getByRole('checkbox', { name: 'Written by Bob' }).waitFor()
+    await bob.getByRole('main').getByRole('link', { name: 'Robot project' }).click()
+    await bob.getByText('does not answer').waitFor()
+    await server.add('lab', port + 50)
+    await button(bob, 'Try again').click()
+    await bob.getByRole('main').getByRole('link', { name: 'Tasks.list' }).waitFor()
+
+    await ada.getByText('Saved', { exact: true }).waitFor()
+    assert.equal(readFileSync(files('On the lab server.note'), 'utf8'), 'Typed while it was off')
+
+    // Sharing a new folder on the lab server through the server file.
+    await ada.goto(server.url + '#/')
+    await create(ada, 'Folder', 'Second')
+    await ada.goto(server.url + '#/')
+    await main.getByRole('link', { name: 'Lab.server' }).click()
+    await main.getByRole('checkbox', { name: 'Second' }).click()
+    await main.getByRole('listitem').filter({ hasText: 'Second' }).getByRole('link', { name: 'People' }).click()
+    await ada.getByLabel('Folder ID', { exact: true }).waitFor()
+  },
+
   /** Signing up and out, and a page that works at 320 pixels with the keyboard. */
   async account({ user, server, visit }) {
     const page = await visit({ viewport: { width: 320, height: 640 } })
@@ -320,14 +489,16 @@ const journeys = {
     await page.getByLabel('Username').fill('new-person')
     await page.getByLabel('Password').fill('a long enough password')
     await button(page, 'Create account').click()
-    await page.getByText('This is your root folder').waitFor()
+    await page.getByText('Files of your own need a server').waitFor()
+    await page.getByRole('main').getByRole('button', { name: /^Keep files here/ }).last().click()
+    await page.getByRole('main').getByRole('button', { name: /^Task list/ }).last().waitFor()
     await button(page, 'Files').click()
     await page.keyboard.press('Escape')
     await page.getByRole('main').getByRole('button', { name: /^Task list/ }).last().click()
     await page.keyboard.type('Home')
     await page.keyboard.press('Enter')
     await button(page, 'Add a task').waitFor()
-    for (const hash of ['#/', '#/Home.list']) {
+    for (const hash of ['#/', '#/Home.list', '#/My%20files.server', '#setup', '#setup=1&address=https://a-rather-long-name.files.example.com']) {
       await page.goto(server.url + hash)
       await page.waitForTimeout(200)
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), hash + ' is wider than the screen')
@@ -369,7 +540,7 @@ async function run(name, browser, port) {
     return page
   }
   try {
-    await journeys[name]({ user, visit, server })
+    await journeys[name]({ user, visit, server, port })
     assert.deepEqual(problems, [])
     process.stdout.write('passed  ' + name + '\n')
     return true

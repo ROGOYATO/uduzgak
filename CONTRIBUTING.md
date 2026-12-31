@@ -14,11 +14,16 @@ npm run journeys
 
 | Path | Contents |
 | --- | --- |
-| `shared/` | File types and the task list format, used by the server and the browser |
+| `shared/` | File types, IDs and the task list format, used by the servers and the browser |
+| `accounts/` | The account service: accounts, sessions, and the directory of servers and folders |
+| `server/` | The server people run themselves. It never imports from `accounts/`, and needs no packages |
+| `server/host.mjs` | Checks the pass of every request, and connects a new server to its owner |
+| `server/passes.mjs` | Signs and reads passes, which tell one server who someone is |
+| `server/served.mjs` | Which folders are shared. The only place that reads or writes the `.server` file |
 | `server/people.mjs` | Who may do what. The only place that reads or writes `People.people` |
 | `server/files.mjs` | Every request about files. Each one goes through `open` or `openPlace` |
 | `server/disk.mjs` | The only code that touches the files |
-| `server/accounts.mjs` | Accounts, passwords and sessions |
+| `src/connections.ts` | Builds the root folder from all servers, and connects, shares and moves folders |
 | `src/Desk.tsx` | Loads the tree and shows the view for the open item |
 | `src/items.tsx` | Create, rename, move, delete, upload and drag |
 | `src/*View.tsx` | One view per file type |
@@ -33,6 +38,10 @@ npm run journeys
 - To add a file type, start with `shared/file-kinds.mjs`. The type checker shows the rest.
 - Delete before you add. Comments explain why, never what.
 
-[PLAN.md](PLAN.md) describes where this is going: folders on servers that anyone can run.
+- **The account service never sees files, folder names or folder passwords.** Those go straight between the app and the server.
+- A path in the app starts with the ID of a server, and a path on a server with the username of its owner. `src/api.ts` translates.
+- Raise `shared/version.mjs` when the app needs something older servers cannot do.
+
+[PLAN.md](PLAN.md) has the decisions behind this, and what is still to come.
 
 For reviews we use [deslop and the code quality review](https://github.com/cursor/plugins), [improve-codebase-architecture](https://github.com/mattpocock/skills), [Impeccable](https://github.com/pbakaus/impeccable) and the interface skills by [Jakub Krehel](https://github.com/jakubkrehel/skills) and [Emil Kowalski](https://github.com/emilkowalski/skills). `.claude/skills/verify` covers checking a change in the running app.
