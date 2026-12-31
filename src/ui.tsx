@@ -10,19 +10,42 @@ export function Name({ children }: { children: string }) {
 }
 
 /** A button with a short list of actions. Choosing one, clicking elsewhere or Escape closes it. */
-export function Menu({ label, children, trigger, className = 'quiet square' }: {
+export function Menu({ label, children, trigger, className = 'quiet square', rightClick = false }: {
   label: string
   children: ReactNode
   trigger?: ReactNode
   className?: string
+  /** Also opens at the pointer, for a right click anywhere in the surrounding [data-item]. */
+  rightClick?: boolean
 }) {
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
+  const point = useRef<DOMRect>(undefined)
+
+  useEffect(() => {
+    const item = rightClick ? button.current?.closest<HTMLElement>('[data-item]') : undefined
+    if (!item) {return}
+    const controller = new AbortController()
+    item.addEventListener('contextmenu', event => {
+      // A long press keeps the menu of the browser, and so does a field.
+      if (event.pointerType === 'touch' || item.querySelector('input')) {return}
+      event.preventDefault()
+      const show = () => {
+        list.current?.hidePopover()
+        point.current = new DOMRect(event.clientX, event.clientY)
+        list.current?.showPopover()
+      }
+      // Some systems send this on press. The release would then count as a click outside and close the menu.
+      if (event.buttons) {window.addEventListener('pointerup', () => setTimeout(show), { once: true, signal: controller.signal })}
+      else {show()}
+    }, { signal: controller.signal })
+    return () => controller.abort()
+  }, [rightClick])
 
   function place() {
     if (!button.current || !list.current) {return}
-    const anchor = button.current.getBoundingClientRect()
+    const anchor = point.current ?? button.current.getBoundingClientRect()
     const { width, height } = list.current.getBoundingClientRect()
     const below = anchor.bottom + 4
     // It starts at the button, or ends there when the window has no room to the right.
@@ -37,7 +60,10 @@ export function Menu({ label, children, trigger, className = 'quiet square' }: {
     </button>
     <div id={id} ref={list} popover="auto" className="menu" role="group" aria-label={label}
       onBeforeToggle={event => {
-        if (event.newState !== 'open') {return}
+        if (event.newState !== 'open') {
+          point.current = undefined
+          return
+        }
         // The next frame is the first one that can measure it, and nothing has been painted yet.
         requestAnimationFrame(() => {
           place()

@@ -14,8 +14,10 @@ import type { Workspace } from './workspace'
 const dragType = 'application/x-uduzgak-path'
 
 export function dragSource(node: Node) {
+  // Links can be dragged by themselves, so these have to refuse it.
+  if (node.access !== 'edit' || node.kind === 'people') {return { onDragStart(event: DragEvent) {event.preventDefault()} }}
   return {
-    draggable: node.access === 'edit' && node.kind !== 'people',
+    draggable: true,
     onDragStart(event: DragEvent) {
       event.dataTransfer.setData(dragType, node.path)
       event.dataTransfer.effectAllowed = 'move'
@@ -245,7 +247,7 @@ export function ItemMenu({ node, rename }: { node: Node; rename: () => void }) {
   }
 
   return <>
-    <Menu label={'Actions for ' + node.name}>
+    <Menu rightClick label={'Actions for ' + node.name}>
       {downloadable && <button type="button" onClick={() => {void perform(() => download(node.path))}}>Download</button>}
       {editable && !people && <button type="button" onClick={rename}>Rename</button>}
       {editable && !people && <button type="button" onClick={() => setMoving(true)}>Move…</button>}

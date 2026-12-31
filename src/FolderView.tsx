@@ -24,7 +24,7 @@ function Row({ node, folder }: { node: Node; folder: Node }) {
   const workspace = useWorkspace()
   const { me } = workspace
   const [renaming, setRenaming] = useState(false)
-  return <tr {...(renaming ? {} : dragSource(node))} {...(node.kind === 'folder' ? dropTarget(node, workspace) : {})}>
+  return <tr data-item {...(renaming ? {} : dragSource(node))} {...(node.kind === 'folder' ? dropTarget(node, workspace) : {})}>
     <th scope="row">{renaming
       ? <span className="naming"><KindIcon kind={node.kind} /><RenameField node={node} close={() => setRenaming(false)} /></span>
       : <a href={hrefOf(node.path, me)}><KindIcon kind={node.kind} /><Name>{node.name}</Name></a>}</th>

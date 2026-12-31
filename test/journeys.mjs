@@ -129,8 +129,23 @@ const journeys = {
     await button(files, 'Rename').locator('visible=true').click()
     await page.keyboard.type('Third')
     await page.keyboard.press('Enter')
-    await files.getByRole('link', { name: 'Third.note' }).hover()
-    await button(files, 'Actions for Third.note').click()
+
+    // Dragged out to the root folder and back, all in the sidebar.
+    await files.getByRole('link', { name: 'Third.note' }).dragTo(files.getByRole('link', { name: 'Root folder' }))
+    await page.getByText('Moved “Third.note” to /.').waitFor()
+    assert.ok(existsSync(server.files('demo-cem', 'Third.note')))
+    await files.getByRole('link', { name: 'Third.note' }).dragTo(files.getByRole('link', { name: 'Trips' }))
+    await page.getByText('Moved “Third.note” to “Trips”.').waitFor()
+    assert.ok(existsSync(server.files('demo-cem', 'Trips', 'Third.note')))
+
+    assert.ok(await files.evaluate(element => element.scrollWidth <= element.clientWidth), 'The sidebar scrolls sideways')
+
+    // A right click opens the menu at the pointer, in a folder and in the sidebar.
+    await page.goto(server.url + '#/Trips')
+    await main.getByRole('link', { name: 'Third.note' }).click({ button: 'right' })
+    await button(main, 'Rename').locator('visible=true').waitFor()
+    await page.keyboard.press('Escape')
+    await files.getByRole('link', { name: 'Third.note' }).click({ button: 'right' })
     await button(files, 'Delete').locator('visible=true').click()
     await files.getByRole('link', { name: 'Third.note' }).waitFor({ state: 'detached' })
     await page.goto(server.url + '#/Gone.md')

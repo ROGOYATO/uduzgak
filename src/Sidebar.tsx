@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Node } from './api'
 import { useStored } from './hooks'
 import { Icon, KindIcon } from './icons'
-import { dropTarget, ItemMenu, NewItem, RenameField, useCreate } from './items'
+import { dragSource, dropTarget, ItemMenu, NewItem, RenameField, useCreate } from './items'
 import { hrefOf } from './paths'
 import { Name } from './ui'
 import { flatten, ownerOf, useWorkspace } from './workspace'
@@ -30,7 +30,7 @@ function Entry({ node, path, closed, toggle }: { node: Node; path: string; close
   const expanded = folder && !closed.has(node.path)
   const from = workspace.root.children?.includes(node) && ownerOf(node.path) !== workspace.me ? ownerOf(node.path) : undefined
   return <li>
-    <div className="tree-row" {...(folder ? dropTarget(node, workspace) : {})}>
+    <div className="tree-row" data-item {...(renaming ? {} : dragSource(node))} {...(folder ? dropTarget(node, workspace) : {})}>
       {children.length > 0 ? <button type="button" className="quiet twist" aria-expanded={expanded} aria-label={'Contents of ' + node.name}
         onClick={() => toggle(node.path)}><Icon name="chevron" /></button> : <span className="twist" />}
       {renaming ? <span className="naming"><KindIcon kind={node.kind} /><RenameField node={node} close={() => setRenaming(false)} /></span>
@@ -64,7 +64,8 @@ function Results({ query }: { query: string }) {
 }
 
 export function Sidebar({ path, open, close, signOut }: { path: string; open: boolean; close: () => void; signOut: () => void }) {
-  const { root, me } = useWorkspace()
+  const workspace = useWorkspace()
+  const { root, me } = workspace
   const { choose, field } = useCreate(root)
   const [query, setQuery] = useState('')
   const [stored, setStored] = useStored('uduzgak.closed.' + me)
@@ -106,7 +107,7 @@ export function Sidebar({ path, open, close, signOut }: { path: string; open: bo
       <nav aria-label="Files">
         {query.trim() ? <Results query={query.trim()} /> : <ul className="tree">
           <li>
-            <div className="tree-row root-row">
+            <div className="tree-row root-row" {...dropTarget(root, workspace)}>
               <a href="#/" aria-current={path === me ? 'page' : undefined} aria-label="Root folder"><span className="slash">/</span></a>
               <NewItem folder={root} compact choose={choose} />
             </div>

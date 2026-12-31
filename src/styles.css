@@ -228,7 +228,8 @@ label > * { font-weight: 400; }
 .tree-new .naming { gap: 0.45rem; min-height: 2rem; }
 .tree-row .naming { gap: 0.45rem; min-height: 2rem; }
 .tree-row .square { width: 1.75rem; min-height: 1.75rem; padding: 0; flex: none; }
-.tree-actions { display: flex; flex: none; padding-right: 0.125rem; }
+/* Positioned, so it also clips the text for screen readers inside. */
+.tree-actions { position: relative; display: flex; flex: none; padding-right: 0.125rem; }
 /* Hidden buttons take no room, so names keep the full width, but the keyboard still reaches them. */
 @media (hover: hover) { .tree-row:not(:hover, :focus-within, :has(.menu:popover-open)) .tree-actions { width: 0; padding: 0; overflow: hidden; } }
 
