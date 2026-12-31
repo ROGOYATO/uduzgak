@@ -2,14 +2,29 @@ import { useEffect, useRef, useState } from 'react'
 import type { Node } from './api'
 import { useStored } from './hooks'
 import { Icon, KindIcon } from './icons'
-import { dropTarget, NewItem, useCreate } from './items'
+import { dropTarget, ItemMenu, NewItem, RenameField, useCreate } from './items'
 import { hrefOf } from './paths'
 import { Name } from './ui'
 import { flatten, ownerOf, useWorkspace } from './workspace'
 
+/** Who shares a folder with you, how many people you share it with, or that an item is kept private. */
+function ShareStatus({ node, from }: { node: Node; from?: string }) {
+  if (from) {
+    const label = 'Shared by ' + from + (node.access === 'view' ? ', view only' : '')
+    return <span className="tree-shared" role="img" aria-label={label} title={label}><Icon name="people" /><span>{from}</span></span>
+  }
+  if (node.sharedWith) {
+    const label = 'Shared with ' + (node.sharedWith === 1 ? '1 person' : node.sharedWith + ' people')
+    return <span className="tree-shared" role="img" aria-label={label} title={label}><Icon name="people" /><span>{node.sharedWith}</span></span>
+  }
+  if (node.limit !== 'none') {return null}
+  return <span className="tree-shared" role="img" aria-label="Private" title="Private: only you can open it"><Icon name="lock" /></span>
+}
+
 function Entry({ node, path, closed, toggle }: { node: Node; path: string; closed: Set<string>; toggle: (path: string) => void }) {
   const workspace = useWorkspace()
   const { choose, field } = useCreate(node)
+  const [renaming, setRenaming] = useState(false)
   const folder = node.kind === 'folder'
   const children = node.children ?? []
   const expanded = folder && !closed.has(node.path)
@@ -18,14 +33,18 @@ function Entry({ node, path, closed, toggle }: { node: Node; path: string; close
     <div className="tree-row" {...(folder ? dropTarget(node, workspace) : {})}>
       {children.length > 0 ? <button type="button" className="quiet twist" aria-expanded={expanded} aria-label={'Contents of ' + node.name}
         onClick={() => toggle(node.path)}><Icon name="chevron" /></button> : <span className="twist" />}
-      <a href={hrefOf(node.path, workspace.me)} aria-current={node.path === path ? 'page' : undefined} title={node.name}>
+      {renaming ? <span className="naming"><KindIcon kind={node.kind} /><RenameField node={node} close={() => setRenaming(false)} /></span>
+        : <a href={hrefOf(node.path, workspace.me)} aria-current={node.path === path ? 'page' : undefined} title={node.name}>
         <KindIcon kind={node.kind} /><Name>{node.name}</Name>
-        {(from || node.sharedWith) ? <span className="tree-shared" title={from ? 'From ' + from : 'Shared'}><Icon name="people" /></span> : null}
-      </a>
-      {folder && node.access === 'edit' && <NewItem folder={node} compact choose={kind => {
-        if (!expanded) {toggle(node.path)}
-        choose(kind)
-      }} />}
+        <ShareStatus node={node} from={from} />
+      </a>}
+      {!renaming && <span className="tree-actions">
+        {folder && node.access === 'edit' && <NewItem folder={node} compact choose={kind => {
+          if (!expanded) {toggle(node.path)}
+          choose(kind)
+        }} />}
+        <ItemMenu node={node} rename={() => setRenaming(true)} />
+      </span>}
     </div>
     {expanded && (children.length > 0 || field) && <ul>{field && <li className="tree-new">{field}</li>}{children.map(child =>
       <Entry key={child.path} node={child} path={path} closed={closed} toggle={toggle} />)}</ul>}

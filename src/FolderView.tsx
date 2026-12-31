@@ -40,7 +40,7 @@ function Empty({ folder, choose }: { folder: Node; choose: (kind: CreatableKind)
   return <div className="empty">
     <h2>{folder.name === '/' ? 'This is your root folder' : 'This folder is empty'}</h2>
     <p>{folder.name === '/' ? 'Only you can see it. Folders you share, and folders shared with you, appear here too.' : 'Create a file, or drop one here.'}</p>
-    <div className="kind-grid"><KindButtons folder={folder} choose={choose} /></div>
+    <div className="kind-grid"><KindButtons hints folder={folder} choose={choose} /></div>
   </div>
 }
 

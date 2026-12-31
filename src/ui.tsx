@@ -25,7 +25,9 @@ export function Menu({ label, children, trigger, className = 'quiet square' }: {
     const anchor = button.current.getBoundingClientRect()
     const { width, height } = list.current.getBoundingClientRect()
     const below = anchor.bottom + 4
-    list.current.style.left = Math.max(8, Math.min(anchor.right - width, innerWidth - width - 8)) + 'px'
+    // It starts at the button, or ends there when the window has no room to the right.
+    const left = anchor.left + width > innerWidth - 8 ? anchor.right - width : anchor.left
+    list.current.style.left = Math.max(8, left) + 'px'
     list.current.style.top = Math.max(8, below + height > innerHeight - 8 ? anchor.top - height - 4 : below) + 'px'
   }
 
@@ -43,6 +45,8 @@ export function Menu({ label, children, trigger, className = 'quiet square' }: {
         })
       }}
       onKeyDown={event => {
+        // The browser closes the menu. What is around it stays open.
+        if (event.key === 'Escape') {event.stopPropagation()}
         const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
         if (!step || !list.current) {return}
         event.preventDefault()

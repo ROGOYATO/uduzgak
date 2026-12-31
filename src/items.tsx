@@ -150,14 +150,14 @@ export async function createPeople(folder: Node, { perform, me }: Workspace) {
   if (await perform(() => change('create', path, {}))) {open(path, me)}
 }
 
-export function KindButtons({ folder, choose }: { folder: Node; choose: (kind: CreatableKind) => void }) {
+export function KindButtons({ folder, choose, hints = false }: { folder: Node; choose: (kind: CreatableKind) => void; hints?: boolean }) {
   const { me } = useWorkspace()
   // Sharing the root folder would share everything, so only folders inside it get a People file.
   const mayShare = ownerOf(folder.path) === me && folder.name !== '/' && !folder.children?.some(child => child.kind === 'people')
   return creatable.filter(({ kind }) => kind !== 'people' || mayShare).map(({ kind, extension, hint }) =>
-    <button type="button" key={kind} onClick={() => choose(kind)}>
+    <button type="button" key={kind} title={hints ? undefined : hint} onClick={() => choose(kind)}>
       <KindIcon kind={kind} />
-      <span><strong>{kindNames[kind]}</strong><small>{hint}</small></span>
+      {hints ? <span><strong>{kindNames[kind]}</strong><small>{hint}</small></span> : kindNames[kind]}
       <code>{extension}</code>
     </button>)
 }

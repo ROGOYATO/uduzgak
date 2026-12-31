@@ -174,7 +174,7 @@ label > * { font-weight: 400; }
 
 /* Frame */
 
-.desk { display: grid; grid-template-columns: 17rem minmax(0, 1fr); min-height: 100dvh; }
+.desk { display: grid; grid-template-columns: 19rem minmax(0, 1fr); min-height: 100dvh; }
 #content { display: flex; flex-direction: column; min-width: 0; height: 100dvh; padding: 0 clamp(1rem, 3vw, 2.25rem) 1.5rem; overflow: auto; }
 .top { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; gap: 0.5rem; min-height: 4rem; padding-block: 0.75rem; background: var(--page); }
 .sidebar-toggle, .shade { display: none; }
@@ -206,7 +206,9 @@ label > * { font-weight: 400; }
 .twist { width: 1.5rem; min-height: 2rem; padding: 0; flex: none; }
 .twist .icon { width: 0.875rem; height: 0.875rem; transition: transform 120ms var(--ease-out); }
 .twist[aria-expanded="true"] .icon { transform: rotate(90deg); }
-.tree-shared { display: inline-flex; margin-left: auto; color: var(--quiet); }
+.tree-shared { display: inline-flex; align-items: center; gap: 0.25rem; flex: 0 1000 auto; min-width: 1.75rem; margin-left: auto; color: var(--quiet); font-size: 0.8125rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.tree-shared:not(:has(span)) { min-width: 0; }
+.tree-shared > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree-shared .icon { width: 0.9rem; height: 0.9rem; }
 .tree-empty { padding: 0.5rem; color: var(--quiet); overflow-wrap: anywhere; }
 @media (hover: hover) { .tree-row:not(:has([aria-current])):hover { background: var(--hover); } }
@@ -224,23 +226,23 @@ label > * { font-weight: 400; }
 .files .naming { min-height: 2.75rem; font-weight: 500; }
 .tree-new { padding-left: 1.5rem; }
 .tree-new .naming { gap: 0.45rem; min-height: 2rem; }
-.tree-row > .square { width: 2rem; min-height: 2rem; padding: 0; flex: none; }
-@media (hover: hover) {
-  .tree-row:not(.root-row) > .square { position: absolute; right: 0; opacity: 0; background: inherit; }
-  .tree-row:not(.root-row):is(:hover, :focus-within) > .square, .tree-row:has(> .menu:popover-open) > .square { opacity: 1; }
-  .tree-row:is(:hover, :focus-within):has(> .square) .tree-shared { margin-right: 1.7rem; }
-}
+.tree-row .naming { gap: 0.45rem; min-height: 2rem; }
+.tree-row .square { width: 1.75rem; min-height: 1.75rem; padding: 0; flex: none; }
+.tree-actions { display: flex; flex: none; padding-right: 0.125rem; }
+/* Hidden buttons take no room, so names keep the full width, but the keyboard still reaches them. */
+@media (hover: hover) { .tree-row:not(:hover, :focus-within, :has(.menu:popover-open)) .tree-actions { width: 0; padding: 0; overflow: hidden; } }
 
 /* Menus, dialogs, messages */
 
-.menu { position: fixed; inset: auto; margin: 0; width: max-content; min-width: 11rem; max-width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); padding: 0.3rem; border: 1px solid var(--line); border-radius: calc(var(--radius) + 0.3rem); background: var(--raised); color: var(--ink); box-shadow: var(--shadow); overscroll-behavior: contain; }
+.menu { position: fixed; inset: auto; margin: 0; width: max-content; min-width: 9.5rem; max-width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); padding: 0.3rem; border: 1px solid var(--line); border-radius: calc(var(--radius) + 0.3rem); background: var(--raised); color: var(--ink); box-shadow: var(--shadow); overscroll-behavior: contain; }
 .menu:popover-open { display: grid; }
-.menu button { width: 100%; justify-content: flex-start; border: 0; background: none; font-weight: 400; text-align: left; }
+.menu button { width: 100%; min-height: 2rem; gap: 0.6rem; padding: 0.2rem 0.6rem; justify-content: flex-start; border: 0; background: none; font-weight: 400; text-align: left; }
 .menu button:active:not(:disabled) { transform: none; }
-.menu code, .kind-grid code { margin-left: auto; padding-left: 1rem; color: var(--quiet); }
-.menu button:has(strong), .kind-grid button { min-height: 3rem; gap: 0.75rem; }
-.menu button small, .kind-grid button small { display: block; font-weight: 400; white-space: normal; }
-.menu strong, .kind-grid strong { font-weight: 500; line-height: 1.3; }
+.menu .danger:not(:first-child) { position: relative; margin-top: 0.6rem; }
+.menu .danger:not(:first-child)::before { content: ""; position: absolute; inset: -0.35rem -0.3rem auto; border-top: 1px solid var(--line); }
+.menu code, .kind-grid code { margin-left: auto; padding-left: 1.5rem; color: var(--quiet); }
+.kind-grid button small { display: block; font-weight: 400; white-space: normal; }
+.kind-grid strong { font-weight: 500; line-height: 1.3; }
 
 dialog { width: min(27rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--page); color: inherit; box-shadow: var(--shadow); overscroll-behavior: contain; }
 dialog::backdrop { background: oklch(0.15 0.01 165 / 0.45); }
@@ -276,7 +278,7 @@ dialog.side { width: min(28rem, 100vw); height: 100dvh; max-height: none; margin
 .empty h2 { color: var(--ink); }
 .empty .button { margin-top: 0.75rem; color: var(--ink); }
 .kind-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 0.5rem; max-width: 46rem; margin-top: 1.25rem; }
-.kind-grid button { justify-content: flex-start; min-height: 3.75rem; color: var(--ink); text-align: left; }
+.kind-grid button { justify-content: flex-start; gap: 0.75rem; min-height: 3.75rem; color: var(--ink); text-align: left; }
 
 /* Folder */
 
@@ -457,7 +459,8 @@ img { height: auto; outline: 1px solid light-dark(oklch(0 0 0 / 0.1), oklch(1 0 
   button, .button, input:not([type="checkbox"], [type="radio"]), select { min-height: 2.75rem; }
   .square { width: 2.75rem; }
   .search .icon { top: 0.85rem; }
-  .tree-row a, .twist { min-height: 2.75rem; }
+  .tree-row a, .twist, .tree-row .square, .menu button { min-height: 2.75rem; }
+  .tree-row .square { width: 2.25rem; }
   .switch label { padding-block: 0.5rem; }
   /* Smaller text makes iOS zoom into a focused field. */
   input:not([type="checkbox"], [type="radio"]), select, textarea, .text > textarea { font-size: 1rem; }
