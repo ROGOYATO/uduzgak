@@ -1,0 +1,45 @@
+# The website: the app, the accounts, and which server has which folder. There is one for everybody.
+# It holds no files. Those are on file servers, which people set up from ../file-server.
+name: uduzgak-website
+services:
+  website:
+    build: { context: .., dockerfile: website/Dockerfile }
+    image: uduzgak-website
+    restart: unless-stopped
+    environment:
+      # Visitors arrive through the tunnel, so their address comes from there.
+      UDUZGAK_PROXY: 1
+    volumes:
+      - accounts:/accounts
+
+  # Connects the domain to this computer, so the router needs no changes.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Copy example.env to .env and fill it in}
+
+  # "docker compose run --rm backup" writes the folder "backup", "restore" reads it. Stop the others first.
+  backup:
+    profiles: [backup]
+    image: uduzgak-website
+    user: root
+    network_mode: none
+    command: tar -czf /backup/website.tgz -C / accounts
+    volumes:
+      - accounts:/accounts
+      - ./backup:/backup
+
+  restore:
+    profiles: [restore]
+    image: uduzgak-website
+    user: root
+    network_mode: none
+    command: tar -xzf /backup/website.tgz -C /
+    volumes:
+      - accounts:/accounts
+      - ./backup:/backup
+
+volumes:
+  accounts:

@@ -1,0 +1,10 @@
+{
+  "people": {
+    "demo-bob": "edit",
+    "demo-cem": "view"
+  },
+  "shares": {
+    "Budget.note": "none",
+    "Plan.md": "view"
+  }
+}

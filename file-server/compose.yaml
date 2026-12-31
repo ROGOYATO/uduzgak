@@ -1,0 +1,62 @@
+# A file server: keeps your files, and lets others open the folders you share. Anyone can run one.
+name: uduzgak-files
+services:
+  files:
+    build: { context: .., dockerfile: file-server/Dockerfile }
+    image: uduzgak-files
+    restart: unless-stopped
+    environment:
+      UDUZGAK_APP: ${WEBSITE:?Copy example.env to .env and fill it in}
+      UDUZGAK_ADDRESS: https://${DOMAIN:?Copy example.env to .env and fill it in}
+      # Helps calls find a way between two homes.
+      UDUZGAK_ICE_SERVERS: '[{"urls":"stun:stun.cloudflare.com:3478"}]'
+    volumes:
+      - files:/files
+      - settings:/settings
+
+  # COMPOSE_PROFILES=tunnel, for a computer at home. The router needs no changes.
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+
+  # COMPOSE_PROFILES=direct, for a rented server. Gets the certificate for the domain and renews it.
+  direct:
+    profiles: [direct]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN} --to files:4180
+    ports: ["80:80", "443:443"]
+    volumes:
+      - certificates:/data
+
+  # "docker compose run --rm backup" writes the folder "backup", "restore" reads it. Stop the others first.
+  backup:
+    profiles: [backup]
+    image: uduzgak-files
+    user: root
+    network_mode: none
+    command: tar -czf /backup/file-server.tgz -C / files settings
+    volumes:
+      - files:/files
+      - settings:/settings
+      - ./backup:/backup
+
+  restore:
+    profiles: [restore]
+    image: uduzgak-files
+    user: root
+    network_mode: none
+    command: tar -xzf /backup/file-server.tgz -C /
+    volumes:
+      - files:/files
+      - settings:/settings
+      - ./backup:/backup
+
+volumes:
+  files:
+  settings:
+  certificates:

@@ -1,0 +1,5 @@
+- [/] Turn in place @demo-bob due:{{day 3}}
+- [ ] Follow a line !high @demo-bob due:{{day 8}}
+- [ ] Stop before a wall
+- [ ] Show the battery level !low
+- [x] Drive forward @demo-bob

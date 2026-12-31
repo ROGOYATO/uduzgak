@@ -1,17 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-
-import { BrowserApp } from './BrowserApp'
+import { App } from './App'
 import './styles.css'
 
-const rootElement = document.getElementById('root')
-
-if (!rootElement) {
-  throw new Error('Root element was not found')
-}
-
-createRoot(rootElement).render(
-  <StrictMode>
-    <BrowserApp />
-  </StrictMode>,
-)
+const root = document.querySelector('#root')
+if (!root) {throw new Error('Missing #root')}
+createRoot(root).render(<StrictMode><App /></StrictMode>)

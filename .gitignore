@@ -1,7 +1,7 @@
 node_modules/
 dist/
-.vite/
 *.local
 .DS_Store
-Thumbs.db
-.tdd-logs/
+.env
+/website/backup/
+/file-server/backup/
